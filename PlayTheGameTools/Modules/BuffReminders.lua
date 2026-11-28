@@ -309,18 +309,20 @@ end
 -- Foods in your bags (consumable food with a Food item spell) for the food menu,
 -- plus counts of every tracked item so the addon can tell what you just used.
 -- Bags are read out of combat only.
+-- Spell data can still be loading right after login: an empty list is not kept.
 function M:FoodSpellNames()
     if self.foodSpellNames then return self.foodSpellNames end
-    local names={}
-    for _,id in ipairs(D.foodSpells) do local n=self:SpellName(id);if n then names[n]=true end end
-    self.foodSpellNames=names
+    local names,any={},false
+    for _,id in ipairs(D.foodSpells) do local n=self:SpellName(id);if n then names[n]=true;any=true end end
+    if any then self.foodSpellNames=names end
     return names
 end
 
--- Whether a food gives Well Fed, from its tooltip; nil when the tooltip can't be read.
-function M:FoodGivesBuff(id)
-    self.foodBuffCache=self.foodBuffCache or {}
-    if self.foodBuffCache[id]~=nil then return self.foodBuffCache[id] end
+-- From an item's tooltip: whether it is eaten ("while eating") and whether it
+-- gives Well Fed. nil when the tooltip can't be read yet.
+function M:FoodTooltip(id)
+    self.foodTipCache=self.foodTipCache or {}
+    if self.foodTipCache[id] then return self.foodTipCache[id] end
     -- Not loaded yet ("Retrieving item information"): ask again on the next scan.
     local cached=Call(C_Item and C_Item.IsItemDataCachedByID,id)
     if Public(cached) and cached==false then return nil end
@@ -328,18 +330,34 @@ function M:FoodGivesBuff(id)
     local lines=Field(data,"lines")
     if not Public(lines) or type(lines)~="table" or Field(lines,2)==nil then return nil end
     local wellFed=self:SpellName(19705)
-    local result=false
+    local tip={eating=false,buff=false}
     for i=1,40 do
         local line=Field(lines,i)
         if line==nil then break end
         local text=Field(line,"leftText")
         if Public(text) and type(text)=="string" then
             local lower=text:lower()
-            if (wellFed and text:find(wellFed,1,true)) or lower:find("well fed",1,true) or lower:find("experience",1,true) then result=true end
+            if (wellFed and text:find(wellFed,1,true)) or lower:find("well fed",1,true) or lower:find("experience",1,true) then tip.buff=true end
+            if lower:find("eating",1,true) then tip.eating=true end
         end
     end
-    self.foodBuffCache[id]=result
-    return result
+    self.foodTipCache[id]=tip
+    return tip
+end
+function M:FoodGivesBuff(id)
+    local tip=self:FoodTooltip(id)
+    if tip then return tip.buff end
+end
+
+-- Asks the client for an item's details once per session (never a request loop);
+-- ITEM_DATA_LOAD_RESULT rescans the bags.
+function M:RequestItem(id)
+    self.bagPending=self.bagPending or {}
+    self.itemRequested=self.itemRequested or {}
+    if self.itemRequested[id] then return end
+    self.itemRequested[id]=true
+    self.bagPending[id]=true
+    if C_Item and type(C_Item.RequestLoadItemDataByID)=="function" then pcall(C_Item.RequestLoadItemDataByID,id) end
 end
 
 local tracked
@@ -369,8 +387,17 @@ function M:ScanBags()
                     if known[id] then counts[id]=(counts[id] or 0)+n end
                     local _,_,_,_,icon,class,subclass=Call(C_Item and C_Item.GetItemInfoInstant,id)
                     if class==0 and subclass==5 then
-                        local effect=Call(C_Item.GetItemSpell,id)
-                        if Public(effect) and effect and names[effect] then
+                        -- Food, not drink: a food spell by ID or name, or "eating" in the tooltip.
+                        -- Item details still loading: request them and scan again when they arrive.
+                        local effect,spell=Call(C_Item.GetItemSpell,id)
+                        local named=Public(effect) and type(effect)=="string" and effect~=""
+                        local isFood=named and (names[effect] or (Number(spell,1) and D.foodSpellIDs[spell]))
+                        if not isFood then
+                            local tip=self:FoodTooltip(id)
+                            isFood=tip and tip.eating
+                            if not isFood and (not named or not tip) then self:RequestItem(id) end
+                        end
+                        if isFood then
                             if byId[id] then byId[id].count=byId[id].count+n
                             else
                                 local f={id=id,count=n,name=self:ItemName(id),icon=Public(icon) and icon or nil,buff=self:FoodGivesBuff(id)}
@@ -737,7 +764,7 @@ end
 local EVENTS={"PLAYER_ENTERING_WORLD","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","UNIT_AURA","SPELLS_CHANGED",
     "LEARNED_SPELL_IN_SKILL_LINE","UNIT_SPELLCAST_SUCCEEDED","UNIT_SPELLCAST_SENT","PLAYER_TOTEM_UPDATE","WEAPON_ENCHANT_CHANGED",
     "PLAYER_EQUIPMENT_CHANGED","UNIT_INVENTORY_CHANGED","BAG_UPDATE_DELAYED","UNIT_PET","GROUP_ROSTER_UPDATE",
-    "PLAYER_UPDATE_RESTING","ZONE_CHANGED_NEW_AREA","PLAYER_DEAD","PLAYER_ALIVE","PLAYER_UNGHOST"}
+    "PLAYER_UPDATE_RESTING","ZONE_CHANGED_NEW_AREA","PLAYER_DEAD","PLAYER_ALIVE","PLAYER_UNGHOST","ITEM_DATA_LOAD_RESULT"}
 
 -- Units whose auras matter: you and your group. Target and nameplate auras are ignored.
 local function Watched(unit)
@@ -747,6 +774,18 @@ end
 function M:OnEvent(event,a,b,c,d)
     if event=="UNIT_SPELLCAST_SUCCEEDED" then self:OnSpellCast(a,b,c);return end
     if (event=="UNIT_INVENTORY_CHANGED" or event=="UNIT_PET") and not (Public(a) and a=="player") then return end
+    -- A carried item's details arrived: read the bags again (once per burst).
+    if event=="ITEM_DATA_LOAD_RESULT" then
+        if not (Public(a) and self.bagPending and self.bagPending[a]) then return end
+        self.bagPending[a]=nil
+        if self.pendingBagScan then return end
+        self.pendingBagScan=true
+        C_Timer.After(0.5,function()
+            self.pendingBagScan=false
+            if self.active and not self:InCombat() then self:ScanBags();self:Update() end
+        end)
+        return
+    end
     if event=="UNIT_SPELLCAST_SENT" then
         if Public(a) and a=="player" and Public(b) and type(b)=="string" and Public(c) then self.lastSent={target=b,guid=c} end
         return

@@ -119,6 +119,11 @@ Paladin aura, aspect, Mage armor, demon, totem per element):
   hand gained a new poison).
 - **Food groups**: Well Fed foods first, from the item tooltip ("Well Fed" or
   "experience"); when the tooltip can't be read, all food is one list.
+- **Which bag items are food**: Food & Drink items (class 0, subclass 5) whose
+  use spell is a known food spell (by ID or name) or whose tooltip says "eating";
+  drinks stay out. Right after login item details can still be loading: the
+  addon asks for them once per item and reads the bags again on
+  `ITEM_DATA_LOAD_RESULT`, so the food icon stops being dimmed without a bag change.
 - **Combat**: the menu is a `SecureHandlerStateTemplate` frame that a
   `[combat]` state driver hides the moment combat starts; tabs hide too, and no
   menu opens until combat ends. Escape closes it out of combat.
@@ -238,4 +243,5 @@ and `python tools/build_release.py`.
 | B21 Menus in combat | (display on screen) | Open a menu, then pull a mob | Enter combat | The menu and the corner tabs disappear at once; tabs return when combat ends |
 | B22 Group watcher look | Window header **Layout** → click **Buff Reminders: Group** | In a party as a Paladin (or Priest, Mage, Druid): open **Icons**, set Width 40, Height 26, change **Missing**; open **Timer text**, set **Below icon** and **Thick**; open **Names**, set **Below icon** | Out of combat | Tiles resize (art stays square) and recolour; timers sit under each tile with the name under the timer; the main display is unchanged; **Reset** restores the group look |
 | B23 Dismiss in combat | (display on screen, two or more reminders up) | Enter combat, then right-click the first reminder | In combat, **When Needed** (not OOC) | The icon hides at once; the others stay where they were; after combat it stays hidden until the next loading screen |
+| B24 Food in bags | (display on screen) | Log in (or `/reload`) with food in your bags and no food buff; then click the food icon's corner tab | Out of combat | The food icon is not dimmed within a few seconds and the menu lists your foods, not drinks. If it stays dimmed, run `/run for b=0,4 do for s=1,C_Container.GetContainerNumSlots(b) do local i=C_Container.GetContainerItemID(b,s) if i then local _,_,_,_,_,c,u=C_Item.GetItemInfoInstant(i) if c==0 then print(i,u,C_Item.GetItemSpell(i)) end end end end` and report the lines |
 | B15 Food aura | (display on screen) | Eat a Forever food; if the Food buff reminder stays, run `/run for i=1,40 do local a=C_UnitAuras.GetAuraDataByIndex("player",i,"HELPFUL") if not a then break end print(a.name,a.spellId) end` | Out of combat | The reminder clears once fed; otherwise report the printed food aura name and ID |

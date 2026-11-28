@@ -605,6 +605,45 @@ local guid=UnitGUID;function UnitGUID() return {secret=true} end
 assert(B:GetLastUsed('food')==4536,'cached GUID keeps last used')
 UnitGUID=guid
 """)
+# Food found in the bags when item details load late (fresh login), and by its
+# tooltip when its spell is not a known food spell; drinks stay out.
+lua, _ = load(before=SETUP + BR + REV + "testClass='ROGUE'")
+lua.execute(r"""
+local B=addon.BuffReminders
+items[8952]={name='Roasted Quail',icon=212,effect=7777};spells[7777]={name='Hearty Meal',iconID=309}
+items[1179]={name='Ice Cold Milk',icon=213,effect=430};spells[430]={name='Drink',iconID=310}
+items[2287]={name='Haunch of Meat',icon=214,effect=434};spells[434]={name='Refresh',iconID=311}
+for _,id in ipairs({8952,1179,2287}) do table.insert(bags[0],{itemID=id,stackCount=2,isLocked=false}) end
+local instant=C_Item.GetItemInfoInstant
+function C_Item.GetItemInfoInstant(id)
+ if id==8952 or id==1179 or id==2287 then return id,'Consumable','Food & Drink','',items[id].icon,0,5 end
+ return instant(id)
+end
+local tips={[8952]='Must remain seated while eating.',[1179]='Must remain seated while drinking.'}
+C_TooltipInfo={GetItemByID=function(id) if missingMetadata[id] then return end
+ return {lines={{leftText=items[id] and items[id].name or '?'},{leftText=tips[id] or 'Use: something'}}} end}
+local loads={}
+function C_Item.RequestLoadItemDataByID(id) loads[id]=(loads[id] or 0)+1 end
+-- Fresh login: nothing has loaded yet, and spell names are not ready either.
+for _,id in ipairs({4536,4540,8952,1179,2287}) do missingMetadata[id]=true end
+local spellName,spellInfo=C_Spell.GetSpellName,C_Spell.GetSpellInfo
+C_Spell.GetSpellName=function() end;C_Spell.GetSpellInfo=function() end
+addon:SetModuleEnabled('buffReminders',true)
+assert(#B.bagFoods==0 and Keys(B.shown).food.resource=='none','nothing readable yet: dimmed')
+assert(loads[4536]==1 and loads[8952]==1 and loads[1179]==1,'details requested once')
+C_Spell.GetSpellName,C_Spell.GetSpellInfo=spellName,spellInfo
+for id in pairs(loads) do missingMetadata[id]=nil end
+FireEvent('ITEM_DATA_LOAD_RESULT',4536,true);FireEvent('ITEM_DATA_LOAD_RESULT',8952,true)
+Advance(1)
+local found={};for _,f in ipairs(B.bagFoods) do found[f.id]=true end
+assert(found[4536] and found[4540],'known food spell name, once spells load')
+assert(found[8952],'unknown food spell, found by its tooltip')
+assert(found[2287],'another food spell')
+assert(not found[1179],'drinks are not food')
+assert(Keys(B.shown).food.resource=='ok','food icon no longer dimmed')
+FireEvent('ITEM_DATA_LOAD_RESULT',1179,true);Advance(1)
+assert(loads[1179]==1,'never asks twice')
+""")
 # Old group watcher settings: one square icon size and a Timers switch.
 lua, _ = load(before=SETUP + BR + "testClass='PALADIN'")
 lua.execute(r'''
