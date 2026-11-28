@@ -102,10 +102,20 @@ Paladin aura, aspect, Mage armor, demon, totem per element):
 
 - **Click** applies what you used last for that icon: the poison family last put
   on that hand (best rank carried), the food you last ate, the last oil.
-- **Corner tab**: a small gold fold at the icon's bottom-right (a plain button
-  above the click layer). It opens a menu of everything you could apply, with
-  counts, the last used marked. Picking a row casts or uses it through a secure
-  button and makes it the new default.
+- **Corner tab**: a plain button at the icon's bottom-right, above the click
+  layer. It opens a menu of everything you could apply. Picking a row casts or
+  uses it through a secure button and makes it the new default.
+- **Look**: under the **Blizzard** interface theme (the default) both use stock
+  client art: the tab is the round chat scroll button (`UI-ChatIcon-Scroll*`),
+  sized to half the icon (16-22 px), pointing where the menu opens (rotated for
+  left/right), pressed while open, with the stock mouse-over glow. The menu has
+  the stock tooltip backdrop (`W.BlizzardBackdrop`), gold group titles as
+  written, the stock dropdown check (`UI-DropDownRadioChecks`) beside the last
+  used, stack counts on the icons as in a bag slot, out-of-stock rows in grey,
+  the quest-log row highlight, and each item's or spell's own game tooltip on
+  hover. Other themes keep the flat menu, small capitals and the gold corner
+  fold. The look is chosen when the menu is made; a theme change needs a reload
+  anyway.
 - **Nothing used yet, or none left**: the click opens the menu instead, with a
   note saying why.
 - **Placement**: the menu starts from the display's outer edge (never the icon)
@@ -260,7 +270,7 @@ and `python tools/build_release.py`.
 | B12 Soulstone | (display on screen) | As a Warlock in a party, target a healer and click **Soulstone**; then clear your target and click again (with a new stone) | Out of combat, Soulstone in bags | The stone goes on your target; with no target, on you. The icon shows who has it |
 | B13 Layout card | Window header **Layout** → click **Buff Reminders** | Open **Display**, set **Grow** to **Down** and **Icon size** to 52; click **Reset** | Out of combat | Icons stack downward at the larger size; Reset returns them to the default row |
 | B14 Rogue Tools retired | `/ptg` → sidebar | Look for **Rogue Tools**; open **Buff Reminders** → **Rogue Buffs** | Rogue, out of combat | No Rogue Tools page or Layout displays remain; Buff Reminders is on with your poison reminders and the same time and charge warnings Rogue Tools had |
-| B16 Poison menu | (display on screen) | As a Rogue with two poison families in your bags, click the gold corner tab on the **MH** icon; pick a different poison | Out of combat | A menu opens above the whole display (not over any icon) listing each poison with counts and **last used**; the pick is applied and the next plain click on **MH** applies the same poison |
+| B16 Poison menu | (display on screen) | As a Rogue with two poison families in your bags, click the round arrow button at the **MH** icon's bottom-right corner; pick a different poison | Out of combat | A menu opens above the whole display (not over any icon) listing each poison with its count on the icon and a check beside the last used; hovering a row shows the poison's tooltip; the pick is applied and the next plain click on **MH** applies the same poison |
 | B17 Remembered | (display on screen) | After B16, type `/reload`; log out and back in; check another character | Out of combat | The **MH** click still applies your pick after each; another character keeps its own |
 | B18 Food menu | (display on screen) | With no food eaten yet, click the food icon; pick a food; later click the icon again | Out of combat, food in bags | First click opens the food menu with a note; the pick is eaten; the next click eats the same food |
 | B19 Learn food | (display on screen) | Eat a different food straight from your bags, then let the food buff run out | Out of combat | The food icon now shows and eats that food |
@@ -270,4 +280,5 @@ and `python tools/build_release.py`.
 | B23 Dismiss in combat | (display on screen, two or more reminders up) | Enter combat, then right-click the first reminder | In combat, **When Needed** (not OOC) | The icon hides at once; the others stay where they were; after combat it stays hidden until the next loading screen |
 | B24 Food in bags | (display on screen) | Log in (or `/reload`) with food in your bags and no food buff; then click the food icon's corner tab. Then, without reloading, buy or loot a different food, and eat or sell the last of one | Out of combat | The food icon is not dimmed within a few seconds and the menu lists your foods, not drinks; the new food appears and the used-up one disappears within a second, with no reload. If it stays dimmed, run `/run for b=0,4 do for s=1,C_Container.GetContainerNumSlots(b) do local i=C_Container.GetContainerItemID(b,s) if i then local _,_,_,_,_,c,u=C_Item.GetItemInfoInstant(i) if c==0 then print(i,u,C_Item.GetItemSpell(i)) end end end end` and report the lines |
 | B25 Carrot on a Stick | (display on screen) | With Carrot on a Stick in your bags, mount; click **Equip**; dismount; click **Remove**; mount again and enter combat | Out of combat for the clicks, then in combat | Mounted: only the carrot reminder shows and the click equips it; dismounted: **Remove** shows and the click puts your old trinket back; in combat the carrot reminder is gone and other icons don't move |
+| B26 Menu look | (display on screen) | With the **Blizzard** interface theme, hover the round arrow button on an icon, click it, hover a row, then pick one | Out of combat | The button glows on hover, points toward the menu and looks pressed while it is open; the menu has the stock tooltip border, gold title, a check beside the last used, counts on the icons and the item's own tooltip on hover |
 | B15 Food aura | (display on screen) | Eat a Forever food; if the Food buff reminder stays, run `/run for i=1,40 do local a=C_UnitAuras.GetAuraDataByIndex("player",i,"HELPFUL") if not a then break end print(a.name,a.spellId) end` | Out of combat | The reminder clears once fed; otherwise report the printed food aura name and ID |

@@ -513,11 +513,18 @@ assert(tab,'corner tab on the poison icon')
 tab.scripts.OnClick(tab)
 local menu=B.menu
 assert(menu:IsShown() and Row('Instant Poison') and Row('Deadly Poison'),'poison menu open')
-assert(Row('Instant Poison').name:GetText():find('last used',1,true),'last used marked')
+assert(Row('Instant Poison').check:IsShown() and not Row('Deadly Poison').check:IsShown(),'last used checked')
+-- Blizzard theme: stock art. Tab = round scroll button pointing where the menu opened,
+-- pressed while open; menu = tooltip backdrop, gold group title as written, counts on icons.
+assert(menu.native and tab.native and tab.direction=='up' and tab.pressed,'native tab, pressed, pointing up')
+assert(menu.headers[1]:GetText()=='Main-hand poison','stock menus title as written')
+assert(Row('Instant Poison').count:GetText()=='7' and Row('Instant Poison').name:GetText()=='Instant Poison','count on the icon, plain name')
+Row('Instant Poison').scripts.OnEnter(Row('Instant Poison'));Row('Instant Poison').scripts.OnLeave(Row('Instant Poison'))
 local _,fy,_,fh=B:ScreenRect(B.frame)
 assert(B.menuPlacement.direction=='up' and B.menuPlacement.y>=fy+fh+8,'menu starts above the whole display')
 Pick(Row('Deadly Poison'))
 assert(not menu:IsShown() and B:GetLastUsed('poisonMain')=='deadly','pick becomes the default')
+assert(not tab.pressed,'tab released once the menu closes')
 assert(Button('poisonMain'):GetAttribute('item1')=='item:2892','click now applies Deadly Poison')
 -- Food: nothing eaten yet, so the click opens the menu with a note.
 local food=Button('food')
@@ -552,6 +559,18 @@ assert(B:GetLastUsed('poisonMain')=='deadly' and B:GetLastUsed('food')==4540,'la
 assert(Button('poisonMain'):GetAttribute('item1')=='item:2892' and Button('food'):GetAttribute('item1')=='item:4540')
 playerGUID='Rogue-B';B:Update(true)
 assert(B:GetLastUsed('poisonMain')==nil,'another character has its own memory')
+""")
+# Other interface themes keep the flat menu and the gold corner fold.
+lua, _ = load(before=SETUP + BR + REV + "testClass='ROGUE'")
+lua.execute(r"""
+local B=addon.BuffReminders
+addon.InterfaceTheme.blizzardArt=false
+addon:SetModuleEnabled('buffReminders',true)
+local tab=Tab('poisonMain')
+assert(tab and not tab.native and tab.mark,'flat corner fold')
+tab.scripts.OnClick(tab)
+assert(B.menu:IsShown() and not B.menu.native and B.menu.bg,'flat menu')
+assert(B.menu.headers[1]:GetText()=='MAIN-HAND POISON' and Row('Instant Poison').check:IsShown(),'flat titles, last used marked')
 """)
 # Revision 1 review regressions: menu combat snippet, text-mode menus stay open, label
 # bands held in combat, settings pickers and menu picks share one value, food learned in

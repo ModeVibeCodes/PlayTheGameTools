@@ -33,6 +33,10 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
   trinkets and remembers what the carrot replaced, per character. It shows
   through Hide While Mounted. Combat now holds the layout the click buttons
   were placed for, even if a draw lands before PLAYER_REGEN_DISABLED.
+- Buff Reminders choice menus under the Blizzard theme use stock art: a round
+  arrow button on the icon (points where the menu opens, pressed while open)
+  and a tooltip-style menu with gold titles, a check beside the last used,
+  counts on the icons and each item's or spell's tooltip on hover.
 - Layout's Style card can carry extra groups for a display; Reset restores
   them too.
 

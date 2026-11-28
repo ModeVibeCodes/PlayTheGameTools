@@ -11,7 +11,24 @@ local Public,Number,Call,Field=D.Public,D.Number,D.Call,D.Field
 -- Item picks are remembered per character (db.lastUsed[guid]); spell picks are
 -- the saved choices. The menu holds secure buttons, so it opens out of combat
 -- only and a Blizzard state driver closes it the moment combat starts.
-local ROW,WIDTH,PAD=26,232,6
+local ROW,WIDTH=26,236
+-- Under the Blizzard interface theme the menu and its tab use stock client art
+-- (tooltip backdrop, dropdown check, quest-log row highlight, chat scroll
+-- button); other themes keep the flat drawing. A theme change needs a reload,
+-- so the look is chosen once, when the menu or tab is made.
+local NATIVE_PAD,FLAT_PAD=10,6
+local CHECKS="Interface\\Common\\UI-DropDownRadioChecks"
+local ARROW={up="Interface\\ChatFrame\\UI-ChatIcon-ScrollUp-",down="Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-"}
+local HILITE="Interface\\Buttons\\UI-Common-MouseHilight"
+local ROW_HILITE="Interface\\QuestFrame\\UI-QuestTitleHighlight"
+local GOLD={1,0.82,0}
+local function Native() local T=addon.InterfaceTheme;return T and T.blizzardArt==true end
+local function Try(object,method,...)
+    local fn=object and object[method]
+    if type(fn)~="function" then return false end
+    local ok,result=pcall(fn,object,...)
+    return ok and result~=false
+end
 local ITEM_KEYS={poisonMain=true,poisonOff=true,food=true,weaponOil=true,weaponStone=true,imbueMain=true,imbueOff=true}
 
 function M:HasMenu(b)
@@ -182,13 +199,20 @@ function M:CreateMenu()
     if not ok or type(menu)~="table" then return end
     local T=addon.InterfaceTheme
     menu:Hide();menu:SetFrameStrata("DIALOG");menu:SetClampedToScreen(true);menu:EnableMouse(true)
-    menu:SetSize(WIDTH,ROW+PAD*2)
-    menu.bg=menu:CreateTexture(nil,"BACKGROUND");menu.bg:SetAllPoints()
-    addon.Media:PaintSurface(menu.bg,T.panel,0.96,M.MAIN_ID)
-    menu.edges={}
-    for i=1,4 do menu.edges[i]=menu:CreateTexture(nil,"BORDER") end
-    M.EdgeColor(menu,T.lineStrong,1,1)
-    menu.message=Text(menu,11);menu.message:SetWordWrap(true);menu.message:SetWidth(WIDTH-PAD*2)
+    -- Blizzard theme: the stock tooltip backdrop (the addon's shared helper). Else,
+    -- or if the client refuses it, a flat panel with a 1px edge.
+    local W=addon.ConfigWidgets
+    menu.native=(Native() and W and type(W.BlizzardBackdrop)=="function" and W.BlizzardBackdrop(menu,"tooltip")) and true or false
+    if not menu.native then
+        menu.bg=menu:CreateTexture(nil,"BACKGROUND");menu.bg:SetAllPoints()
+        addon.Media:PaintSurface(menu.bg,T.panel,0.96,M.MAIN_ID)
+        menu.edges={}
+        for i=1,4 do menu.edges[i]=menu:CreateTexture(nil,"BORDER") end
+        M.EdgeColor(menu,T.lineStrong,1,1)
+    end
+    menu.pad=menu.native and NATIVE_PAD or FLAT_PAD
+    menu:SetSize(WIDTH,ROW+menu.pad*2)
+    menu.message=Text(menu,11);menu.message:SetWordWrap(true);menu.message:SetWidth(WIDTH-menu.pad*2)
     menu.headers,menu.rows={},{}
     -- Combat closes it securely: Blizzard's state driver runs this restricted snippet.
     if type(menu.SetAttribute)=="function" and type(RegisterStateDriver)=="function" then
@@ -196,13 +220,15 @@ function M:CreateMenu()
         menu:SetAttribute("_onstate-combat",[[ if newstate == 1 or newstate == "1" then self:Hide() end ]])
         pcall(RegisterStateDriver,menu,"combat","[combat] 1; 0")
     end
-    menu:SetScript("OnHide",function() self.menuKey=nil;self:RefreshTabs() end)
+    menu:SetScript("OnHide",function() self.menuKey=nil;self:RefreshTabs();if GameTooltip then GameTooltip:Hide() end end)
     -- Escape closes it like the addon's other menus.
     if addon.Dialogs and addon.Dialogs.Register then pcall(addon.Dialogs.Register,addon.Dialogs,menu,{kind="layer",close=function(frame) if not self:InCombat() then frame:Hide() end end}) end
     self.menu=menu
     return menu
 end
 
+-- One choice: [check if last used] [icon with stack count] [name], like a stock
+-- dropdown entry with a bag-slot icon.
 function M:MenuRow(index)
     local menu=self.menu
     if menu.rows[index] then return menu.rows[index] end
@@ -211,11 +237,24 @@ function M:MenuRow(index)
     if not ok or type(b)~="table" or type(b.SetAttribute)~="function" then return end
     b:RegisterForClicks("LeftButtonUp")
     b:SetAttribute("useOnKeyDown",false)
-    b:SetSize(WIDTH-PAD*2,ROW)
-    b.icon=b:CreateTexture(nil,"ARTWORK");b.icon:SetSize(ROW-4,ROW-4);b.icon:SetPoint("LEFT",2,0);b.icon:SetTexCoord(0.07,0.93,0.07,0.93)
-    b.name=Text(b,11);b.name:SetPoint("LEFT",ROW+4,0);b.name:SetWidth(WIDTH-PAD*2-ROW-48)
-    b.count=Text(b,10,"RIGHT");b.count:SetPoint("RIGHT",-4,0)
-    b.highlight=b:CreateTexture(nil,"HIGHLIGHT");b.highlight:SetAllPoints();b.highlight:SetColorTexture(0.9,0.74,0.26,0.15)
+    b:SetSize(WIDTH-menu.pad*2,ROW)
+    -- Last used: the stock dropdown check mark; flat themes draw a small green square.
+    b.check=b:CreateTexture(nil,"ARTWORK")
+    if menu.native and Try(b.check,"SetTexture",CHECKS) then
+        b.check:SetTexCoord(0,0.5,0,0.5);b.check:SetSize(16,16);b.check:SetPoint("LEFT",-2,0)
+    else
+        b.check:SetColorTexture(0.42,0.8,0.42,1);b.check:SetSize(6,6);b.check:SetPoint("LEFT",4,0)
+    end
+    b.icon=b:CreateTexture(nil,"ARTWORK");b.icon:SetSize(ROW-4,ROW-4);b.icon:SetPoint("LEFT",16,0);b.icon:SetTexCoord(0.07,0.93,0.07,0.93)
+    -- Stack count on the icon, bottom right, as in a bag slot.
+    b.count=Text(b,10,"RIGHT");b.count:SetPoint("BOTTOMRIGHT",b.icon,"BOTTOMRIGHT",2,-1)
+    b.name=Text(b,menu.native and 12 or 11);b.name:SetPoint("LEFT",b.icon,"RIGHT",6,0);b.name:SetPoint("RIGHT",-4,0)
+    -- Hover: the quest-log highlight stock dropdowns use; flat themes a gold wash.
+    b.highlight=b:CreateTexture(nil,"HIGHLIGHT");b.highlight:SetAllPoints()
+    if menu.native and Try(b.highlight,"SetTexture",ROW_HILITE) then Try(b.highlight,"SetBlendMode","ADD")
+    else b.highlight:SetColorTexture(0.9,0.74,0.26,0.15) end
+    b:SetScript("OnEnter",function(btn) self:MenuTooltip(btn) end)
+    b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
     -- Insecure bookkeeping around the secure click: remember the pick, then close.
     b:SetScript("PreClick",function(btn) if btn.option and btn.buff then self:PickOption(btn.buff,btn.option) end end)
     b:SetScript("PostClick",function() if not self:InCombat() then self:CloseMenu() end;self:Update() end)
@@ -223,11 +262,30 @@ function M:MenuRow(index)
     return b
 end
 
+-- The item's or spell's own game tooltip, beside the menu, plus what a click does.
+function M:MenuTooltip(row)
+    local opt=row and row.option
+    if not GameTooltip or not opt then return end
+    local dir=self.menuPlacement and self.menuPlacement.direction
+    GameTooltip:SetOwner(row,dir=="left" and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
+    local a,shown=opt.action,false
+    if a and a.type=="item" then
+        local id=tonumber(tostring(a.item):match("^item:(%d+)$"))
+        if id then shown=Try(GameTooltip,"SetItemByID",id) end
+    elseif a and a.type=="spell" then
+        shown=Try(GameTooltip,"SetSpellByID",a.spell)
+    end
+    if not shown then GameTooltip:SetText(opt.label) end
+    if opt.last then GameTooltip:AddLine("Last used: clicking the reminder uses this.",0.1,1,0.1,true)
+    else GameTooltip:AddLine("Click to use it. It becomes the reminder's default.",0.1,1,0.1,true) end
+    GameTooltip:Show()
+end
+
 function M:MenuHeader(index)
     local menu=self.menu
     local h=menu.headers[index]
-    if not h then h=Text(menu,10);menu.headers[index]=h end
-    local c=self.db.look.colorExpiring
+    if not h then h=Text(menu,menu.native and 12 or 10);menu.headers[index]=h end
+    local c=menu.native and GOLD or self.db.look.colorExpiring
     h:SetTextColor(c[1],c[2],c[3])
     return h
 end
@@ -261,14 +319,15 @@ function M:OpenMenu(slot,message)
     if self:InCombat() or not slot or not slot.entry or not self:HasMenu(slot.entry.buff) then return false end
     local menu=self:CreateMenu()
     if not menu then return false end
+    local pad=menu.pad
     local b=slot.entry.buff
     local options=self:MenuOptions(b)
     for _,h in ipairs(menu.headers) do h:Hide() end
     for _,r in ipairs(menu.rows) do r:Hide();r.option,r.buff=nil,nil end
-    local y=-PAD
+    local y=-pad
     if #options==0 then message=message or (b.kind=="food" and "No food in your bags." or "Nothing to apply right now.") end
     if message then
-        menu.message:ClearAllPoints();menu.message:SetPoint("TOPLEFT",PAD,y);menu.message:SetText(message);menu.message:Show()
+        menu.message:ClearAllPoints();menu.message:SetPoint("TOPLEFT",pad,y);menu.message:SetText(message);menu.message:Show()
         local h=menu.message:GetStringHeight();y=y-((Number(h,1,200) and h) or 14)-6
     else menu.message:Hide() end
     -- Groups in order; food lists Well Fed foods first when the tooltip tells them apart.
@@ -293,8 +352,9 @@ function M:OpenMenu(slot,message)
     local rowIndex=0
     for gi,g in ipairs(order) do
         local h=self:MenuHeader(gi)
-        h:ClearAllPoints();h:SetPoint("TOPLEFT",PAD+2,y-2);h:SetText(string.upper(g));h:Show()
-        y=y-16
+        -- Stock menus title in gold, as written; flat themes use small capitals.
+        h:ClearAllPoints();h:SetPoint("TOPLEFT",pad+2,y-2);h:SetText(menu.native and g or string.upper(g));h:Show()
+        y=y-(menu.native and 18 or 16)
         for _,opt in ipairs(groups[g]) do
             local r=self:MenuRow(rowIndex+1)
             if not r then break end
@@ -303,15 +363,19 @@ function M:OpenMenu(slot,message)
             self:BindSecure(r,opt.action)
             r.icon:SetTexture(opt.icon or 134400)
             r.icon:SetDesaturated(opt.action==nil)
-            r.name:SetText(opt.label..(opt.last and "  |cff6bcc6blast used|r" or ""))
-            r.count:SetText(opt.count and ("x"..opt.count) or "")
-            r:SetAlpha(opt.action and 1 or 0.45)
+            r.name:SetText(opt.label)
+            -- Usable in white, out of stock in grey, like a disabled stock menu entry.
+            local c=opt.action and {1,1,1} or {0.5,0.5,0.5}
+            r.name:SetTextColor(c[1],c[2],c[3])
+            r.check:SetShown(opt.last==true)
+            r.count:SetText((opt.count and opt.count>1) and tostring(opt.count) or "")
+            r:SetAlpha(opt.action and 1 or 0.6)
             r:EnableMouse(opt.action~=nil)
-            r:ClearAllPoints();r:SetPoint("TOPLEFT",PAD,y);r:Show()
+            r:ClearAllPoints();r:SetPoint("TOPLEFT",pad,y);r:Show()
             y=y-ROW-2
         end
     end
-    menu:SetSize(WIDTH,-y+PAD-2)
+    menu:SetSize(WIDTH,-y+pad-2)
     if not self:PlaceMenu(menu,slot.region) then return false end
     self.menuKey=slot.entry.key
     menu:Show()
@@ -335,10 +399,23 @@ function M:TabButton(index)
     if self.tabs[index] then return self.tabs[index] end
     local t=CreateFrame("Button",nil,UIParent)
     t:SetFrameStrata("MEDIUM");t:SetFrameLevel(40);t:SetSize(16,16);t:RegisterForClicks("LeftButtonUp")
-    t.mark=t:CreateTexture(nil,"OVERLAY");t.mark:SetPoint("BOTTOMRIGHT",0,0);t.mark:SetSize(MARK,MARK)
-    -- A small gold fold in the corner: a square whose top-left corner is pulled
-    -- down to the bottom-left, where the client supports vertex offsets.
-    if type(t.mark.SetVertexOffset)=="function" then pcall(t.mark.SetVertexOffset,t.mark,1,0,-MARK) end
+    -- Blizzard theme: the stock round scroll button (chat frames, dropdowns),
+    -- pointing where the menu opens, pressed while it is open, with the stock
+    -- mouse-over glow.
+    if Native() then
+        t.art=t:CreateTexture(nil,"ARTWORK");t.art:SetAllPoints()
+        if Try(t.art,"SetTexture",ARROW.down.."Up") then
+            t.native=true
+            t.glow=t:CreateTexture(nil,"HIGHLIGHT");t.glow:SetAllPoints()
+            if Try(t.glow,"SetTexture",HILITE) then Try(t.glow,"SetBlendMode","ADD") else t.glow:Hide() end
+        else t.art:Hide() end
+    end
+    -- Other themes: a small gold fold in the corner, a square whose top-left corner
+    -- is pulled down to the bottom-left where the client supports vertex offsets.
+    if not t.native then
+        t.mark=t:CreateTexture(nil,"OVERLAY");t.mark:SetPoint("BOTTOMRIGHT",0,0);t.mark:SetSize(MARK,MARK)
+        if type(t.mark.SetVertexOffset)=="function" then pcall(t.mark.SetVertexOffset,t.mark,1,0,-MARK) end
+    end
     t:SetScript("OnEnter",function()
         t.hover=true;self:RefreshTabs()
         if GameTooltip and t.slot then
@@ -354,15 +431,27 @@ end
 function M:RefreshTabs()
     for _,t in ipairs(self.tabs or {}) do
         local open=t.slot and t.slot.entry and self.menuKey==t.slot.entry.key and self.menu and self.menu:IsShown()
-        local c=self.db.look.colorExpiring
-        local lit=(open or t.hover) and true or false
-        local key=tostring(lit)..c[1]..","..c[2]..","..c[3]
-        if t.drawn~=key then
-            t.drawn=key
-            t.mark:SetColorTexture(c[1],c[2],c[3],lit and 1 or 0.7)
-            local size=lit and MARK+2 or MARK
-            t.mark:SetSize(size,size)
-            if type(t.mark.SetVertexOffset)=="function" then pcall(t.mark.SetVertexOffset,t.mark,1,0,-size) end
+        if t.native then
+            -- Points where the menu opens (or opened, after a flip for room).
+            local dir=(open and self.menuPlacement and self.menuPlacement.direction) or self.db.look.menuDirection
+            local key=dir..tostring(open and true or false)
+            if t.drawn~=key then
+                t.drawn=key
+                Try(t.art,"SetTexture",(dir=="up" and ARROW.up or ARROW.down)..(open and "Down" or "Up"))
+                Try(t.art,"SetRotation",dir=="right" and math.pi/2 or dir=="left" and -math.pi/2 or 0)
+                t.direction,t.pressed=dir,open and true or false
+            end
+        else
+            local c=self.db.look.colorExpiring
+            local lit=(open or t.hover) and true or false
+            local key=tostring(lit)..c[1]..","..c[2]..","..c[3]
+            if t.drawn~=key then
+                t.drawn=key
+                t.mark:SetColorTexture(c[1],c[2],c[3],lit and 1 or 0.7)
+                local size=lit and MARK+2 or MARK
+                t.mark:SetSize(size,size)
+                if type(t.mark.SetVertexOffset)=="function" then pcall(t.mark.SetVertexOffset,t.mark,1,0,-size) end
+            end
         end
     end
 end
@@ -384,7 +473,17 @@ function M:LayoutTabs()
                     used=used+1
                     local t=self:TabButton(used)
                     t.slot=slot
-                    t:ClearAllPoints();t:SetPoint("BOTTOMRIGHT",UIParent,"BOTTOMLEFT",x+w,y);t:Show()
+                    t:ClearAllPoints()
+                    if t.native then
+                        -- Half the icon's width (16 to 22), centred just inside the corner.
+                        local size=math.max(16,math.min(22,math.floor(w*0.5+0.5)))
+                        t:SetSize(size,size)
+                        t:SetPoint("CENTER",UIParent,"BOTTOMLEFT",x+w-size*0.3,y+size*0.3)
+                    else
+                        t:SetSize(16,16)
+                        t:SetPoint("BOTTOMRIGHT",UIParent,"BOTTOMLEFT",x+w,y)
+                    end
+                    t:Show()
                 end
             end
         end
