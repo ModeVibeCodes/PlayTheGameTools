@@ -156,8 +156,8 @@ function M:Applicable(b)
         return t~=nil and self:Best(t.spells)~=nil
     end
     if not self.db.buffs[b.key] then return false end
-    -- Only for players who own one (worn or in their bags).
-    if b.kind=="carrot" then return self:CarrotSlot() and true or self:ItemCount(D.CARROT)>0 end
+    -- Only while it is worn or in your carried bags (the addon's own bag read).
+    if b.kind=="carrot" then return self:CarrotSlot() and true or self.carrotCarried==true end
     if b.kind=="food" or b.key=="elixir" or b.key=="weaponOil" then return true end
     if b.poison or b.key=="weaponStone" then return true end
     if b.key=="soulstone" then return self:Best(D.chains.createSoulstone)~=nil or self:BestItem(D.items.soulstone)~=nil end
@@ -418,7 +418,7 @@ function M:ReadBag(bag,known)
         local id,n=Field(info,"itemID"),Field(info,"stackCount")
         if Number(id,1,2147483647) then
             n=Number(n,1,100000) and n or 1
-            if known[id] or self:ItemKind(id,bag)=="food" then counts[id]=(counts[id] or 0)+n end
+            if known[id] or id==D.CARROT or self:ItemKind(id,bag)=="food" then counts[id]=(counts[id] or 0)+n end
         end
     end
     return counts
@@ -441,6 +441,10 @@ function M:ScanBags(only)
     self.dirtyBags=nil
     local foods,counts={},{}
     for bag=0,bags do for id,n in pairs(cache[bag]) do counts[id]=(counts[id] or 0)+n end end
+    -- Carrot on a Stick in your carried bags (never the bank). Kept out of the
+    -- counts, so putting it on never reads as food you just ate.
+    self.carrotCarried=(counts[D.CARROT] or 0)>0
+    counts[D.CARROT]=nil
     for id,n in pairs(counts) do
         if self.itemKinds and self.itemKinds[id]=="food" then
             foods[#foods+1]={id=id,count=n,name=self:ItemName(id),icon=self.foodIcons and self.foodIcons[id],buff=self:FoodGivesBuff(id)}
@@ -672,7 +676,7 @@ function M:CarrotEntry(b)
     local slot=self:CarrotSlot()
     if slot==nil then return end
     local mounted=Truthy(IsMounted)
-    local state=mounted and not slot and self:ItemCount(D.CARROT)>0 and "equip" or (not mounted and slot and "remove") or nil
+    local state=mounted and not slot and self.carrotCarried==true and "equip" or (not mounted and slot and "remove") or nil
     -- A dismissal lasts for one state: mounting again brings the equip reminder back.
     if state~=self.carrotState then self.dismissed.carrotEquip,self.dismissed.carrotRemove=nil,nil end
     self.carrotState=state
@@ -879,7 +883,8 @@ end
 function M:Samples()
     local out={}
     for _,b in ipairs(D.buffs) do
-        if (b.class==self.class or b.class=="ALL") and b.kind~="totem" and self.db.buffs[b.key] then
+        -- Layout samples show the carrot only to a character who has one.
+        if (b.class==self.class or b.class=="ALL") and b.kind~="totem" and self.db.buffs[b.key] and (b.kind~="carrot" or self:Applicable(b)) then
             out[#out+1]={buff=b,key=b.key,state={},status=#out==0 and "missing" or "expiring",left=(#out+1)*60,sample=true,resource="ok"}
             if #out>=4 then break end
         end

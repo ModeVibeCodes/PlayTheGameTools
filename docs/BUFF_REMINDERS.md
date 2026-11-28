@@ -191,8 +191,10 @@ list or a function, toggle, colour) and `element.onLayoutReset`
 
 ## Carrot on a Stick
 
-Not a buff, but on the same display, under **General**. It only appears for a
-character who owns Carrot on a Stick (item 11122, worn or in the bags):
+Not a buff, but on the same display, under **General**. It only appears while
+Carrot on a Stick (item 11122) is worn or in your carried bags, read by the
+addon's own bag scan (a copy in the bank, or one the game's item count reports
+elsewhere, never shows it; nor does the Layout preview without one):
 
 - **Mounted, carrot in your bags**: **Equip** (red). Left-click equips it into an
   empty trinket slot, else the slot it was in last, else Trinket 2.
@@ -280,5 +282,6 @@ and `python tools/build_release.py`.
 | B23 Dismiss in combat | (display on screen, two or more reminders up) | Enter combat, then right-click the first reminder | In combat, **When Needed** (not OOC) | The icon hides at once; the others stay where they were; after combat it stays hidden until the next loading screen |
 | B24 Food in bags | (display on screen) | Log in (or `/reload`) with food in your bags and no food buff; then click the food icon's corner tab. Then, without reloading, buy or loot a different food, and eat or sell the last of one | Out of combat | The food icon is not dimmed within a few seconds and the menu lists your foods, not drinks; the new food appears and the used-up one disappears within a second, with no reload. If it stays dimmed, run `/run for b=0,4 do for s=1,C_Container.GetContainerNumSlots(b) do local i=C_Container.GetContainerItemID(b,s) if i then local _,_,_,_,_,c,u=C_Item.GetItemInfoInstant(i) if c==0 then print(i,u,C_Item.GetItemSpell(i)) end end end end` and report the lines |
 | B25 Carrot on a Stick | (display on screen) | With Carrot on a Stick in your bags, mount; click **Equip**; dismount; click **Remove**; mount again and enter combat | Out of combat for the clicks, then in combat | Mounted: only the carrot reminder shows and the click equips it; dismounted: **Remove** shows and the click puts your old trinket back; in combat the carrot reminder is gone and other icons don't move |
+| B25b No carrot, no icon | (display on screen) | On a character with no Carrot on a Stick in their bags (bank it, or use one without), mount; then open **Layout** | Out of combat | No carrot reminder while mounted, and no carrot sample in Layout |
 | B26 Menu look | (display on screen) | With the **Blizzard** interface theme, hover the round arrow button on an icon, click it, hover a row, then pick one | Out of combat | The button glows on hover, points toward the menu and looks pressed while it is open; the menu has the stock tooltip border, gold title, a check beside the last used, counts on the icons and the item's own tooltip on hover |
 | B15 Food aura | (display on screen) | Eat a Forever food; if the Food buff reminder stays, run `/run for i=1,40 do local a=C_UnitAuras.GetAuraDataByIndex("player",i,"HELPFUL") if not a then break end print(a.name,a.spellId) end` | Out of combat | The reminder clears once fed; otherwise report the printed food aura name and ID |

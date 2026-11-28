@@ -37,6 +37,9 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
   arrow button on the icon (points where the menu opens, pressed while open)
   and a tooltip-style menu with gold titles, a check beside the last used,
   counts on the icons and each item's or spell's tooltip on hover.
+- Carrot on a Stick reminder only shows while the carrot is worn or in your
+  carried bags (the addon's own bag read; bank copies never count), and the
+  Layout preview shows no carrot sample without one.
 - Layout's Style card can carry extra groups for a display; Reset restores
   them too.
 

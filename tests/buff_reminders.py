@@ -719,7 +719,7 @@ function C_Item.EquipItemByName(id,slot)
  assert(found,'equipped from the bags')
  local old=weaponIDs[slot];weaponIDs[slot]=id
  if old then table.insert(bags[0],{itemID=old,stackCount=1,isLocked=false}) end
- FireEvent('PLAYER_EQUIPMENT_CHANGED',slot)
+ FireEvent('BAG_UPDATE_DELAYED');FireEvent('PLAYER_EQUIPMENT_CHANGED',slot)
 end
 local function Carrot() for _,i in ipairs(B.frame.icons) do if i:IsShown() and i.entry and i.entry.carrot then return i end end end
 NoFood();known[1459]=true
@@ -759,7 +759,7 @@ c=Carrot();c.scripts.OnClick(c,'LeftButton')
 assert(equips[2].id==501 and equips[2].slot==14 and weaponIDs[14]==501 and not Carrot(),'old trinket back')
 -- Put on by hand into Trinket 1: learned too, and the click uses that slot next time.
 weaponIDs[13]=11122;for i,p in ipairs(bags[0]) do if p.itemID==11122 then table.remove(bags[0],i);break end end
-table.insert(bags[0],{itemID=500,stackCount=1,isLocked=false});FireEvent('PLAYER_EQUIPMENT_CHANGED',13)
+table.insert(bags[0],{itemID=500,stackCount=1,isLocked=false});FireEvent('BAG_UPDATE_DELAYED');FireEvent('PLAYER_EQUIPMENT_CHANGED',13)
 assert(B:GetLastUsed('carrotSwap')==500 and B:GetLastUsed('carrotSlot')==13,'manual swap learned')
 assert(Carrot() and Carrot().entry.back==500,'remove reminder offers Lucky Charm')
 Carrot().scripts.OnClick(Carrot(),'LeftButton')
@@ -769,7 +769,7 @@ assert(equips[#equips].slot==13,'equips into the slot it was in last')
 -- An empty trinket slot is used first, and nothing is remembered to put back.
 testMounted=false;B:Update();Carrot().scripts.OnClick(Carrot(),'LeftButton')
 weaponIDs[14]=nil;for i,p in ipairs(bags[0]) do if p.itemID==501 then table.remove(bags[0],i);break end end
-FireEvent('PLAYER_EQUIPMENT_CHANGED',14)
+FireEvent('BAG_UPDATE_DELAYED');FireEvent('PLAYER_EQUIPMENT_CHANGED',14)
 testMounted=true;B:Update();Carrot().scripts.OnClick(Carrot(),'LeftButton')
 assert(equips[#equips].slot==14,'empty slot first')
 testMounted=false;B:Update()
@@ -777,7 +777,7 @@ assert(Carrot() and Carrot().entry.back==nil,'nothing to put back: still reminds
 local n=#equips;Carrot().scripts.OnClick(Carrot(),'LeftButton')
 assert(#equips==n,'click does nothing')
 -- Dismissal lasts for one state: mounting brings the equip reminder back.
-weaponIDs[14]=nil;table.insert(bags[0],{itemID=11122,stackCount=1,isLocked=false});FireEvent('PLAYER_EQUIPMENT_CHANGED',14)
+weaponIDs[14]=nil;table.insert(bags[0],{itemID=11122,stackCount=1,isLocked=false});FireEvent('BAG_UPDATE_DELAYED');FireEvent('PLAYER_EQUIPMENT_CHANGED',14)
 testMounted=true;B:Update()
 assert(B:Dismiss('carrotEquip') and not Carrot(),'dismissed')
 testMounted=false;B:Update();testMounted=true;B:Update()
@@ -786,8 +786,21 @@ assert(Carrot(),'back on the next mount')
 assert(B:SetBuff('carrot',false) and not Carrot())
 assert(B:SetBuff('carrot',true) and Carrot())
 for i,p in ipairs(bags[0]) do if p.itemID==11122 then table.remove(bags[0],i);break end end
-B:Update(true)
-assert(not Carrot() and not B:Applicable(addon.BuffRemindersData.byKey.carrot),'not owned: nothing')
+FireEvent('BAG_UPDATE_DELAYED')
+assert(not Carrot() and not B:Applicable(addon.BuffRemindersData.byKey.carrot),'not in your bags: nothing')
+-- Only your carried bags count: a carrot the game still counts elsewhere (bank) never shows.
+counts[11122]=1;B:Update(true)
+assert(not Carrot() and not B:Applicable(addon.BuffRemindersData.byKey.carrot),'item count alone does not show it')
+testMounted=false;B:Update()
+assert(addon:SetEditMode(true))
+for _,slot in ipairs(B.slots) do assert(slot.entry.buff.kind~='carrot','no carrot sample without one') end
+addon:SetEditMode(false)
+-- Back in the bags: it shows again on the next mount.
+counts[11122]=nil;table.insert(bags[1],{itemID=11122,stackCount=1,isLocked=false});FireEvent('BAG_UPDATE',1);FireEvent('BAG_UPDATE_DELAYED')
+testMounted=true;B:Update()
+assert(Carrot() and Carrot().entry.key=='carrotEquip','in your bags again: equip reminder')
+-- Putting it on is never taken for food you ate.
+assert(B:GetLastUsed('food')~=11122)
 """)
 # Old group watcher settings: one square icon size and a Timers switch.
 lua, _ = load(before=SETUP + BR + "testClass='PALADIN'")
