@@ -83,6 +83,10 @@ D.elixirAuras={17538,11405,11334,11328,11396,17539,11474,26276,3593,11348,24363,
 D.foodSpells={433,434,435,1127,1129,1131,5004,5005,5006,5007,10256,10257,18229,18230,18231,18232,18233,18234,24869}
 D.foodSpellIDs={}
 for _,id in ipairs(D.foodSpells) do D.foodSpellIDs[id]=true end
+-- Carrot on a Stick (trinket, faster mounted speed; on Wowhead's Forever database)
+-- and the two trinket slots it can go in.
+D.CARROT=11122
+D.TRINKET_SLOTS={13,14}
 
 -- Choice lists. Each choice names the chain cast for it; ranks are never chosen.
 D.choices={
@@ -135,6 +139,8 @@ D.buffs={
     {key="food",class="ALL",kind="food",name="Food buff",short="Food",icon=133971,default=true,resource="item",duration=900,detect=D.foodAuras},
     {key="elixir",class="ALL",kind="aura",name="Elixirs and flasks",short="Elixir",icon=134743,default=false,duration=3600,detect=D.elixirAuras,noClick=true},
     {key="weaponOil",class="ALL",kind="weapon",enchant="Temporary",hand=1,name="Weapon oils and stones",short="Oil",icon=134877,default=false,resource="item",duration=1800,items="weaponOil"},
+    -- Not a buff: equip it when mounted, take it off when not. Only for players who own one.
+    {key="carrot",class="ALL",kind="carrot",name="Carrot on a Stick",short="Carrot",default=true},
 
     {key="battleShout",class="WARRIOR",kind="aura",name="Battle Shout",short="Shout",default=true,duration=180,detect=chains.battleShout,cast="battleShout",resource="rage"},
 

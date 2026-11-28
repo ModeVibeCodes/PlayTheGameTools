@@ -15,7 +15,7 @@ combat works for later changes.
 
 | Class | Reminders (default on unless marked opt-in) | Detected by |
 | --- | --- | --- |
-| All | Food buff (any Well Fed or Forever food aura); Elixirs and flasks (opt-in); Weapon oils and stones (opt-in) | Aura; weapon enchant (Temporary) |
+| All | Food buff (any Well Fed or Forever food aura); Elixirs and flasks (opt-in); Weapon oils and stones (opt-in); Carrot on a Stick (only if you own one) | Aura; weapon enchant (Temporary); trinket slots and mounted state |
 | Warrior | Battle Shout | Aura |
 | Paladin | Blessing (yours, on you); Paladin aura; Righteous Fury (opt-in) | Aura, "one active" check |
 | Hunter | Aspect; Trueshot Aura; Pet | "One active" check, aura, pet unit |
@@ -179,6 +179,25 @@ The card extension is generic: `element.styleGroups` (rows: slider, select with 
 list or a function, toggle, colour) and `element.onLayoutReset`
 (Config/EditMode.lua, Core/PositionManager.lua).
 
+## Carrot on a Stick
+
+Not a buff, but on the same display, under **General**. It only appears for a
+character who owns Carrot on a Stick (item 11122, worn or in the bags):
+
+- **Mounted, carrot in your bags**: **Equip** (red). Left-click equips it into an
+  empty trinket slot, else the slot it was in last, else Trinket 2.
+- **Not mounted, carrot worn**: **Remove** (gold). Left-click puts back the
+  trinket it replaced, if that trinket is in your bags; otherwise it still
+  reminds and the tooltip says to change it in the character window.
+- What it replaced is learned however the carrot went on (click or by hand) and
+  saved per character (`lastUsed.carrotSwap`, `lastUsed.carrotSlot`).
+- Never in combat (trinkets can't be changed then) and never on a flight path.
+  In combat its place stays empty, so the other icons stay over their buttons.
+- **Hide While Mounted** (on by default) hides every other reminder while
+  mounted, but not this one. Right-click dismisses it until it changes state.
+- The swap uses `EquipItemByName` from the icon's own click (not protected out
+  of combat), so it needs no secure button.
+
 ## Rogue Tools (retired)
 
 Rogue Tools (`foreverRogue`) is retired: Buff Reminders covers its Poison
@@ -250,4 +269,5 @@ and `python tools/build_release.py`.
 | B22 Group watcher look | Window header **Layout** → click **Buff Reminders: Group** | In a party as a Paladin (or Priest, Mage, Druid): open **Icons**, set Width 40, Height 26, change **Missing**; open **Timer text**, set **Below icon** and **Thick**; open **Names**, set **Below icon** | Out of combat | Tiles resize (art stays square) and recolour; timers sit under each tile with the name under the timer; the main display is unchanged; **Reset** restores the group look |
 | B23 Dismiss in combat | (display on screen, two or more reminders up) | Enter combat, then right-click the first reminder | In combat, **When Needed** (not OOC) | The icon hides at once; the others stay where they were; after combat it stays hidden until the next loading screen |
 | B24 Food in bags | (display on screen) | Log in (or `/reload`) with food in your bags and no food buff; then click the food icon's corner tab. Then, without reloading, buy or loot a different food, and eat or sell the last of one | Out of combat | The food icon is not dimmed within a few seconds and the menu lists your foods, not drinks; the new food appears and the used-up one disappears within a second, with no reload. If it stays dimmed, run `/run for b=0,4 do for s=1,C_Container.GetContainerNumSlots(b) do local i=C_Container.GetContainerItemID(b,s) if i then local _,_,_,_,_,c,u=C_Item.GetItemInfoInstant(i) if c==0 then print(i,u,C_Item.GetItemSpell(i)) end end end end` and report the lines |
+| B25 Carrot on a Stick | (display on screen) | With Carrot on a Stick in your bags, mount; click **Equip**; dismount; click **Remove**; mount again and enter combat | Out of combat for the clicks, then in combat | Mounted: only the carrot reminder shows and the click equips it; dismounted: **Remove** shows and the click puts your old trinket back; in combat the carrot reminder is gone and other icons don't move |
 | B15 Food aura | (display on screen) | Eat a Forever food; if the Food buff reminder stays, run `/run for i=1,40 do local a=C_UnitAuras.GetAuraDataByIndex("player",i,"HELPFUL") if not a then break end print(a.name,a.spellId) end` | Out of combat | The reminder clears once fed; otherwise report the printed food aura name and ID |

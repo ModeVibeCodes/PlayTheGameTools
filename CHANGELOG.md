@@ -28,6 +28,11 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 - Buff Reminders group watcher card now matches the main card: Icons (width,
   height, spacing, border size and colours) and Timer text (font, size,
   outline, position, colour), plus its own Names group.
+- Buff Reminders: Carrot on a Stick reminder (General, only if you own one):
+  Equip when mounted, Remove when not, never in combat; the click swaps
+  trinkets and remembers what the carrot replaced, per character. It shows
+  through Hide While Mounted. Combat now holds the layout the click buttons
+  were placed for, even if a draw lands before PLAYER_REGEN_DISABLED.
 - Layout's Style card can carry extra groups for a display; Reset restores
   them too.
 

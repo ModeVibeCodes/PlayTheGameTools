@@ -681,6 +681,95 @@ table.insert(bags[0],{itemID=4536,stackCount=1,isLocked=false});reads=bagReads
 FireEvent('BAG_UPDATE_DELAYED')
 assert(bagReads-reads==2 and B.bagFoods[1].count+B.bagFoods[2].count==5,'full read without bag events')
 """)
+# Carrot on a Stick: equip it when mounted, take it off when not, never in combat;
+# the click swaps trinkets and remembers what the carrot replaced.
+lua, _ = load(before=SETUP + BR + "testClass='MAGE'")
+lua.execute(r"""
+local B=addon.BuffReminders
+testMounted=false;function IsMounted() return testMounted end
+items[500]={name='Lucky Charm',icon=220,effect=9999};items[501]={name='Hand of Justice',icon=221,effect=9999}
+items[11122]={name='Carrot on a Stick',icon=222,effect=9999}
+weaponIDs[13]=500;weaponIDs[14]=501
+table.insert(bags[0],{itemID=11122,stackCount=1,isLocked=false})
+local equips={}
+function C_Item.EquipItemByName(id,slot)
+ assert(not testCombat,'no gear swaps in combat')
+ equips[#equips+1]={id=id,slot=slot}
+ local found
+ for _,bag in pairs(bags) do for i,p in ipairs(bag) do if not found and p.itemID==id then found=true;table.remove(bag,i) end end end
+ assert(found,'equipped from the bags')
+ local old=weaponIDs[slot];weaponIDs[slot]=id
+ if old then table.insert(bags[0],{itemID=old,stackCount=1,isLocked=false}) end
+ FireEvent('PLAYER_EQUIPMENT_CHANGED',slot)
+end
+local function Carrot() for _,i in ipairs(B.frame.icons) do if i:IsShown() and i.entry and i.entry.carrot then return i end end end
+NoFood();known[1459]=true
+addon:SetModuleEnabled('buffReminders',true)
+assert(B.db.buffs.carrot==true,'on by default')
+assert(not Carrot() and Keys(B.shown).arcaneIntellect,'not mounted, not worn: no carrot reminder')
+-- Mounted: only the carrot shows (Hide While Mounted hides the rest).
+testMounted=true;B:Update()
+local c=Carrot()
+assert(c and c.entry.key=='carrotEquip' and c.timer:GetText()=='Equip' and c.icon.texture==7000+11122,'equip reminder with the carrot icon')
+assert(not Keys(B.shown).arcaneIntellect and #B.shown==1,'everything else still hidden while mounted')
+assert(not Button('carrotEquip'),'no secure button: the icon handles its own click')
+c.scripts.OnClick(c,'LeftButton')
+assert(equips[1].id==11122 and equips[1].slot==14 and weaponIDs[14]==11122,'equipped into Trinket 2')
+assert(not Carrot(),'worn while mounted: nothing to do')
+assert(B:GetLastUsed('carrotSwap')==501 and B:GetLastUsed('carrotSlot')==14,'remembers what it replaced')
+-- Dismounted while wearing it: remove reminder; the click puts the old trinket back.
+testMounted=false;B:Update()
+c=Carrot()
+assert(c and c.entry.key=='carrotRemove' and c.timer:GetText()=='Remove' and c.entry.back==501 and Keys(B.shown).arcaneIntellect,'remove reminder, other reminders back')
+assert(B.frame.icons[1]==c,'carrot comes first')
+-- Combat: hidden at once, and its place stays empty under the frozen layout.
+Combat(true)
+assert(not Carrot() and not B.frame.icons[1]:IsShown() and B.frame.icons[2]:IsShown() and B.frozen[1]=='carrotRemove','hidden in combat, others keep their places')
+testMounted=true;B:Update()
+assert(not Carrot(),'never in combat, mounted or not')
+testMounted=false;Combat(false)
+assert(Carrot() and not B.frozen,'back after combat')
+-- A draw in the moment combat starts, before PLAYER_REGEN_DISABLED: the layout the
+-- click buttons were placed for is held anyway.
+testCombat=true;B:Update()
+assert(not Carrot() and not B.frame.icons[1]:IsShown() and B.frame.icons[2]:IsShown() and B.frame.icons[2].entry.key=='arcaneIntellect','held before the combat event')
+FireEvent('PLAYER_REGEN_DISABLED')
+assert(B.frozen[1]=='carrotRemove' and B.frame.icons[2]:IsShown(),'combat event keeps the same layout')
+Combat(false)
+c=Carrot();c.scripts.OnClick(c,'LeftButton')
+assert(equips[2].id==501 and equips[2].slot==14 and weaponIDs[14]==501 and not Carrot(),'old trinket back')
+-- Put on by hand into Trinket 1: learned too, and the click uses that slot next time.
+weaponIDs[13]=11122;for i,p in ipairs(bags[0]) do if p.itemID==11122 then table.remove(bags[0],i);break end end
+table.insert(bags[0],{itemID=500,stackCount=1,isLocked=false});FireEvent('PLAYER_EQUIPMENT_CHANGED',13)
+assert(B:GetLastUsed('carrotSwap')==500 and B:GetLastUsed('carrotSlot')==13,'manual swap learned')
+assert(Carrot() and Carrot().entry.back==500,'remove reminder offers Lucky Charm')
+Carrot().scripts.OnClick(Carrot(),'LeftButton')
+assert(weaponIDs[13]==500,'Lucky Charm back in Trinket 1')
+testMounted=true;B:Update();Carrot().scripts.OnClick(Carrot(),'LeftButton')
+assert(equips[#equips].slot==13,'equips into the slot it was in last')
+-- An empty trinket slot is used first, and nothing is remembered to put back.
+testMounted=false;B:Update();Carrot().scripts.OnClick(Carrot(),'LeftButton')
+weaponIDs[14]=nil;for i,p in ipairs(bags[0]) do if p.itemID==501 then table.remove(bags[0],i);break end end
+FireEvent('PLAYER_EQUIPMENT_CHANGED',14)
+testMounted=true;B:Update();Carrot().scripts.OnClick(Carrot(),'LeftButton')
+assert(equips[#equips].slot==14,'empty slot first')
+testMounted=false;B:Update()
+assert(Carrot() and Carrot().entry.back==nil,'nothing to put back: still reminds')
+local n=#equips;Carrot().scripts.OnClick(Carrot(),'LeftButton')
+assert(#equips==n,'click does nothing')
+-- Dismissal lasts for one state: mounting brings the equip reminder back.
+weaponIDs[14]=nil;table.insert(bags[0],{itemID=11122,stackCount=1,isLocked=false});FireEvent('PLAYER_EQUIPMENT_CHANGED',14)
+testMounted=true;B:Update()
+assert(B:Dismiss('carrotEquip') and not Carrot(),'dismissed')
+testMounted=false;B:Update();testMounted=true;B:Update()
+assert(Carrot(),'back on the next mount')
+-- Turned off, or not owned: never shows.
+assert(B:SetBuff('carrot',false) and not Carrot())
+assert(B:SetBuff('carrot',true) and Carrot())
+for i,p in ipairs(bags[0]) do if p.itemID==11122 then table.remove(bags[0],i);break end end
+B:Update(true)
+assert(not Carrot() and not B:Applicable(addon.BuffRemindersData.byKey.carrot),'not owned: nothing')
+""")
 # Old group watcher settings: one square icon size and a Timers switch.
 lua, _ = load(before=SETUP + BR + "testClass='PALADIN'")
 lua.execute(r'''
@@ -694,4 +783,4 @@ assert(not pcall(D.Initialize,{watchLook={timer='sideways'}}),'bad watcher timer
 assert(not pcall(D.Initialize,{watchLook={colorMissing={2,0,0}}}),'bad watcher colour refused')
 ''')
 
-print('PASS Buff Reminders: classes, read-and-count timing, combat estimates/frozen slots, own casts, deaths, resources, dismissal, icons/text/single, totems and Totems Missing, imbues/charges, group watcher with names and clicks, Soulstone target-or-self, secure layer never touched in combat, Layout card groups and Reset, page, search, validation, group watcher look, retired Rogue Tools adoption and import')
+print('PASS Buff Reminders: classes, read-and-count timing, combat estimates/frozen slots, own casts, deaths, resources, dismissal, icons/text/single, totems and Totems Missing, imbues/charges, group watcher with names and clicks, Soulstone target-or-self, secure layer never touched in combat, Layout card groups and Reset, page, search, validation, group watcher look, retired Rogue Tools adoption and import, bag food and bag re-reads, Carrot on a Stick')

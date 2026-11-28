@@ -61,6 +61,7 @@ local function Icon(self,parent,scope)
     b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
     b:SetScript("OnClick",function(_,button)
         if button=="RightButton" and b.entry and not b.entry.sample then self:Dismiss(b.dismissKey or b.entry.key) end
+        if button=="LeftButton" and b.entry and b.entry.carrot then self:CarrotClick(b.entry) end
     end)
     b:Hide()
     return b
@@ -109,6 +110,7 @@ function M:IconFor(e)
         local id=self:LastFood()
         return id and self:ItemIcon(id) or b.icon
     end
+    if b.kind=="carrot" then return self:ItemIcon(D.CARROT) or FALLBACK_ICON end
     if b.key=="weaponOil" then
         local id=self:LastItem(b) or D.items.weaponOil[1]
         return self:ItemIcon(id) or b.icon
@@ -133,6 +135,7 @@ end
 M.Clock=Clock
 
 function M:TimerText(e)
+    if e.carrot then return e.carrot=="equip" and "Equip" or "Remove" end
     if e.status=="missing" then return e.buff.kind=="totem" and "Not placed" or "Missing" end
     if e.status=="unknown" then return "?" end
     if e.left and e.left>0 then return (e.estimated and "~" or "")..Clock(e.left) end
@@ -321,6 +324,11 @@ function M:Render(shown)
     -- click buttons laid over them (which can't move in combat) still match.
     local frozenView=false
     if self.suppressed and not placing then list={} end
+    -- In combat before PLAYER_REGEN_DISABLED arrives: hold the layout now. Out of
+    -- combat a held layout is let go even if PLAYER_REGEN_ENABLED came first.
+    if self:InCombat() then
+        if not self.frozen and not placing and self.FreezeSecure then self:FreezeSecure() end
+    elseif self.frozen then self.frozen,self.groupFrozen,self.frozenBands=nil,nil,nil end
     if self:InCombat() and self.frozen and not placing and not self.suppressed then
         frozenView=true
         local byKey,ordered,used={},{},{}
@@ -334,7 +342,8 @@ function M:Render(shown)
             -- Dismissed mid-fight: the slot stays as an empty gap so the icons
             -- after it keep their places over their click buttons.
             if not e and self:AllDismissed(keys) then e={key=tostring(keys),gap=true} end
-            e=e or self:FrozenEntry(tostring(keys):match("^[^,]+"))
+            -- No stand-in for a reminder that hides in combat (Carrot on a Stick): an empty gap.
+            e=e or self:FrozenEntry(tostring(keys):match("^[^,]+")) or {key=tostring(keys),gap=true}
             if e then used[e]=true;e.slotKeys=keys;ordered[#ordered+1]=e end
         end
         for _,e in ipairs(list) do if not used[e] then e.late=true;ordered[#ordered+1]=e end end
@@ -373,7 +382,10 @@ function M:Render(shown)
                 r.label:SetPoint("LEFT",4,0);r.label:SetJustifyH("LEFT");r.value:SetPoint("RIGHT",-4,0);r.value:SetJustifyH("RIGHT")
                 r:SetScript("OnEnter",function() self:ShowTooltip(r) end)
                 r:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-                r:SetScript("OnClick",function(_,button) if button=="RightButton" and r.entry and not r.entry.sample then self:Dismiss(r.dismissKey) end end)
+                r:SetScript("OnClick",function(_,button)
+                    if button=="RightButton" and r.entry and not r.entry.sample then self:Dismiss(r.dismissKey) end
+                    if button=="LeftButton" and r.entry and r.entry.carrot then self:CarrotClick(r.entry) end
+                end)
                 f.rows[i]=r
             end
             -- A line dismissed mid-fight stays hidden; the lines after it keep their places.
@@ -721,6 +733,20 @@ function M:ShowTooltip(owner)
         GameTooltip:SetText(m.name)
         GameTooltip:AddLine(self:MemberText(m),1,1,1)
         if self.db.click then GameTooltip:AddLine("Left-click to rebuff "..m.name..".",0.7,0.7,0.7) end
+    elseif owner.entry and owner.entry.carrot then
+        local e=owner.entry
+        GameTooltip:SetText(e.combined)
+        if e.carrot=="equip" then
+            GameTooltip:AddLine("You're mounted: it makes you ride faster.",1,1,1)
+            if self.db.click then GameTooltip:AddLine("Left-click to equip it.",0.7,0.7,0.7) end
+        else
+            GameTooltip:AddLine("You're not mounted: swap your usual trinket back in.",1,1,1)
+            if self.db.click then
+                if e.back then GameTooltip:AddLine("Left-click to put "..self:ItemName(e.back).." back.",0.7,0.7,0.7)
+                else GameTooltip:AddLine("No trinket to put back in your bags: change it in your character window.",0.7,0.7,0.7) end
+            end
+        end
+        if self.db.dismiss then GameTooltip:AddLine("Right-click to dismiss until it changes again.",0.7,0.7,0.7) end
     elseif owner.entry then
         local e=owner.entry
         GameTooltip:SetText(e.combined or self:EntryName(e))

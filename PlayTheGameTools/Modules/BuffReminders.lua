@@ -11,7 +11,7 @@ local D=addon.BuffRemindersData
 -- is a plain frame; click-to-reapply lives in BuffRemindersSecure.lua.
 local M={title="Buff Reminders",category="qualityOfLife",defaultEnabled=false,Data=D,Initialize=D.Initialize,
     configDescription="Warns when your class buffs, poisons, imbues, totems, group buffs or food are missing or about to run out.",
-    searchAliases={"buff reminder","buffs","blessings","totems","poisons","imbues","soulstone","food buff","well fed","reminders"}}
+    searchAliases={"buff reminder","buffs","blessings","totems","poisons","imbues","soulstone","food buff","well fed","reminders","carrot","mount speed"}}
 addon.BuffReminders=M
 addon:RegisterModule("buffReminders",M)
 -- Rogue Tools (foreverRogue) was retired into Buff Reminders. Its saved table
@@ -156,6 +156,8 @@ function M:Applicable(b)
         return t~=nil and self:Best(t.spells)~=nil
     end
     if not self.db.buffs[b.key] then return false end
+    -- Only for players who own one (worn or in their bags).
+    if b.kind=="carrot" then return self:CarrotSlot() and true or self:ItemCount(D.CARROT)>0 end
     if b.kind=="food" or b.key=="elixir" or b.key=="weaponOil" then return true end
     if b.poison or b.key=="weaponStone" then return true end
     if b.key=="soulstone" then return self:Best(D.chains.createSoulstone)~=nil or self:BestItem(D.items.soulstone)~=nil end
@@ -584,7 +586,12 @@ function M:Evaluate()
     -- Aura timers are estimates whenever auras can't be read now (combat, restrictions).
     local estimating=self:InCombat() or not self.readable
     for _,b in ipairs(D.buffs) do
-        if self:Applicable(b) and (not b.groupOnly or inGroup) then
+        if b.kind=="carrot" then
+            -- Equipment changes are learned out of combat whether or not it reminds.
+            if not self:InCombat() then self:TrackTrinkets() end
+            local e=self:Applicable(b) and self:CarrotEntry(b)
+            if e then out[#out+1]=e end
+        elseif self:Applicable(b) and (not b.groupOnly or inGroup) then
             local s=self.states[b.key] or {}
             local auraKind=b.kind=="aura" or b.kind=="food" or b.kind=="active" or b.kind=="group"
             local entry={buff=b,key=b.key,state=s,estimated=s.estimated or (estimating and auraKind and s.present~=nil)}
@@ -618,12 +625,92 @@ function M:Evaluate()
     return out
 end
 
+-- Carrot on a Stick ------------------------------------------------------------
+
+-- The trinket slot it is worn in, false when not worn, nil when unreadable.
+function M:CarrotSlot()
+    local worn=false
+    for _,slot in ipairs(D.TRINKET_SLOTS) do
+        local ok,id=pcall(GetInventoryItemID or function() error("unavailable") end,"player",slot)
+        if not ok or not Public(id) then return nil end
+        if id==D.CARROT then worn=slot end
+    end
+    return worn
+end
+
+-- Remembers, per character, the trinket the carrot replaced and its slot, however
+-- it was put on (the reminder's click or by hand), so the click can put it back.
+function M:TrackTrinkets()
+    local now={}
+    for _,slot in ipairs(D.TRINKET_SLOTS) do
+        local ok,id=pcall(GetInventoryItemID or function() error("unavailable") end,"player",slot)
+        if not ok or not Public(id) then return end
+        now[slot]=Number(id,1,2147483647) and id or false
+    end
+    local before=self.trinkets
+    self.trinkets=now
+    if not before or not self.SetLastUsed then return end
+    for _,slot in ipairs(D.TRINKET_SLOTS) do
+        if now[slot]==D.CARROT and before[slot]~=D.CARROT then
+            self:SetLastUsed("carrotSlot",slot)
+            if before[slot] then self:SetLastUsed("carrotSwap",before[slot])
+            else local row=self:LastUsedRow(false);if row then row.carrotSwap=nil end end
+        end
+    end
+end
+
+-- The remembered trinket, while it is in your bags.
+function M:CarrotSwapBack()
+    local id=self.GetLastUsed and self:GetLastUsed("carrotSwap")
+    if Number(id,1,2147483647) and id~=D.CARROT and self:ItemCount(id)>0 then return id end
+end
+
+-- Mounted without it: "Equip". Wearing it while not mounted: "Remove". Never in
+-- combat (trinkets can't be changed then) and never on a flight path.
+function M:CarrotEntry(b)
+    if self:InCombat() or Truthy(UnitOnTaxi,"player") then return end
+    local slot=self:CarrotSlot()
+    if slot==nil then return end
+    local mounted=Truthy(IsMounted)
+    local state=mounted and not slot and self:ItemCount(D.CARROT)>0 and "equip" or (not mounted and slot and "remove") or nil
+    -- A dismissal lasts for one state: mounting again brings the equip reminder back.
+    if state~=self.carrotState then self.dismissed.carrotEquip,self.dismissed.carrotRemove=nil,nil end
+    self.carrotState=state
+    if state=="equip" then
+        return {buff=b,key="carrotEquip",state={},status="missing",resource="ok",carrot="equip",combined="Equip Carrot on a Stick",combinedDetail=""}
+    elseif state=="remove" then
+        return {buff=b,key="carrotRemove",state={},status="expiring",resource="ok",carrot="remove",slot=slot,back=self:CarrotSwapBack(),
+            combined="Carrot on a Stick equipped",combinedDetail=""}
+    end
+end
+
+-- Left-click: equip it (into an empty trinket slot, else the slot it was in last,
+-- else Trinket 2), or put the remembered trinket back. Out of combat only.
+function M:CarrotClick(e)
+    if not e or not e.carrot or not self.db.click or self:InCombat() then return false end
+    local equip=(C_Item and C_Item.EquipItemByName) or EquipItemByName
+    if type(equip)~="function" then return false end
+    if e.carrot=="equip" then
+        local slot
+        local worn=self.trinkets or {}
+        if worn[13]==false then slot=13 elseif worn[14]==false then slot=14 end
+        if not slot then
+            local last=self.GetLastUsed and self:GetLastUsed("carrotSlot")
+            slot=(last==13 or last==14) and last or 14
+        end
+        return (pcall(equip,D.CARROT,slot))
+    end
+    if e.back and e.slot then return (pcall(equip,e.back,e.slot)) end
+    return false
+end
+
 -- Where and when -------------------------------------------------------------
 
 function M:InGroup()
     return Truthy(IsInGroup) or Truthy(IsInRaid) or (Number(Call(GetNumGroupMembers),1) and Call(GetNumGroupMembers)>0) or false
 end
-function M:PlaceAllowed()
+-- ignoreMounted: everything but Hide While Mounted (the carrot reminder is for mounts).
+function M:PlaceAllowed(ignoreMounted)
     local db=self.db
     local inside,kind=Call(IsInInstance)
     local place="world"
@@ -635,7 +722,7 @@ function M:PlaceAllowed()
     local resting=Truthy(IsResting)
     if db.resting=="hide" and resting then return false end
     if db.resting=="only" and not resting then return false end
-    if db.hideMounted and (Truthy(IsMounted) or Truthy(UnitOnTaxi,"player")) then return false end
+    if db.hideMounted and not ignoreMounted and (Truthy(IsMounted) or Truthy(UnitOnTaxi,"player")) then return false end
     if db.hideDead and Truthy(UnitIsDeadOrGhost,"player") then return false end
     return true
 end
@@ -647,14 +734,21 @@ function M:Visible(entries)
     if not db.show then return {} end
     local combat=self:InCombat()
     if combat and (db.when=="neededOOC" or db.when=="alwaysOOC") then return {} end
-    if not self:PlaceAllowed() then return {} end
+    -- Hidden while mounted, except the Carrot on a Stick reminder.
+    local carrotOnly=false
+    if not self:PlaceAllowed() then
+        if not self:PlaceAllowed(true) then return {} end
+        carrotOnly=true
+    end
     self.suppressed=false
     local all=db.when=="always" or (db.when=="alwaysOOC" and not combat)
     local out={}
     for _,e in ipairs(entries) do
-        local due=e.status=="missing" or e.status=="expiring"
-        local hide=e.resource=="none" and db.cant=="hide"
-        if (due or (all and e.status~="unknown")) and not hide and not (due and self.dismissed[e.key]) then out[#out+1]=e end
+        if not carrotOnly or e.carrot then
+            local due=e.status=="missing" or e.status=="expiring"
+            local hide=e.resource=="none" and db.cant=="hide"
+            if (due or (all and e.status~="unknown")) and not hide and not (due and self.dismissed[e.key]) then out[#out+1]=e end
+        end
     end
     return out
 end

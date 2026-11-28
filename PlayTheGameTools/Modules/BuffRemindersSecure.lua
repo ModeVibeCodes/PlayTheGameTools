@@ -67,6 +67,9 @@ end
 function M:ActionFor(e)
     local b=e.buff
     if not b or b.noClick or e.sample then return end
+    -- Carrot on a Stick swaps trinkets with EquipItemByName (not protected out of
+    -- combat) from the icon's own click, so it needs no secure button.
+    if b.kind=="carrot" then return end
     if e.totems then
         local names={}
         for _,t in ipairs(e.totems) do
@@ -233,6 +236,10 @@ function M:LayoutSecure()
     end
     Place("main",self.slots,function(slot) return self:ActionFor(slot.entry) end)
     Place("group",self.groupSlots,function(slot) return self:MemberAction(slot.member,slot.buff) end)
+    -- The layout the buttons were placed for: combat holds exactly this one.
+    local keys={}
+    for _,slot in ipairs(self.slots or {}) do keys[#keys+1]=slot.keys end
+    self.securedKeys,self.securedBands=keys,self.lastBands
     self:SlotMouse()
 end
 
@@ -243,10 +250,16 @@ function M:FreezeSecure()
     -- (With an out-of-combat-only When setting the whole layer hides instead.)
     local ooc=self.db.when=="neededOOC" or self.db.when=="alwaysOOC"
     if not self:SecureActive() or ooc then self.frozen,self.groupFrozen=nil,nil;return end
-    local keys={}
-    for _,slot in ipairs(self.slots or {}) do keys[#keys+1]=slot.keys end
+    -- The last out-of-combat layout (where the buttons are), not the last draw: a
+    -- draw in the moment combat starts may already lack reminders that hide in
+    -- combat (Carrot on a Stick).
+    local keys=self.securedKeys
+    if not keys then
+        keys={}
+        for _,slot in ipairs(self.slots or {}) do keys[#keys+1]=slot.keys end
+    end
     self.frozen=keys
-    self.frozenBands=self.lastBands
+    self.frozenBands=self.securedBands or self.lastBands
     self.groupFrozen=true
 end
 function M:ThawSecure()

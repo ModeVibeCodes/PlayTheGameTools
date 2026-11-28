@@ -9,6 +9,8 @@
   Click an icon to apply what you used last, or use its corner tab to pick
   another poison, food or spell; your picks are remembered per character.
   The group display has the same icon and timer options, plus name options.
+  If you own Carrot on a Stick, it reminds you to equip it when you mount and
+  to swap your old trinket back when you dismount; a click does the swap.
 - **Rogue Tools** is retired: Buff Reminders now shows your poison reminders
   and lets you pick poisons. If Rogue Tools was on, Buff Reminders turns on
   with the same poison warning settings.
