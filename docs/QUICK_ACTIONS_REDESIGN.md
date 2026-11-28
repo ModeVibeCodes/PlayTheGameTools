@@ -1,0 +1,78 @@
+# Quick Actions redesign (research and plan)
+
+Status: research only. No addon code has changed. Current behaviour is
+documented in [QUICK_ACTIONS.md](QUICK_ACTIONS.md).
+
+The interactive design lab, the annotated screenshot and the full inventory are
+in the plan artifact: https://claude.ai/artifact/QA67jAmTBwuEKKSPrEziAM
+
+## Goals
+
+- Keep the keyring idea: one launcher opens every action in a ring (or a
+  storage-style drawer) around it. Every existing action keeps its behaviour.
+- Solid, sleek icon borders with a soft hover/selection glow instead of the
+  48-dot borders and the 720-dot track.
+- Sharp, centred icons: whole-pixel sizes and positions, a crop per texture kind,
+  and a real dice icon for Dungeon Loot.
+- A keybind that opens the ring with an animation.
+- A short, soft open and close animation.
+- A settings page where players choose which icons show and in what order.
+
+## Findings that shape the plan
+
+- `InsecureActionButtonTemplate` in Forever does not inherit the secure frame
+  template; its click runs only `if not InCombatLockdown()`
+  (`Blizzard_FrameXML/SecureTemplates.xml`, forever branch, build 1.60.1). The
+  ring and the profession icons are not protected, so they can be moved and
+  animated at any time.
+- Forever ships its own radial flyout (`Blizzard_GamepadActionBars/FlyoutRadial.lua`,
+  `AllowLoadGameType: camelot`) with `gamepad-flyout-circular-*` and
+  `gamepad-flyout-square-*` slot atlases. Each atlas must be checked in game with
+  `C_Texture.GetAtlasInfo` before it is used, with the addon's own border as the
+  fallback.
+- Forever's bag bar uses the atlas `UI-HUD-ActionBar-Keyring-Small`, a candidate
+  launcher icon.
+- `Interface\Buttons\UI-GroupLoot-Dice-Up` is loot-roll button art, not an icon.
+  `Interface\Icons\INV_Misc_Dice_01` / `_02` are full icons.
+- Hold-to-open bindings work through `runOnUp="true"` and `keystate`, as
+  Forever's own ping binding does. `SetOverrideBindingClick` is not allowed in
+  combat.
+
+## Phases
+
+Each phase is one commit on this branch with its own tests and native checks.
+Nothing merges to `main` until the owner has tested it in game.
+
+1. **Look.** Disc-stack borders (border disc, dark inline disc, masked icon),
+   pixel snapping, crop per texture kind, dice icon, launcher states, hairline
+   ring from `Line` regions, softer backdrop, a dot on the icon whose window is
+   open, a combat state, shorter tooltips.
+2. **Motion.** An `OnUpdate` driver that moves icons along a polar path
+   (spin open, bloom, cascade, fade, off). Combat and Edit Mode close instantly.
+3. **Settings.** A Quick Actions page: Actions list (show/hide and order by
+   action ID; professions by profession), keybind and behaviour, layout,
+   appearance, animation. Saved under `modules.quickActions`. The old
+   `shortcutSize` / `shortcutOpacity` keys stay in saved settings.
+4. **Keybind.** `PTGTOOLS_QUICK_ACTIONS` in `Bindings.xml`, a shared
+   `Core/KeyBindingCapture.lua` taken from Dungeon Loot's capture (Dungeon Loot
+   keeps its binding and behaviour), a Keybind row, and the key in the tooltip.
+5. **Polish.** Escape and click-outside close, fanning into an arc near screen
+   edges, optional number keys 1-9 while open.
+
+## Affected addon files
+
+`Modules/QuickActions.lua` (rework), `Config/QuickActions.lua` (new),
+`Core/KeyBindingCapture.lua` (new), `Bindings.xml`, `PlayTheGameTools.toc`,
+`Media/Textures/QuickActions/Glow.tga` (new, made for the addon),
+`Modules/DungeonLootShortcut.lua`, `Config/DungeonLoot.lua`,
+`Config/ForeverClassTraining.lua`, the four other action owners (small
+changes), `Core/ProfileValidation.lua`, tests (`quick_actions.py`,
+`quick_professions_ring.py`, `dungeon_loot_*.py` and new suites),
+`docs/QUICK_ACTIONS.md` and both changelogs.
+
+## Open decisions
+
+Recorded in the artifact's Decisions section: settings home, where appearance
+lives, default look and animation, keybind mode, number keys, close rules, edge
+fanning, launcher icon, keybind-only mode, opening in combat, Forever radial art
+and a shared ring icon size.
