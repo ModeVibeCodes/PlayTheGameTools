@@ -48,12 +48,15 @@ function V:Normalize(source)
             end
         end
     end
-    if addon.ForeverRogue then addon.ForeverRogue.Initialize(profile.modules.foreverRogue) end
     if addon.ForeverRecruitment then
         addon.ForeverRecruitment.AdoptRoster(profile.modules.foreverRecruitment,profile.modules)
         addon.ForeverRecruitment.Initialize(profile.modules.foreverRecruitment)
     end
     if addon.ThreatMeter then addon.ThreatMeter.Initialize(profile.modules.threatMeter) end
+    if addon.BuffRemindersData and profile.modules.buffReminders then
+        addon.BuffRemindersData.AdoptRogue(profile.modules.buffReminders,profile.modules)
+        addon.BuffRemindersData.Initialize(profile.modules.buffReminders)
+    end
     if addon.CooldownProfits then addon.CooldownProfits.Initialize(profile.modules.cooldownProfits) end
     if addon.CityLabels then addon.CityLabels.Initialize(profile.modules.cityLabels) end
     if addon.EnhancedExperienceBar then addon.EnhancedExperienceBar.Initialize(profile.modules.enhancedExperienceBar) end

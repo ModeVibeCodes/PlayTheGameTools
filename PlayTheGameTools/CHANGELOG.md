@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- New **Buff Reminders** module (off by default): reminds you when your
+  class buffs, poisons, imbues, totems, group buffs or food are missing or
+  about to run out, and reapplies them with a left-click. Turn it on from
+  sidebar **Buff Reminders**; style it in **Layout**.
+  Click an icon to apply what you used last, or use its corner tab to pick
+  another poison, food or spell; your picks are remembered per character.
+  The group display has the same icon and timer options, plus name options.
+  If you own Carrot on a Stick, it reminds you to equip it when you mount and
+  to swap your old trinket back when you dismount; a click does the swap.
+  With the Blizzard theme, the pick menus look like the game's own menus.
+  Rogues can set the poison time warning as low as 1 minute; the warning
+  sliders now show "min" and "charges" next to the number.
+- **Rogue Tools** is retired: Buff Reminders now shows your poison reminders
+  and lets you pick poisons. If Rogue Tools was on, Buff Reminders turns on
+  with the same poison warning settings.
 - Loot Sparkles: a greyed node that is only too far away now reads **Out of
   reach** instead of "Can't gather". A node you stand next to and still can't
   gather reads **Skill too low**; quest objects still read **Can't use**.
