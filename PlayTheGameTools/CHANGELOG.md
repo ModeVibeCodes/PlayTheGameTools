@@ -12,6 +12,8 @@
   If you own Carrot on a Stick, it reminds you to equip it when you mount and
   to swap your old trinket back when you dismount; a click does the swap.
   With the Blizzard theme, the pick menus look like the game's own menus.
+  Rogues can set the poison time warning as low as 1 minute; the warning
+  sliders now show "min" and "charges" next to the number.
 - **Rogue Tools** is retired: Buff Reminders now shows your poison reminders
   and lets you pick poisons. If Rogue Tools was on, Buff Reminders turns on
   with the same poison warning settings.

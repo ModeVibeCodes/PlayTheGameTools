@@ -152,7 +152,7 @@ Settings page (one scroll): **Reminder** (Show reminder, Time reminder, Charge
 reminder, Show charges, Left-click reapplies, Right-click dismisses, When, Warn
 before expiry, Display, Can't apply it), **[Class] Buffs** (chips and what to
 cast: blessing, aura, aspect, imbue, shield, armor, demon, poisons, stone;
-Rogue poison time and charge warnings; Shaman totem per element and **Several
+Rogue poison time warning (1–20 min) and charge warning (5–25 charges); Shaman totem per element and **Several
 totems missing**), **Group** (watch my buffs, icons or list), **General**,
 **Where to Show** (Open World, Dungeons, Raids, Battlegrounds, While resting,
 hide while mounted or flying, hide while dead) and **Look** (Customize Display,
@@ -284,4 +284,5 @@ and `python tools/build_release.py`.
 | B25 Carrot on a Stick | (display on screen) | With Carrot on a Stick in your bags, mount; click **Equip**; dismount; click **Remove**; mount again and enter combat | Out of combat for the clicks, then in combat | Mounted: only the carrot reminder shows and the click equips it; dismounted: **Remove** shows and the click puts your old trinket back; in combat the carrot reminder is gone and other icons don't move |
 | B25b No carrot, no icon | (display on screen) | On a character with no Carrot on a Stick in their bags (bank it, or use one without), mount; then open **Layout** | Out of combat | No carrot reminder while mounted, and no carrot sample in Layout |
 | B26 Menu look | (display on screen) | With the **Blizzard** interface theme, hover the round arrow button on an icon, click it, hover a row, then pick one | Out of combat | The button glows on hover, points toward the menu and looks pressed while it is open; the menu has the stock tooltip border, gold title, a check beside the last used, counts on the icons and the item's own tooltip on hover |
+| B27 Poison warning units | `/ptg` → sidebar **Buff Reminders** → **Rogue Buffs** group | Drag **Poison time warning** all the way left; then type 3 in its box and press Enter | Rogue, out of combat, **Time reminder** on, a poison chip on | The box reads 1, then 3, with **min** after it; **Poison charge warning** shows **charges** after its box; a poison with under 3 minutes left now shows its warning |
 | B15 Food aura | (display on screen) | Eat a Forever food; if the Food buff reminder stays, run `/run for i=1,40 do local a=C_UnitAuras.GetAuraDataByIndex("player",i,"HELPFUL") if not a then break end print(a.name,a.spellId) end` | Out of combat | The reminder clears once fed; otherwise report the printed food aura name and ID |

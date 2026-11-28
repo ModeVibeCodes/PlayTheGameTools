@@ -40,6 +40,9 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 - Carrot on a Stick reminder only shows while the carrot is worn or in your
   carried bags (the addon's own bag read; bank copies never count), and the
   Layout preview shows no carrot sample without one.
+- Buff Reminders: the Rogue **Poison time warning** now goes down to 1 minute
+  (was 5), and the poison warning sliders show their unit (min, charges)
+  after the number box.
 - Layout's Style card can carry extra groups for a display; Reset restores
   them too.
 

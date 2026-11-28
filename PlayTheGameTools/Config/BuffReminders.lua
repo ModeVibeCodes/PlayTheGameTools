@@ -41,10 +41,20 @@ function M:CreateConfigPage(parent)
         for i,item in ipairs(items) do page.buffControls[item.label]=cells[i] end
         return cells
     end
-    local function Slider(label,key,low,high,suffix)
+    local function Slider(label,key,low,high,unit)
         local c=page:Row(label,52)
         local host=CreateFrame("Frame",nil,c);host:SetPoint("TOPLEFT",0,-2);host:SetPoint("BOTTOMRIGHT",0,2)
-        page.refreshers[#page.refreshers+1]=W.Slider(host,low,high,1,function() return self.db[key] end,function(v) self:SetOption(key,v) end,suffix,true)
+        page.refreshers[#page.refreshers+1]=W.Slider(host,low,high,1,function() return self.db[key] end,function(v) self:SetOption(key,v) end," "..unit,true)
+        -- The shared slider hides its value label (and its suffix) when it
+        -- shows a number box, so put the unit after the box.
+        local input=host.numericInput
+        if input then
+            local text=W.Label(host,unit,nil,0,0,56,addon.InterfaceTheme.secondary)
+            text:ClearAllPoints();text:SetPoint("RIGHT",0,0)
+            input:ClearAllPoints();input:SetPoint("RIGHT",text,"LEFT",-4,0)
+            host.slider:SetPoint("RIGHT",input,"LEFT",-10,0)
+            host.unitLabel=text
+        end
         page.buffControls[label]=host
     end
     local function Visible(predicate) page.rows[#page.rows].visibleWhen=predicate end
@@ -92,9 +102,9 @@ function M:CreateConfigPage(parent)
                 end
             end
             if class=="ROGUE" then
-                Slider("Poison time warning","poisonWarn",D.ranges.poisonWarn[1],D.ranges.poisonWarn[2]," min")
+                Slider("Poison time warning","poisonWarn",D.ranges.poisonWarn[1],D.ranges.poisonWarn[2],"min")
                 Visible(function() return self.db.timeReminder and (self.db.buffs.poisonMain or self.db.buffs.poisonOff) end)
-                Slider("Poison charge warning","poisonCharges",D.ranges.poisonCharges[1],D.ranges.poisonCharges[2]," charges")
+                Slider("Poison charge warning","poisonCharges",D.ranges.poisonCharges[1],D.ranges.poisonCharges[2],"charges")
                 Visible(function() return self.db.chargeReminder and (self.db.buffs.poisonMain or self.db.buffs.poisonOff) end)
             end
             if class=="SHAMAN" then

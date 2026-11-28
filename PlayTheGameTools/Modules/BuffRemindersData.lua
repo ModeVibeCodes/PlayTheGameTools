@@ -232,7 +232,7 @@ local WATCH_LOOK={iconWidth=30,iconHeight=30,spacing=3,borderSize=1,fineBorder=t
     timer="top",timerFont="game",timerSize=9,timerOutline="outline",timerColor="state",
     names=true,namePosition="bottom",nameColor="class",nameSize=9,nameLetters=5}
 D.LOOK,D.WATCH_LOOK=LOOK,WATCH_LOOK
-D.ranges={warnMinutes={0,15},poisonWarn={5,20},poisonCharges={5,25},x={-10000,10000},y={-10000,10000},groupX={-10000,10000},groupY={-10000,10000}}
+D.ranges={warnMinutes={0,15},poisonWarn={1,20},poisonCharges={5,25},x={-10000,10000},y={-10000,10000},groupX={-10000,10000},groupY={-10000,10000}}
 D.lookRanges={iconWidth={16,96},iconHeight={16,96},spacing={0,30},borderSize={0,6},timerSize={8,24},labelSize={7,16}}
 D.watchRanges={iconWidth={16,64},iconHeight={16,64},spacing={0,20},borderSize={0,6},timerSize={6,18},nameSize={6,18},nameLetters={2,12}}
 

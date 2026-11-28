@@ -608,6 +608,13 @@ assert(B:SetChoice('poisonMain','wound') and B:GetLastUsed('poisonMain')=='wound
 Tab('poisonMain').scripts.OnClick(Tab('poisonMain'));Pick(Row('Deadly Poison'))
 page:Refresh()
 assert(B:ChoiceValue('poisonMain')=='deadly' and page.buffControls['Main-hand poison'].label:GetText()=='Deadly Poison','menu pick shows on the settings page')
+-- Poison warning sliders: down to 1 minute; the unit sits after the number box.
+local pw,pc=page.buffControls['Poison time warning'],page.buffControls['Poison charge warning']
+assert(pw.unitLabel and pw.unitLabel:GetText()=='min' and pc.unitLabel:GetText()=='charges','units shown after the number box')
+assert(pw.numericInput.points[1][2]==pw.unitLabel and pw.slider.points[#pw.slider.points][2]==pw.numericInput,'box sits left of the unit, slider left of the box')
+assert(B:SetOption('poisonWarn',1) and B.db.poisonWarn==1,'poison time warning goes down to 1 minute')
+assert(not B:SetOption('poisonWarn',0) and B.db.poisonWarn==1,'0 minutes is rejected')
+assert(B:SetOption('poisonWarn',5))
 -- Label bands held in combat: a late poison label must not shift the icons.
 B.db.buffs.poisonMain=false;B.db.buffs.poisonOff=false;B.db.buffs.food=true;B:Update(true)
 local foodIcon=Icon('food');local y=foodIcon.points[1][5]
