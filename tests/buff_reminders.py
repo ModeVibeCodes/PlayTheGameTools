@@ -644,6 +644,43 @@ assert(Keys(B.shown).food.resource=='ok','food icon no longer dimmed')
 FireEvent('ITEM_DATA_LOAD_RESULT',1179,true);Advance(1)
 assert(loads[1179]==1,'never asks twice')
 """)
+# Bag changes mid-session: food you loot or use up is picked up on every change, and
+# only the bags that changed are read again.
+lua, _ = load(before=SETUP + BR + REV + "testClass='ROGUE'")
+lua.execute(r"""
+local B=addon.BuffReminders
+for _,bag in pairs(bags) do for i=#bag,1,-1 do if bag[i].itemID==4536 or bag[i].itemID==4540 then table.remove(bag,i) end end end
+addon:SetModuleEnabled('buffReminders',true)
+assert(#B.bagFoods==0 and Keys(B.shown).food.resource=='none','no food: dimmed')
+local reads=bagReads
+table.insert(bags[1],{itemID=4536,stackCount=5,isLocked=false})
+FireEvent('BAG_UPDATE',1);FireEvent('BAG_UPDATE',1);FireEvent('BAG_UPDATE_DELAYED')
+assert(#B.bagFoods==1 and Keys(B.shown).food.resource=='ok','looted food picked up')
+assert(bagReads-reads==1,'only the changed bag is read: '..(bagReads-reads))
+-- Looted food whose details are still loading: that bag is read again when they arrive.
+missingMetadata[4540]=true
+table.insert(bags[0],{itemID=4540,stackCount=3,isLocked=false})
+FireEvent('BAG_UPDATE',0);FireEvent('BAG_UPDATE_DELAYED')
+assert(#B.bagFoods==1,'details not loaded yet')
+missingMetadata[4540]=nil;reads=bagReads
+FireEvent('ITEM_DATA_LOAD_RESULT',4540,true);Advance(1)
+assert(#B.bagFoods==2 and bagReads-reads==1,'picked up when its details load, one bag read')
+-- Using up the last of a food drops it from the list and the menu.
+for i=#bags[1],1,-1 do if bags[1][i].itemID==4536 then table.remove(bags[1],i) end end
+FireEvent('BAG_UPDATE',1);FireEvent('BAG_UPDATE_DELAYED')
+assert(#B.bagFoods==1 and B.bagFoods[1].id==4540,'used-up food leaves the list')
+-- In combat changes wait; combat end reads every bag.
+Combat(true)
+table.insert(bags[1],{itemID=4536,stackCount=1,isLocked=false})
+FireEvent('BAG_UPDATE',1);FireEvent('BAG_UPDATE_DELAYED')
+assert(#B.bagFoods==1,'no bag reads in combat')
+Combat(false)
+assert(#B.bagFoods==2,'combat end reads the bags')
+-- No BAG_UPDATE before BAG_UPDATE_DELAYED: every bag is read, nothing is missed.
+table.insert(bags[0],{itemID=4536,stackCount=1,isLocked=false});reads=bagReads
+FireEvent('BAG_UPDATE_DELAYED')
+assert(bagReads-reads==2 and B.bagFoods[1].count+B.bagFoods[2].count==5,'full read without bag events')
+""")
 # Old group watcher settings: one square icon size and a Timers switch.
 lua, _ = load(before=SETUP + BR + "testClass='PALADIN'")
 lua.execute(r'''

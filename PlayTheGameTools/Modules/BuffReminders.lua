@@ -350,13 +350,13 @@ function M:FoodGivesBuff(id)
 end
 
 -- Asks the client for an item's details once per session (never a request loop);
--- ITEM_DATA_LOAD_RESULT rescans the bags.
-function M:RequestItem(id)
+-- ITEM_DATA_LOAD_RESULT re-reads the bag it was in.
+function M:RequestItem(id,bag)
     self.bagPending=self.bagPending or {}
     self.itemRequested=self.itemRequested or {}
     if self.itemRequested[id] then return end
     self.itemRequested[id]=true
-    self.bagPending[id]=true
+    self.bagPending[id]=bag or true
     if C_Item and type(C_Item.RequestLoadItemDataByID)=="function" then pcall(C_Item.RequestLoadItemDataByID,id) end
 end
 
@@ -368,53 +368,88 @@ local function Tracked()
     return tracked
 end
 
-function M:ScanBags()
+-- What a carried item is: "food", or false for anything else (drinks included);
+-- nil while its details are still loading. Settled answers are kept per item, so
+-- re-reading a bag is one container call and a table lookup per slot.
+function M:ItemKind(id,bag)
+    self.itemKinds=self.itemKinds or {}
+    local kind=self.itemKinds[id]
+    if kind~=nil then return kind end
+    local _,_,_,_,icon,class,subclass=Call(C_Item and C_Item.GetItemInfoInstant,id)
+    if not Number(class,0,100) then return nil end
+    if class~=0 or subclass~=5 then self.itemKinds[id]=false;return false end
+    -- Food, not drink: a food spell by ID or name, or "eating" in the tooltip.
+    local effect,spell=Call(C_Item.GetItemSpell,id)
+    local named=Public(effect) and type(effect)=="string" and effect~=""
+    local isFood=named and (self:FoodSpellNames()[effect] or (Number(spell,1) and D.foodSpellIDs[spell]))
+    local tip
+    if not isFood then
+        tip=self:FoodTooltip(id)
+        isFood=tip and tip.eating
+    end
+    if isFood then
+        self.itemKinds[id]="food"
+        self.foodIcons=self.foodIcons or {};self.foodIcons[id]=Public(icon) and icon or nil
+        return "food"
+    end
+    -- Settled only once the spell and the tooltip were both readable.
+    if named and tip then self.itemKinds[id]=false;return false end
+    -- Still loading: ask for the details; ITEM_DATA_LOAD_RESULT re-reads this bag.
+    self:RequestItem(id,bag)
+    return nil
+end
+
+-- A carried bag (backpack 0 to the last bag slot) changed; bank bags are ignored.
+function M:MarkBag(bag)
+    if not Number(bag,0,8) or bag%1~=0 then return end
+    self.dirtyBags=self.dirtyBags or {}
+    self.dirtyBags[bag]=true
+end
+
+-- One bag's tracked items (poisons, stones, food) by item ID.
+function M:ReadBag(bag,known)
+    local counts={}
+    local slots=Call(C_Container.GetContainerNumSlots,bag)
+    if not Number(slots,0,200) then return counts end
+    for slot=1,slots do
+        local info=Call(C_Container.GetContainerItemInfo,bag,slot)
+        local id,n=Field(info,"itemID"),Field(info,"stackCount")
+        if Number(id,1,2147483647) then
+            n=Number(n,1,100000) and n or 1
+            if known[id] or self:ItemKind(id,bag)=="food" then counts[id]=(counts[id] or 0)+n end
+        end
+    end
+    return counts
+end
+
+-- Bags are read out of combat. With `only` (the bags BAG_UPDATE named) just those
+-- are read again; the rest come from the last read. Anything else reads them all.
+function M:ScanBags(only)
     if self:InCombat() then return end
-    local names=self:FoodSpellNames()
     local c=Constants and Constants.InventoryConstants
     local bags=Field(c,"NumBagSlots")
     if not Number(bags,0,8) or not C_Container then return end
-    local foods,byId,counts={},{},{}
     local known=Tracked()
+    local cache=self.bagCache
+    local partial=only and next(only)~=nil and cache and cache.size==bags
+    if not partial then cache={size=bags};self.bagCache=cache end
     for bag=0,bags do
-        local slots=Call(C_Container.GetContainerNumSlots,bag)
-        if Number(slots,0,200) then
-            for slot=1,slots do
-                local info=Call(C_Container.GetContainerItemInfo,bag,slot)
-                local id,n=Field(info,"itemID"),Field(info,"stackCount")
-                if Number(id,1,2147483647) then
-                    n=Number(n,1,100000) and n or 1
-                    if known[id] then counts[id]=(counts[id] or 0)+n end
-                    local _,_,_,_,icon,class,subclass=Call(C_Item and C_Item.GetItemInfoInstant,id)
-                    if class==0 and subclass==5 then
-                        -- Food, not drink: a food spell by ID or name, or "eating" in the tooltip.
-                        -- Item details still loading: request them and scan again when they arrive.
-                        local effect,spell=Call(C_Item.GetItemSpell,id)
-                        local named=Public(effect) and type(effect)=="string" and effect~=""
-                        local isFood=named and (names[effect] or (Number(spell,1) and D.foodSpellIDs[spell]))
-                        if not isFood then
-                            local tip=self:FoodTooltip(id)
-                            isFood=tip and tip.eating
-                            if not isFood and (not named or not tip) then self:RequestItem(id) end
-                        end
-                        if isFood then
-                            if byId[id] then byId[id].count=byId[id].count+n
-                            else
-                                local f={id=id,count=n,name=self:ItemName(id),icon=Public(icon) and icon or nil,buff=self:FoodGivesBuff(id)}
-                                byId[id]=f;foods[#foods+1]=f
-                            end
-                        end
-                    end
-                end
-            end
+        if not partial or only[bag] or not cache[bag] then cache[bag]=self:ReadBag(bag,known) end
+    end
+    self.dirtyBags=nil
+    local foods,counts={},{}
+    for bag=0,bags do for id,n in pairs(cache[bag]) do counts[id]=(counts[id] or 0)+n end end
+    for id,n in pairs(counts) do
+        if self.itemKinds and self.itemKinds[id]=="food" then
+            foods[#foods+1]={id=id,count=n,name=self:ItemName(id),icon=self.foodIcons and self.foodIcons[id],buff=self:FoodGivesBuff(id)}
         end
     end
-    for _,f in ipairs(foods) do counts[f.id]=f.count end
     -- Well Fed foods first, then by name.
     table.sort(foods,function(x,y)
         local rx,ry=x.buff==true and 0 or 1,y.buff==true and 0 or 1
         if rx~=ry then return rx<ry end
-        return x.name<y.name
+        if x.name~=y.name then return x.name<y.name end
+        return x.id<y.id
     end)
     self.bagFoods=foods
     self.bestFood=self.LastFood and self:LastFood(true) or nil
@@ -764,7 +799,7 @@ end
 local EVENTS={"PLAYER_ENTERING_WORLD","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","UNIT_AURA","SPELLS_CHANGED",
     "LEARNED_SPELL_IN_SKILL_LINE","UNIT_SPELLCAST_SUCCEEDED","UNIT_SPELLCAST_SENT","PLAYER_TOTEM_UPDATE","WEAPON_ENCHANT_CHANGED",
     "PLAYER_EQUIPMENT_CHANGED","UNIT_INVENTORY_CHANGED","BAG_UPDATE_DELAYED","UNIT_PET","GROUP_ROSTER_UPDATE",
-    "PLAYER_UPDATE_RESTING","ZONE_CHANGED_NEW_AREA","PLAYER_DEAD","PLAYER_ALIVE","PLAYER_UNGHOST","ITEM_DATA_LOAD_RESULT"}
+    "PLAYER_UPDATE_RESTING","ZONE_CHANGED_NEW_AREA","PLAYER_DEAD","PLAYER_ALIVE","PLAYER_UNGHOST","ITEM_DATA_LOAD_RESULT","BAG_UPDATE"}
 
 -- Units whose auras matter: you and your group. Target and nameplate auras are ignored.
 local function Watched(unit)
@@ -776,16 +811,21 @@ function M:OnEvent(event,a,b,c,d)
     if (event=="UNIT_INVENTORY_CHANGED" or event=="UNIT_PET") and not (Public(a) and a=="player") then return end
     -- A carried item's details arrived: read the bags again (once per burst).
     if event=="ITEM_DATA_LOAD_RESULT" then
-        if not (Public(a) and self.bagPending and self.bagPending[a]) then return end
+        local bag=Public(a) and self.bagPending and self.bagPending[a]
+        if not bag then return end
         self.bagPending[a]=nil
+        self:MarkBag(bag)
         if self.pendingBagScan then return end
         self.pendingBagScan=true
         C_Timer.After(0.5,function()
             self.pendingBagScan=false
-            if self.active and not self:InCombat() then self:ScanBags();self:Update() end
+            if self.active and not self:InCombat() then self:ScanBags(self.dirtyBags);self:Update() end
         end)
         return
     end
+    -- Fires per bag, often several times per change: only note the bag. The read
+    -- waits for BAG_UPDATE_DELAYED, once per burst of changes.
+    if event=="BAG_UPDATE" then self:MarkBag(a);return end
     if event=="UNIT_SPELLCAST_SENT" then
         if Public(a) and a=="player" and Public(b) and type(b)=="string" and Public(c) then self.lastSent={target=b,guid=c} end
         return
@@ -807,7 +847,9 @@ function M:OnEvent(event,a,b,c,d)
         self:Update();return
     end
     if event=="SPELLS_CHANGED" or event=="LEARNED_SPELL_IN_SKILL_LINE" then self:RefreshKnowledge() end
-    if event=="BAG_UPDATE_DELAYED" or event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_REGEN_ENABLED" then self:ScanBags() end
+    -- Bag changes re-read only the bags that changed; a loading screen or combat end reads them all.
+    if event=="BAG_UPDATE_DELAYED" then self:ScanBags(self.dirtyBags)
+    elseif event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_REGEN_ENABLED" then self:ScanBags() end
     if event=="GROUP_ROSTER_UPDATE" and self.RefreshRoster then self:RefreshRoster() end
     -- Bags, gear, totems and pets only need your own state; these need everyone.
     local full={PLAYER_ENTERING_WORLD=true,PLAYER_REGEN_ENABLED=true,GROUP_ROSTER_UPDATE=true,SPELLS_CHANGED=true,LEARNED_SPELL_IN_SKILL_LINE=true}
