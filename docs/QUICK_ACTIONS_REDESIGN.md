@@ -84,3 +84,32 @@ Recorded in the artifact's Decisions section: settings home, where appearance
 lives, default look and animation, keybind mode, number keys, close rules, edge
 fanning, launcher icon, keybind-only mode, opening in combat, Forever radial art
 and a shared ring icon size.
+
+## Revision 2 (proposals, 2026-11-28)
+
+Built: the module is named **Quick Action Keyring** (IDs and saved data
+unchanged), and the Guild icon shows the player's guild crest
+(`C_GuildInfo.GetGuildTabardInfo`, as Forever's Guild micro button does) with
+the Guild Tabard icon as fallback.
+
+Mocked in the plan artifact, awaiting the owner's decisions:
+
+- **Connector** replacing the gold hairline: split ring, chain links,
+  segmented track, spokes, hanging jump rings or orbit, in steel, gunmetal,
+  obsidian, mint or gold. Lines and arcs use `Line` regions; chain links and
+  jump rings would use one small owned texture each, rotated with
+  `Texture:SetRotation`.
+- **Condensed page**: Keyring (visual editor), Keybind & behavior (one-row
+  keybind, two-column switches), Look (Style preset, Connector, Connector
+  color, collapsible Customize look), Motion (style, Fast/Normal/Relaxed,
+  collapsible fine-tuning); Preview Keyring moves to the page header button.
+  About 26 rows become 10 by default.
+- **Nested keyrings**: a ring slot fans out a sub-ring on hover (about
+  0.3 s; close after 0.5 s outside) or click, or replaces the main ring with a
+  Back centre. One level deep. Professions become one auto-filled sub-ring;
+  players can make custom rings.
+- **Custom actions** through the action template's `spell`, `item`,
+  `macro`/`macrotext` and `toy` types (Forever has no `mount` type: a mount
+  slot casts its spell), added by drag-and-drop (`GetCursorInfo`) or a picker.
+- Proposed saved data: `rings` (main plus named rings with `slots`),
+  `subRingOpen`, `subRingStyle`; existing `order`/`hidden` adopted once.
