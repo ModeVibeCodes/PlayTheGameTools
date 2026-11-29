@@ -312,18 +312,31 @@ lua.execute(r'''
     assert(Choices('macros','ring2')=='Pull|Sell Junk','account and character macros')
     assert(Choices('mounts','ring1')=='','already on that keyring')
     assert(Choices('actions','main')=='New Keyring' and Choices('items','professions')=='')
+    -- The + picker: category tabs, then what you have; it adds to the keyring in the editor.
     ed.slots[7].scripts.OnDoubleClick(ed.slots[7]);assert(ed.key=='ring2')
-    local category,add=page.quickControls['Quick Add'],page.quickControls['Add to Keyring']
-    Click(category);for _,r in ipairs(category.rows) do if r.choice.id=='mounts' then Click(r) end end
-    assert(page.quickAdd.category=='mounts' and add.label:GetText()=='Choose to add to Keyring 2')
-    Click(add);assert(add.rows[1].label:GetText():find('Brown Horse',1,true) and add.rows[1].label:GetText():find('|T132226',1,true),'icon and name')
-    Click(add.rows[1]);local last=db.rings.ring2.slots[#db.rings.ring2.slots]
-    assert(last.kind=='mount' and last.id==7 and last.spell==458 and ed.status:find('Added Brown Horse to Keyring 2',1,true))
-    Click(category);for _,r in ipairs(category.rows) do if r.choice.id=='toys' then Click(r) end end
-    Click(add);Click(add.rows[1]);assert(db.rings.ring2.slots[#db.rings.ring2.slots].kind=='toy')
-    Click(category);for _,r in ipairs(category.rows) do if r.choice.id=='mounts' then Click(r) end end
-    Click(add);assert(add.rows[1].label:GetText()=='No collected mounts.','nothing left to add says so')
-    Click(add.rows[1]);assert(#db.rings.ring2.slots==3)
+    Click(ed.plus);assert(ed.picking and ed.cats[1]:IsShown() and #ed.cats==5)
+    local tabs={};for _,c in ipairs(ed.cats) do tabs[#tabs+1]=c.label:GetText() end
+    assert(table.concat(tabs,'|')=='Actions|Items|Mounts|Toys|Macros','visible category tabs')
+    local function Tab(id) for _,c in ipairs(ed.cats) do if c.category==id then Click(c) end end end
+    Tab('mounts');assert(ed.category=='mounts' and ed.cats[3].selected)
+    assert(ed.picks[1]:IsShown() and not ed.picks[2]:IsShown() and ed.picks[1].label:GetText():find('Brown Horse',1,true) and ed.picks[1].label:GetText():find('|T132226',1,true))
+    Click(ed.picks[1]);local last=db.rings.ring2.slots[#db.rings.ring2.slots]
+    assert(last.kind=='mount' and last.id==7 and last.spell==458 and ed.status:find('Added Brown Horse to Keyring 2',1,true) and ed.picking,'stays open to add more')
+    assert(not ed.picks[1]:IsShown() and ed.note:GetText()=='Added Brown Horse to Keyring 2.')
+    Tab('mounts');assert(ed.note:GetText()=='No collected mounts.','an empty category says so')
+    Tab('toys');Click(ed.picks[1]);assert(db.rings.ring2.slots[#db.rings.ring2.slots].kind=='toy')
+    Tab('items');assert(ed.picks[1].label:GetText():find('Hearthstone',1,true));Click(ed.picks[1])
+    Tab('macros');assert(ed.picks[1].label:GetText():find('Pull',1,true) and ed.picks[2].label:GetText():find('Sell Junk',1,true))
+    -- Long lists page.
+    local ids={};for i=1,10 do ids[i]=100+i end
+    local getIDs=C_MountJournal.GetMountIDs;local getInfo=C_MountJournal.GetMountInfoByID
+    C_MountJournal.GetMountIDs=function() return ids end
+    C_MountJournal.GetMountInfoByID=function(id) return 'Mount '..string.char(64+id-100),5000+id,1,false,true,0,false,false,nil,false,true,id end
+    Tab('mounts');assert(ed.next:IsShown() and ed.pageLabel:GetText()=='1-7 of 10' and not ed.prev:IsEnabled())
+    Click(ed.next);assert(ed.pageLabel:GetText()=='4-10 of 10' and ed.picks[7].label:GetText():find('Mount J',1,true))
+    ed.inspector.scripts.OnMouseWheel(ed.inspector,1);assert(ed.pageLabel:GetText()=='3-9 of 10','wheel scrolls one line')
+    C_MountJournal.GetMountIDs=getIDs;C_MountJournal.GetMountInfoByID=getInfo
+    -- The professions keyring offers only its hidden professions.
     Click(ed.center)
     -- Look rows.
     local style=page.quickControls.Style;Click(style)

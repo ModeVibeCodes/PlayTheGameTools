@@ -11,7 +11,8 @@ local T=addon.InterfaceTheme
 local MEDIA="Interface\\AddOns\\PlayTheGameTools\\Media\\Textures\\QuickActions\\"
 local DISC,ARROW=MEDIA.."Disc.tga",MEDIA.."Arrow.tga"
 local AREA,SLOT,RADIUS=232,34,88
-local PICKS=10
+local PICKS=7
+local INSPECTOR=380
 
 local function Options(key)
     local list={}
@@ -110,26 +111,49 @@ local function BuildEditor(self,page,host,row)
     ed.name:SetScript("OnEnterPressed",function(box) self:RenameRing(ed.key,box:GetText() or "");box:ClearFocus();page:Refresh() end)
     ed.name:SetScript("OnEscapePressed",function(box) box:ClearFocus();page:Refresh() end)
     ed.nameLabel=W.Label(ins,"Keyring name (Enter to save)",nil,228,-121,180,T.muted)
+    -- The + slot's picker: category tabs, then what you have in that category.
+    ed.category,ed.offset="actions",0
+    ed.cats={}
+    local short={actions="Actions",items="Items",mounts="Mounts",toys="Toys",macros="Macros"}
+    for i,c in ipairs(Q.QUICK_ADD) do
+        local b=W.Button(ins,short[c.id] or c.label,64,24,"choice");b.category=c.id
+        b:SetScript("OnClick",function() ed.category,ed.offset,ed.status=c.id,0,nil;page:Refresh() end)
+        ed.cats[i]=b
+    end
     ed.picks={}
     for i=1,PICKS do
-        local b=W.Button(ins,"",220,24,"tab");b:SetPoint("TOPLEFT",0,-116-(i-1)*27)
+        local b=W.Button(ins,"",260,24,"tab")
         b:SetScript("OnClick",function()
             local item=b.item;if not item then return end
-            if item.new then local key=self:NewRing();if key then ed.key,ed.sel,ed.picking=key,nil,true end
-            elseif item.unhide then self:Unhide(ed.key,item.unhide);ed.picking=false
-            else self:AddSlot(ed.key,item.slot);ed.picking=false end
+            local target=ed.key=="main" and "the main keyring" or self:RingTitle(ed.key)
+            if item.new then
+                local key=self:NewRing()
+                if key then ed.key,ed.sel,ed.picking,ed.category,ed.offset=key,nil,true,"items",0;ed.status="New keyring made. Pick what goes on it." end
+            elseif item.unhide then self:Unhide(ed.key,item.unhide);ed.status="Added "..item.name.." back to "..target.."."
+            else
+                local ok=self:AddSlot(ed.key,item.slot)
+                ed.status=ok and ("Added "..item.name.." to "..target..".") or "That is already on the keyring, or it is full."
+            end
             page:Refresh()
         end)
         ed.picks[i]=b
     end
+    ed.prev=W.Button(ins,"Previous",84,24,"secondary");ed.next=W.Button(ins,"Next",84,24,"secondary")
+    ed.pageLabel=W.Label(ins,"",nil,0,0,120,T.muted)
+    ed.prev:SetScript("OnClick",function() ed.offset=math.max(0,ed.offset-PICKS);page:Refresh() end)
+    ed.next:SetScript("OnClick",function() ed.offset=ed.offset+PICKS;page:Refresh() end)
+    ins:EnableMouseWheel(true)
+    ins:SetScript("OnMouseWheel",function(_,delta)
+        if not ed.picking then return end
+        ed.offset=math.max(0,ed.offset-delta);page:Refresh()
+    end)
     ed.note=W.Label(ins,"",nil,0,0,300,T.muted);ed.note:SetWordWrap(true)
 
-    local narrowHeight=AREA+250
     function row:layoutChildren(width)
         local side=width>=AREA+300
         ins:ClearAllPoints()
-        if side then ins:SetPoint("TOPLEFT",ed,"TOPLEFT",AREA+16,-6);ins:SetSize(width-AREA-16,AREA+60);self:SetHeight(AREA+70)
-        else ins:SetPoint("TOPLEFT",ed,"TOPLEFT",0,-AREA-12);ins:SetSize(width,240);self:SetHeight(narrowHeight) end
+        if side then ins:SetPoint("TOPLEFT",ed,"TOPLEFT",AREA+16,-6);ins:SetSize(width-AREA-16,INSPECTOR);self:SetHeight(INSPECTOR+12)
+        else ins:SetPoint("TOPLEFT",ed,"TOPLEFT",0,-AREA-12);ins:SetSize(width,INSPECTOR);self:SetHeight(AREA+INSPECTOR+20) end
         local w=math.max(120,ins:GetWidth())
         for _,label in ipairs({ed.crumb,ed.title,ed.meta,ed.note}) do label:SetWidth(w) end
     end
@@ -191,7 +215,7 @@ local function BuildEditor(self,page,host,row)
             y=-116
         elseif self.picking then
             self.title:SetText("Add to "..(self.key=="main" and "the main keyring" or Q:RingTitle(self.key)))
-            self.meta:SetText("Drop a spell, item, macro, mount or toy on the + slot, pick one below, or use Quick Add for your items, mounts, toys and macros.")
+            self.meta:SetText("Pick a category, then click what to add. You can also drop a spell, item, macro, mount or toy on the + slot.")
             y=-82
         else
             self.title:SetText(Q:RingTitle(self.key))
@@ -205,15 +229,42 @@ local function BuildEditor(self,page,host,row)
             if not self.name:HasFocus() then self.name:SetText(Q:RingTitle(self.key)) end
             y=-150
         end
-        local items=self.picking and Q:PickerItems(self.key) or {}
+        -- Picker: category tabs and a page of choices.
+        if auto then self.category="actions" end
+        local items={}
+        for i,b in ipairs(self.cats) do
+            local shown=self.picking and (not auto or b.category=="actions")
+            b:SetShown(shown==true)
+            if shown then b:ClearAllPoints();b:SetPoint("TOPLEFT",(i-1)*68,y);b:SetSelected(b.category==self.category) end
+        end
+        if self.picking then
+            y=y-32
+            items=Q:QuickAddChoices(self.category,self.key)
+            self.offset=math.max(0,math.min(self.offset,math.max(0,#items-PICKS)))
+        end
         for i,b in ipairs(self.picks) do
-            local item=items[i]
+            local item=self.picking and items[self.offset+i] or nil
             b.item=item
             if item then b:ClearAllPoints();b:SetPoint("TOPLEFT",0,y-(i-1)*27);b.label:SetText(item.label);b:Show() else b:Hide() end
         end
-        if self.picking then y=y-math.max(1,math.min(#items,PICKS))*27 end
+        local paged=self.picking and #items>PICKS
+        self.prev:SetShown(paged==true);self.next:SetShown(paged==true);self.pageLabel:SetShown(paged==true)
+        if self.picking then
+            y=y-math.max(1,math.min(#items,PICKS))*27
+            if paged then
+                self.prev:ClearAllPoints();self.prev:SetPoint("TOPLEFT",0,y-4);self.prev:SetEnabled(self.offset>0)
+                self.next:ClearAllPoints();self.next:SetPoint("TOPLEFT",90,y-4);self.next:SetEnabled(self.offset+PICKS<#items)
+                self.pageLabel:ClearAllPoints();self.pageLabel:SetPoint("TOPLEFT",184,y-9)
+                self.pageLabel:SetText((self.offset+1).."-"..math.min(#items,self.offset+PICKS).." of "..#items)
+                y=y-30
+            end
+        end
+        local empty
+        if self.picking and #items==0 then
+            for _,c in ipairs(Q.QUICK_ADD) do if c.id==self.category then empty=c.empty end end
+        end
         self.note:ClearAllPoints();self.note:SetPoint("TOPLEFT",0,y-6)
-        self.note:SetText(self.status or (self.picking and #items==0 and "Nothing else to add here." or ""))
+        self.note:SetText(self.status or empty or "")
     end
     page.refreshers[#page.refreshers+1]=function() ed:Refresh() end
 end
@@ -265,56 +316,8 @@ function Q:CreateConfigPage(parent)
     local function Toggle(label,key) return {label=label,get=function() return self.db[key] end,set=function(v) self:SetOption(key,v) end} end
 
     page:Section("Keyring","Your main keyring and the keyrings on it. Hover or click a keyring's slot in game to open it.")
-    local editorHost,editorRow=FullRow(AREA+70)
+    local editorHost,editorRow=FullRow(INSPECTOR+12)
     BuildEditor(self,page,editorHost,editorRow)
-    -- Quick Add: pick a category, then something you have; it joins the
-    -- keyring shown in the editor (the main keyring or one of your own).
-    page.quickAdd={category="actions",choices={}}
-    local categories={}
-    for _,c in ipairs(Q.QUICK_ADD) do categories[#categories+1]={id=c.id,label=c.label} end
-    local function Category()
-        for _,c in ipairs(Q.QUICK_ADD) do if c.id==page.quickAdd.category then return c end end
-    end
-    page.quickControls["Quick Add"]=W.Select(page:Row("Quick Add",44,{"add","item","items","mount","mounts","toy","toys","macro","macros","bag"}),220,
-        function() return categories end,
-        function() local c=Category();return c.id,c.label end,
-        function(id) page.quickAdd.category=id;page:Refresh() end)
-    page.quickControls["Add to Keyring"]=W.Select(page:Row("Add to Keyring",44,{"add","choose","pick"}),260,
-        function()
-            local choices=self:QuickAddChoices(page.quickAdd.category,page.editor.key)
-            page.quickAdd.choices=choices
-            local list={}
-            for i,choice in ipairs(choices) do list[i]={id=i,label=choice.label} end
-            if #list==0 then list[1]={id=0,label=Category().empty} end
-            return list
-        end,
-        function()
-            local key=page.editor.key
-            return nil,"Choose to add to "..(key=="main" and "the main keyring" or self:RingTitle(key))
-        end,
-        function(id)
-            local choice=page.quickAdd.choices[id]
-            local ed=page.editor
-            if not choice then return end
-            if choice.new then
-                local key=self:NewRing()
-                if key then ed.key,ed.sel,ed.picking=key,nil,false;ed.status="New keyring made. Add to it from the lists above." end
-            elseif choice.unhide then
-                self:Unhide(ed.key,choice.unhide);ed.status=nil
-            else
-                local ok=self:AddSlot(ed.key,choice.slot)
-                ed.status=ok and ("Added "..choice.name.." to "..(ed.key=="main" and "the main keyring" or self:RingTitle(ed.key))..".")
-                    or "That is already on the keyring, or it is full."
-            end
-            page:Refresh()
-        end)
-    page.refreshers[#page.refreshers+1]=function()
-        page.quickControls["Quick Add"]:Refresh()
-        local add=page.quickControls["Add to Keyring"]
-        add:Refresh()
-        local ring=self.db.rings[page.editor.key]
-        add:SetEnabled(ring~=nil and (ring.auto==nil or page.quickAdd.category=="actions"))
-    end
     Exclusive("Sub-Rings Open","subRingOpen",110)
     Exclusive("Sub-Ring Style","subRingStyle",110)
 
