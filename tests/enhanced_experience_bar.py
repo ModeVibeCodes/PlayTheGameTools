@@ -279,7 +279,7 @@ assert(not M.frameArt:IsShown() and not M.dividers[1]:IsShown() and not M.pip:Is
 assert(M:SetOption('barLook','blizzard') and M:IsBlizzardLook())
 assert(M.frame.height==17 and M.frame.width==600,'Blizzard height, your width')
 assert(M.frameArt:IsShown() and M.frameArt.atlas=='UI-HUD-ExperienceBar-Frame')
-assert(math.abs(M.frameArt.width-600*1200/1192)<0.001 and M.frameArt.height==24,'frame art scales with the width')
+assert(M.frameArt.width==600 and M.frameArt.height==24,'frame art spans the bar at its atlas height')
 assert(M.background.atlas=='UI-HUD-ExperienceBar-Background' and M.background.width==597 and M.background.height==14)
 assert(M.background.points[1][4]==1 and M.background.points[1][5]==2,'native bar rectangle')
 assert(#M.dividers==19 and M.dividers[19]:IsShown() and M.dividers[1].atlas=='ui-hud-experiencebar-divider')
@@ -300,7 +300,18 @@ assert(M:SetOption('height',40) and M.frame.height==17,'the Play The Game height
 -- The Blizzard look's own height: the art and bar rectangle grow with it.
 assert(M:SetOption('blizzardHeight',34) and M.frame.height==34 and M.db.height==40)
 assert(M.background.height==28 and M.background.points[1][5]==4 and M.background.width==597,'bar rectangle doubles in height only')
-assert(M.frameArt.height==48 and math.abs(M.frameArt.width-600*1200/1192)<0.001,'frame art grows with the height')
+assert(M.frameArt.height==48 and M.frameArt.width==600,'frame art grows with the height')
+assert(M:SetOption('width',900) and M.frameArt.width==900 and M.background.width==897,'frame art grows with the width')
+assert(M:SetOption('width',600))
+C_Texture.GetAtlasInfo=function(atlas)
+ if atlas=='UI-HUD-ExperienceBar-Frame' then return {width=1022,height=15} end;return {}
+end
+assert(M:SetOption('blizzardHeight',35) and M.frameArt.width==600 and M.frameArt.height==35,'an art shorter than the bar still covers it')
+assert(M.sessionText.anchor[5]==-3,'no overhang when the art fits the container')
+C_Texture.GetAtlasInfo=function(atlas)
+ if atlas=='UI-HUD-ExperienceBar-Frame' then return {width=1200,height=24} end;return {}
+end
+assert(M:SetOption('blizzardHeight',34))
 assert(M.dividers[1].height==20 and M.dividers[1].width==3 and M.restedFill.height==22 and M.xpFill.height==28)
 assert(M.pip.height==28 and M.pip.width==10)
 assert(M.sessionText.anchor[5]==-10,'texts below clear the taller frame art')

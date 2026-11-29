@@ -105,9 +105,11 @@ no release publication or SavedVariables changes are part of this merge.
   - rested forecast on `UI-HUD-ExperienceBar-Fill-Prediction`, 11 px tall from
     the bar's bottom, untinted; the quest forecast is the same art desaturated
     and tinted with the quest colour and opacity;
-  - `UI-HUD-ExperienceBar-Frame` centred at its atlas height, its width scaled
-    by width / 1192 (the native container), so the default container width
-    matches Blizzard exactly; hidden with Layout's **Background**;
+  - `UI-HUD-ExperienceBar-Frame` centred, as wide as the bar and at least as
+    tall as the container (taller only by the atlas's own extra height), so it
+    wraps the bar at any width and height; hidden with Layout's **Background**.
+    (2026-11-29: it was width x atlas width / 1192, which Forever's narrower
+    reported atlas width left short of the bar's ends);
   - 19 `ui-hud-experiencebar-divider` dividers (3x10) at width / 20 steps,
     rounded to whole pixels (Blizzard uses `PixelUtil.SetPoint`);
   - rested marker `UI-HUD-ExperienceBar-Frame-Pip` (10x14) centred on the

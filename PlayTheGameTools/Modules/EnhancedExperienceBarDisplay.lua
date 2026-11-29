@@ -6,9 +6,9 @@ local FLAT = "Interface\\Buttons\\WHITE8X8"
 -- Camelot constants and Mainline templates). The container is 17 px tall; the
 -- bar sits at (1, 2) inside it, 3 px narrower and 14 px tall; the rested
 -- forecast is 11 px tall from the bar's bottom; 19 dividers (3x10) split the
--- container into 20 segments; the frame art keeps its atlas size, centred.
+-- container into 20 segments; the frame art wraps the container, centred.
 local NATIVE = {height = 17, barX = 1, barY = 2, inset = 3, barHeight = 14, forecastHeight = 11,
-    segments = 20, containerWidth = 1192, fontSize = 10,
+    segments = 20, fontSize = 10,
     frame = "UI-HUD-ExperienceBar-Frame", background = "UI-HUD-ExperienceBar-Background",
     divider = "ui-hud-experiencebar-divider", pip = "UI-HUD-ExperienceBar-Frame-Pip",
     fill = "UI-HUD-ExperienceBar-Fill-Experience", restedFill = "UI-HUD-ExperienceBar-Fill-Rested",
@@ -180,17 +180,18 @@ function M:ApplyBlizzardLook(db, background)
     self.background:SetSize(width - NATIVE.inset, NATIVE.barHeight * k)
     if Atlas(self.background, NATIVE.background) then self.background:SetVertexColor(1, 1, 1, alpha)
     else addon.Media:PaintSurface(self.background, db.backgroundColor, alpha, self.id) end
-    -- The frame art is drawn for the 1192 px container: its width scales with
-    -- the bar (the default width matches Blizzard's), its height with the
-    -- Blizzard look's height (17 px is Blizzard's own).
+    -- The frame art wraps the bar at any size: as wide as the bar, and at
+    -- least as tall as the container (taller only by the atlas's own extra
+    -- height), both grown with the Blizzard look's height. Its width is not
+    -- derived from the atlas's reported width, which Forever reports narrower
+    -- than the container and left the border short of the bar's ends.
     if Atlas(self.frameArt, NATIVE.frame) then
         local info = AtlasInfo(NATIVE.frame)
+        local artHeight = M.Number(info.height, 1, 1024) and math.max(info.height, NATIVE.height) or NATIVE.height
         self.frameArt:ClearAllPoints()
-        if M.Number(info.width, 1, 8192) and M.Number(info.height, 1, 1024) then
-            self.frameArt:SetPoint("CENTER", f, "CENTER", 0, 0)
-            self.frameArt:SetSize(width * info.width / NATIVE.containerWidth, info.height * k)
-            if background then self.artOverhang = math.max(0, (info.height - NATIVE.height) * k / 2) end
-        else self.frameArt:SetAllPoints() end
+        self.frameArt:SetPoint("CENTER", f, "CENTER", 0, 0)
+        self.frameArt:SetSize(width, artHeight * k)
+        if background then self.artOverhang = (artHeight - NATIVE.height) * k / 2 end
         self.frameArt:SetVertexColor(1, 1, 1, alpha); self.frameArt:SetShown(background)
     end
     local dividerAtlas = AtlasInfo(NATIVE.divider) and NATIVE.divider
