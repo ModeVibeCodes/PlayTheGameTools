@@ -10,7 +10,8 @@ gone: owners no longer size their icons. Two new TOC entries:
 `Core\KeyBindingCapture.lua` after `Core\Dialogs.lua` (Dungeon Loot's binding
 editor, now shared) and `Config\QuickActions.lua` after
 `Config\ForeverQuickAccess.lua` (133 Lua chunks). New media
-`Media/Textures/QuickActions/Glow.tga` and `Backdrop.tga` (made for the addon)
+`Media/Textures/QuickActions/Glow.tga`, `Backdrop.tga` and `Disc.tga` (made for
+the addon; Disc replaces the stock portrait mask for crisp 1 px borders)
 and a second binding, `PTGTOOLS_QUICK_ACTIONS` (`runOnUp`), checked by
 `tools/build_release.py`. Settings live in `modules.quickActions`, validated by
 `QuickActions.Initialize` from `ProfileValidation:Normalize`; the old

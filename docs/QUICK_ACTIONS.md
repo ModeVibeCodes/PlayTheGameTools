@@ -13,7 +13,12 @@ Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_
 - **Look.** Every icon is a stack of discs: the border disc in the chosen
   color, a dark inline disc (Border "Solid With Dark Inline"), then the icon,
   masked round (or square). All sizes come from one pixel-snapped border width,
-  so every edge matches. Hover shows a soft glow in the border color and,
+  so every edge matches. The discs and the icon mask use the addon's own crisp
+  256 px `Media/Textures/QuickActions/Disc.tga` (the stock portrait mask's soft,
+  low-resolution rim smeared a 1 px border), and every layer is offset so the
+  button's centre sits on the pixel grid (`QuickActions.PixelOffset`): an odd
+  pixel size centres mid-pixel, an even size on a pixel edge. Buttons realign
+  after moving, a Style card change or a UI scale change. Hover shows a soft glow in the border color and,
   with Icon Names "On Hover", the name below. Interface icons are cropped to
   hide their baked-in bevel. The launcher always has a fine 1 px edge
   (Border Width sizes the ring icons): neutral when closed, gold with a glow
@@ -115,7 +120,7 @@ size icons; the page's Ring Icon Size does.
 
 ## Native checks (pending owner confirmation)
 
-New files (two Lua files, two textures) and the binding change need one full
+New files (two Lua files, three textures) and the binding change need one full
 client restart; later edits need `/reload`.
 
 1. **Navigation:** on-screen Quick Actions launcher. **Action:** hover it,

@@ -15,8 +15,11 @@ addon:RegisterModule("quickActions",Q)
 
 local ELEMENT="quickActionsLauncher"
 local DEFAULT_X,DEFAULT_Y=-180,-140
-local MASK="Interface\\CHARACTERFRAME\\TempPortraitAlphaMask"
 local MEDIA="Interface\\AddOns\\PlayTheGameTools\\Media\\Textures\\QuickActions\\"
+-- A crisp 256 px disc (one-texel rim) for borders, fills and the icon mask.
+-- The stock portrait mask is low-resolution with a soft rim, which blurred
+-- and unevened a 1 px border once scaled up.
+local MASK=MEDIA.."Disc.tga"
 local GLOW,BACKDROP=MEDIA.."Glow.tga",MEDIA.."Backdrop.tga"
 local ICON_CROP={.08,.92,.08,.92}
 local ICON_GAP=8
@@ -150,6 +153,47 @@ local function Snap(value,frame,minimum)
 end
 Q.Snap=Snap
 
+-- UI units per physical pixel for a frame.
+local function PixelUnit(frame)
+    local factor=1
+    if PixelUtil and PixelUtil.GetPixelToUIUnitFactor then
+        local ok,f=pcall(PixelUtil.GetPixelToUIUnitFactor)
+        if ok and Number(f) and f>0 then factor=f end
+    end
+    local scale=frame:GetEffectiveScale()
+    return Number(scale) and scale>0 and factor/scale or 1
+end
+-- Offset that puts a centered square of this size exactly on the pixel grid:
+-- an odd pixel size needs its centre mid-pixel, an even size on a pixel edge.
+-- Without it a fractional button centre rounds stacked discs differently, so
+-- a 1 px border shows as 1 px on one side and 2 px on the other.
+function Q.PixelOffset(frame,size)
+    local x,y=frame:GetCenter()
+    if not Number(x) or not Number(y) then return 0,0 end
+    local unit=PixelUnit(frame)
+    local pixels=math.floor(size/unit+.5)
+    local function Fix(c)
+        local p=c/unit
+        local target=pixels%2==1 and math.floor(p)+.5 or math.floor(p+.5)
+        return (target-p)*unit
+    end
+    return Fix(x),Fix(y)
+end
+
+-- Re-centres every disc layer of a button on the pixel grid (after it moves).
+function Q:Align(b)
+    if not b or not b.face then return end
+    local dx,dy=Q.PixelOffset(b,b.face)
+    b.alignX,b.alignY=dx,dy
+    for _,layer in ipairs({b.glow,b.mark,b.markGap,b.edge,b.backing,b.icon,b.hover}) do
+        layer:ClearAllPoints();layer:SetPoint("CENTER",b,"CENTER",dx,dy)
+    end
+    if b.openGlow then b.openGlow:ClearAllPoints();b.openGlow:SetPoint("CENTER",b,"CENTER",dx,dy) end
+    local off=b.pipOffset or 0
+    b.pipEdge:ClearAllPoints();b.pipEdge:SetPoint("CENTER",b,"CENTER",off+dx,-off+dy)
+    b.pip:ClearAllPoints();b.pip:SetPoint("CENTER",b,"CENTER",off+dx,-off+dy)
+end
+
 local function KnownFile(path)
     if not (C_UIFileAsset and C_UIFileAsset.IsKnownFile) then return true end
     local ok,known=pcall(C_UIFileAsset.IsKnownFile,path)
@@ -227,12 +271,14 @@ function Q:StyleButton(b)
     Paint(b.markGap,round,INLINE);b.markGap:SetSize(face+Snap(2,b,1),face+Snap(2,b,1));b.markGap:SetShown(ringMark)
     local pip=marked and (db.active=="pip" or (launcher and db.active=="ring"))
     local pipSize=Snap(math.max(8,face*.2),b,1)
-    local off=Snap(face*.36,b)
+    b.pipOffset=Snap(face*.36,b)
     b.pipEdge:SetTexture(MASK);b.pipEdge:SetVertexColor(INLINE[1],INLINE[2],INLINE[3],1)
-    b.pipEdge:SetSize(pipSize+Snap(4,b,1),pipSize+Snap(4,b,1));b.pipEdge:ClearAllPoints();b.pipEdge:SetPoint("CENTER",b,"CENTER",off,-off)
+    b.pipEdge:SetSize(pipSize+Snap(4,b,1),pipSize+Snap(4,b,1))
     b.pip:SetTexture(MASK);b.pip:SetVertexColor(MINT[1],MINT[2],MINT[3],1)
-    b.pip:SetSize(pipSize,pipSize);b.pip:ClearAllPoints();b.pip:SetPoint("CENTER",b,"CENTER",off,-off)
+    b.pip:SetSize(pipSize,pipSize)
     b.pip:SetShown(pip==true);b.pipEdge:SetShown(pip==true)
+    b.face=face
+    self:Align(b)
     -- Unavailable in combat: grey and faded.
     local blocked=self:Blocked(b)
     if b.icon.SetDesaturated then b.icon:SetDesaturated(blocked) end
@@ -329,6 +375,7 @@ function Q:RegisterLauncher()
     local ok,e=pm:RegisterElement(ELEMENT,b,{moduleId="quickActions",anchoring=false,allowedTargets={"screen"},
         defaultPosition={target="screen",placement="center",x=x,y=y},
         styleText=false,onStyleChanged=function() self:ApplyLauncherStyle() end,
+        onPositionChanged=function() self:Align(b) end,
         canDrag=function() return self.count>0 end,
         onHighlight=function()
             -- The manager disables the mouse outside Edit Mode; this button must stay clickable.
@@ -342,11 +389,15 @@ function Q:RegisterLauncher()
     e.defaults={target="screen",placement="center",x=DEFAULT_X,y=DEFAULT_Y}
     self:ApplyLauncherStyle()
     b:HookScript("OnDragStart",function() if e.dragging then b.wasDragged=true end end)
-    b:HookScript("OnDragStop",function() if b.wasDragged then C_Timer.After(0,function() b.wasDragged=nil end) end end)
+    b:HookScript("OnDragStop",function()
+        if b.wasDragged then C_Timer.After(0,function() b.wasDragged=nil end) end
+        self:Align(b)
+    end)
 end
 
 function Q:ApplyLauncherStyle()
     if self.launcher and self.element then self.launcher.backing:SetShown(addon.PositionManager:StyleBackground(ELEMENT)) end
+    if self.launcher then self:Align(self.launcher) end
 end
 
 function Q:LauncherHint()
@@ -392,6 +443,7 @@ function Q:EnsureLauncher()
     end)
     self.events=CreateFrame("Frame")
     self.events:RegisterEvent("PLAYER_REGEN_DISABLED");self.events:RegisterEvent("PLAYER_REGEN_ENABLED")
+    for _,event in ipairs({"UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do pcall(self.events.RegisterEvent,self.events,event) end
     self.events:SetScript("OnEvent",function(_,event) self:OnEvent(event) end)
     self.keyOwner=CreateFrame("Frame")
     self:StyleAll()
@@ -405,6 +457,9 @@ function Q:OnEvent(event)
         self:StyleAll()
     elseif event=="PLAYER_REGEN_ENABLED" then
         self:StyleAll();self:Sync()
+    elseif event=="UI_SCALE_CHANGED" or event=="DISPLAY_SIZE_CHANGED" then
+        self:StyleAll()
+        if self.open and not self.anim then self:PlaceAll(1) end
     elseif event=="GLOBAL_MOUSE_DOWN" then
         if self.open and not self:MouseOverRing() then self:CloseRing() end
     end
@@ -753,6 +808,7 @@ function Q:Place(action,k)
     b:ClearAllPoints()
     b:SetPoint("CENTER",self.ring,"CENTER",Snap(r*math.cos(a),b),Snap(r*math.sin(a),b))
     b:SetAlpha(alpha*(action.opacity or 1)*(b.dim or 1))
+    if k>=1 then self:Align(b) end
 end
 
 function Q:PlaceAll(k)

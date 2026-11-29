@@ -52,7 +52,16 @@ lua.execute(r'''
     -- Border construction: one snapped width sizes every layer.
     local s=CT.shortcut
     assert(s:GetWidth()==40 and s.edge.width==40 and s.backing.width==36 and s.icon.width==34,'2 px border plus 1 px dark inline')
-    assert(s.edge.texture=='Interface\\CHARACTERFRAME\\TempPortraitAlphaMask' and s.backing.vertexColor[1]<0.05)
+    assert(s.edge.texture:find('QuickActions\\Disc.tga',1,true) and s.backing.vertexColor[1]<0.05,'crisp disc, not the soft portrait mask')
+    -- Every disc layer is re-centred on the pixel grid: a launcher at a
+    -- fractional position gets the same offset on every layer.
+    local b0=Q.launcher;b0.centerX=460.3;b0.centerY=260.6;Q:Align(b0)
+    assert(Near(b0.alignX,-0.3) and Near(b0.alignY,0.4),'48 px launcher centre moves to a pixel edge')
+    for _,layer in ipairs({b0.edge,b0.backing,b0.icon,b0.hover}) do
+        local p=layer.points[#layer.points];assert(Near(p[4],-0.3) and Near(p[5],0.4),'layers share one offset')
+    end
+    assert(Near(select(1,Q.PixelOffset(b0,47)),0.2),'an odd size centres mid-pixel')
+    b0.centerX=nil;b0.centerY=nil;Q:Align(b0)
     assert(s.icon.texCoord[1]==.08 and s.icon.texCoord[2]==.92,'icon bevel cropped')
     assert(b:GetWidth()==48 and b.edge.vertexColor[1]<0.6,'closed launcher has a neutral edge')
     assert(b.edge.width==48 and b.backing.width==46 and b.icon.width==44,'launcher: 1 px edge plus 1 px dark inline')
