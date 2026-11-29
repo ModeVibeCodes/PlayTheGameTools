@@ -46,6 +46,12 @@
 - **Rogue Tools** is retired: Buff Reminders now shows your poison reminders
   and lets you pick poisons. If Rogue Tools was on, Buff Reminders turns on
   with the same poison warning settings.
+- Buff Reminders can make what you're out of: with no poison, weapon oil or
+  sharpening stone left but the reagents in your bags, left-click the
+  reminder to craft one, then click again to apply it. Warlocks get Create
+  Firestone and Create Spellstone the same way. Items you already have are
+  always used first. Turn it off with **Left-click makes one**. Warlocks can
+  also show the Soulstone reminder while solo (**Soulstone when solo**).
 - Loot Sparkles: a greyed node that is only too far away now reads **Out of
   reach** instead of "Can't gather". A node you stand next to and still can't
   gather reads **Skill too low**; quest objects still read **Can't use**.

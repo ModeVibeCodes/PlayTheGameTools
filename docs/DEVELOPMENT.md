@@ -1,5 +1,18 @@
 # Standalone Forever development
 
+Buff Reminders "make one" (branch `feature/buff-reminder-craft`, 2026-11-29):
+one new TOC entry after `Modules\BuffRemindersMenu.lua`:
+`Modules\BuffRemindersCraft.lua` (139 Lua chunks). Profile settings `craft`
+and `soulstoneSolo` are validated in `BuffRemindersData.Initialize`. Learned
+recipes are remembered per character outside profiles in
+`PTGToolsDB.buffReminderRecipes` (only `true` entries are read; an open window that
+says a recipe isn't learned clears that one entry).
+Profession crafts use `C_TradeSkillUI` (OpenTradeSkill from the click,
+CraftRecipe once ready); Warlock stones use the secure click layer. APIs,
+sources and manual checks: [Buff Reminders](BUFF_REMINDERS.md#making-one).
+`tests/buff_reminders.py` covers it. Native confirmation is pending; new TOC
+file: restart the client once.
+
 Test suite speed (branch `t3/test-suite-speed`, 2026-11-29): `tests/harness.py`
 holds `load()` (moved verbatim from `tests/smoke.py`, which imports it) and reads
 and validates `build_release.payload()` once per process. Shared mocks moved out

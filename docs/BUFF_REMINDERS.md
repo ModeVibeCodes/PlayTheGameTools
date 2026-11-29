@@ -3,6 +3,8 @@
 Module `buffReminders`, title **Buff Reminders** (Quality of Life), off by
 default. It warns when your class buffs, poisons, imbues, totems, group buffs
 or food are missing or about to run out, and can reapply them with a click.
+With none of a reminder's item carried, the click can make one (poisons, weapon
+oils, sharpening stones, Warlock stones); see [Making one](#making-one).
 Every class sees only its own buffs plus the general ones (food, elixirs,
 weapon oils and stones).
 
@@ -23,7 +25,7 @@ combat works for later changes.
 | Priest | Power Word: Fortitude; Inner Fire (warns at 5 charges); Divine Spirit, Shadow Protection, Shadowform (opt-in) | Aura |
 | Shaman | Main-hand and Off-hand imbue; Elemental shield (warns at 1 charge); one totem per element you pick (Air defaults to Windfury Totem) | Weapon enchant (Imbue), aura, totem slot |
 | Mage | Arcane Intellect; Armor; Dampen or Amplify Magic (opt-in) | Aura |
-| Warlock | Demon Armor (or Skin); Demon; Soulstone (in a group only); Firestone or Spellstone (opt-in) | Aura, pet unit, group aura, weapon enchant |
+| Warlock | Demon Armor (or Skin); Demon; Soulstone (in a group only, unless **Soulstone when solo** is on); Firestone or Spellstone (opt-in) | Aura, pet unit, group aura, weapon enchant |
 | Druid | Mark of the Wild; Thorns (opt-in, on whoever you cast it) | Aura, group aura |
 
 A reminder appears only once its spell is learned (the highest known rank is
@@ -70,7 +72,9 @@ When you can't apply a reminder it is dimmed (default) or hidden (**Can't apply
 it**). Out of mana or rage always dims, never hides, since it passes. Spells use
 `C_Spell.IsSpellUsable` (`insufficientPower`); items use `C_Item.GetItemCount`
 (poisons, oils, stones, food, Soulstones, Soul Shards). Soulstone shows
-**Create Soulstone** with only a shard, and dims or hides with neither.
+**Create Soulstone** with only a shard, and dims or hides with neither. A
+poison, oil or stone reminder with none carried that can be made now (see
+[Making one](#making-one)) is not dimmed or hidden.
 
 ## Click to reapply
 
@@ -93,6 +97,63 @@ does not re-sort, so icons stay under their buttons. With **When Needed (OOC)** 
 combat. Watcher buttons target unit tokens (party1, raid5): if the roster is
 reordered mid-fight a button may point at a different player until combat
 ends. Elixirs have no click.
+
+## Making one
+
+`Modules/BuffRemindersCraft.lua`. Setting: **Reminder** group → **Left-click
+makes one** (on by default). Finished items always come first: the click only
+makes one when the reminder's own item (the hand's poison family, the stone you
+use, your last oil) is not in your bags. One per click; the next click applies
+it to the weapon. Out of combat only.
+
+- **Warlock Firestone / Spellstone**: no stone carried, a Soul Shard and the
+  spell known: the click casts the highest known **Create Firestone** /
+  **Create Spellstone** rank through the secure click layer (Create Firestone
+  6366, 17951, 17952, 17953; Create Spellstone 2362, 17727, 17728; one Soul
+  Shard each, no other reagent). Soulstone already worked this way and is
+  unchanged (it ignores the setting).
+- **Poisons, weapon oils, sharpening stones** are profession recipes. Forever
+  has no Classic tradeskill API (`DoTradeSkill` and friends are absent from
+  Blizzard's Forever source); professions use `C_TradeSkillUI` and the unified
+  Professions window, where Poisons is its own profession (skill line 40;
+  Enchanting 333, Blacksmithing 164). The click layer's button has no secure
+  action for these; its `PostClick` (inside the click, which
+  `C_TradeSkillUI.OpenTradeSkill` needs) opens the profession, waits until
+  `GetBaseProfessionInfo().professionID` matches and `IsTradeSkillReady()` (as
+  Blizzard's profession page does, up to 3 s), then calls
+  `C_TradeSkillUI.CraftRecipe(recipe, 1)`. The window is closed with
+  `CloseTradeSkill()` once the cast ends (`UNIT_SPELLCAST_SUCCEEDED`, failed,
+  interrupted, `UPDATE_TRADESKILL_CAST_STOPPED` or
+  `TRADE_SKILL_ITEM_CRAFTED_RESULT`), only if no profession window was open
+  before the click. Combat starting before the craft begins drops it.
+- **Which rank**: the highest learned rank of the pick that your bag reagents
+  can make. Reagents come from `C_TradeSkillUI.GetRecipeSchematic(recipe, false)`
+  (basic required slots; Blizzard reads schematics with the window closed for
+  tracked recipes), not from bundled data, since Forever's reagents differ
+  from Classic. Learned: `GetRecipeInfo(recipe).learned` or `IsPlayerSpell`; if
+  neither says so with the window closed, the recipes seen the last time that
+  profession's window was open (`TRADE_SKILL_LIST_UPDATE`) and
+  `NEW_RECIPE_LEARNED` are remembered per character outside profiles in
+  `PTGToolsDB.buffReminderRecipes.characters[characterKey][recipeID]` (only
+  `true` entries are read; an open window that says a recipe isn't learned
+  clears that one entry). A "not learned" answer is
+  asked again after 10 s, since recipe data can arrive after login.
+- **Recipe → item** (Wowhead Forever): Instant Poison I–VI 8681, 8687, 8691,
+  11341, 11342, 11343; Deadly Poison I–V 2835, 2837, 11357, 11358, 25347;
+  Crippling 3420, 3421; Mind-numbing 5763, 8694, 11400; Wound 13220, 13228,
+  13229, 13230; Wizard/Mana oils 25124–25130; sharpening stones 2660, 2665,
+  2674, 9918, 16641, Elemental 22757; weightstones 3115, 3116, 3117, 9921,
+  16640 (`D.recipes`, `D.itemRecipes`).
+- **Menus**: a **Make one** group lists what you have none of but can make now,
+  with how many your reagents allow; picking a row makes one and becomes the
+  reminder's default. When the click's own pick can't be made but something
+  else can, the click opens the menu.
+- **Fallback**: if the craft doesn't start within 1.5 s (or `CraftRecipe`
+  errors), the window stays open on the recipe (`OpenRecipe`) and a chat line
+  says to press **Create**. If the profession can't be opened, a chat line
+  says so.
+- **Tooltip**: "You have none: left-click to make <item>, then click again to
+  apply it."
 
 ## Choice menus and last used
 
@@ -157,9 +218,10 @@ Paladin aura, aspect, Mage armor, demon, totem per element):
 ## Settings and Layout
 
 Settings page (one scroll): **Reminder** (Show reminder, Time reminder, Charge
-reminder, Show charges, Left-click reapplies, Right-click dismisses, When, Warn
-before expiry, Display, Can't apply it), **[Class] Buffs** (chips and what to
-cast: blessing, aura, aspect, imbue, shield, armor, demon, poisons, stone;
+reminder, Show charges, Left-click reapplies, Right-click dismisses, Left-click
+makes one, When, Warn before expiry, Display, Can't apply it), **[Class] Buffs**
+(chips and what to cast: blessing, aura, aspect, imbue, shield, armor, demon,
+poisons, stone; Warlock **Soulstone when solo**;
 Rogue poison time warning (1–20 min) and charge warning (5–25 charges); Shaman totem per element and **Several
 totems missing**), **Group** (watch my buffs, icons or list), **General**,
 **Where to Show** (Open World, Dungeons, Raids, Battlegrounds, While resting,
@@ -253,12 +315,18 @@ Spell ranks come from the Forever trainer catalogs
 - Whether `UNIT_SPELLCAST_SENT` gives your target's name in combat.
 - Whether casting a Shaman off-hand imbue needs a second cast (the click casts
   the spell; the client picks the weapon).
+- Making one: whether `CraftRecipe` from a timer after `OpenTradeSkill` crafts
+  (Hemlock Forever, an open-source Forever poison addon, reports it does; the
+  fallback covers it if not), whether `GetRecipeInfo`/`IsPlayerSpell` report
+  learned recipes with the window closed, and the Enchanting and Blacksmithing
+  skill line IDs (333, 164; only Poisons 40 is confirmed for Forever).
 
 ## Validation
 
 `python tests/buff_reminders.py` (Mage timing/combat/resources/modes/Layout/
 page/validation, Shaman totems and imbues, Paladin watcher and deaths, Warlock
-Soulstone, group watcher look, retired Rogue Tools adoption and import),
+Soulstone, group watcher look, retired Rogue Tools adoption and import, making
+one: poison and oil crafts, Warlock stones, solo Soulstone),
 `python tests/smoke.py`, the full suite
 and `python tools/build_release.py`.
 
@@ -293,4 +361,12 @@ and `python tools/build_release.py`.
 | B25b No carrot, no icon | (display on screen) | On a character with no Carrot on a Stick in their bags (bank it, or use one without), mount; then open **Layout** | Out of combat | No carrot reminder while mounted, and no carrot sample in Layout |
 | B26 Menu look | (display on screen) | With the **Blizzard** interface theme, hover the round arrow button on an icon, click it, hover a row, then pick one | Out of combat | The button glows on hover, points toward the menu and looks pressed while it is open; the menu has the stock tooltip border, gold title, a check beside the last used, counts on the icons and the item's own tooltip on hover |
 | B27 Poison warning units | `/ptg` → sidebar **Buff Reminders** → **Rogue Buffs** group | Drag **Poison time warning** all the way left; then type 3 in its box and press Enter | Rogue, out of combat, **Time reminder** on, a poison chip on | The box reads 1, then 3, with **min** after it; **Poison charge warning** shows **charges** after its box; a poison with under 3 minutes left now shows its warning |
+| B28 Make a poison | (display on screen) | As a Rogue with no poison of the **MH** icon's family in your bags but its reagents (e.g. Dust of Decay and an Empty Vial for Instant Poison), hover the **MH** icon, then left-click it; then left-click it again | Out of combat, standing still, **Left-click makes one** on, recipe learned | The icon is not dimmed and its tooltip says "left-click to make <poison>"; the click opens the Poisons window, crafts one and closes the window when the cast ends; the second click puts the poison on your main hand. If the window stays open with a chat line "press Create…", report it |
+| B29 Finished first | (display on screen) | With one finished poison of that family in your bags and the reagents too, left-click the **MH** icon | Out of combat | The poison is applied straight away; nothing is crafted and no window opens |
+| B30 Make from the menu | (display on screen) | Click the round arrow button at the **OH** icon's bottom-right corner; look for the **Make one** group and click a row | Out of combat, reagents for a poison you have none of | The menu lists **Make <poison>** rows with how many you can make; clicking one crafts it and the next plain click on **OH** applies that poison |
+| B31 Your window stays | Open the Poisons profession yourself (your usual Professions button or key) | Leave the window open and left-click a poison icon that will make one | Out of combat | The poison is crafted in the open window and the window stays open afterwards |
+| B32 Create Firestone | `/ptg` → sidebar **Buff Reminders** → **Warlock Buffs** chips → **Firestone or Spellstone** on; **Stone to use** → **Firestone** | Left-click the stone icon; then left-click it again | Warlock, out of combat, no Firestone in bags, a Soul Shard, Create Firestone learned | The first click casts Create Firestone (highest rank you know); the second applies the stone to your weapon |
+| B33 Soulstone solo | `/ptg` → sidebar **Buff Reminders** → **Warlock Buffs** → **Soulstone when solo** | Turn it on while solo; left-click the Soulstone icon | Warlock, out of combat, a Soul Shard or a Soulstone | Off: no Soulstone reminder while solo. On: it shows (**Create Soulstone** with only a shard); the click creates one, the next click puts it on you (or your friendly target) |
+| B34 Weapon oil | `/ptg` → sidebar **Buff Reminders** → **General** chips → **Weapon oils and stones** on | After using an oil once (so it's the last used), use up the rest; with its reagents in your bags, left-click the oil icon | Out of combat, Enchanting recipe learned | The Enchanting window opens, one oil is crafted and the window closes; the next click applies it |
+| B35 Switched off | `/ptg` → sidebar **Buff Reminders** → **Reminder** group → **Left-click makes one** off | Repeat B28 | Out of combat | Nothing is crafted; the poison icon is dimmed (or hidden with **Can't apply it** → **Hide the reminder**) and the click opens the poison menu |
 | B15 Food aura | (display on screen) | Eat a Forever food; if the Food buff reminder stays, run `/run for i=1,40 do local a=C_UnitAuras.GetAuraDataByIndex("player",i,"HELPFUL") if not a then break end print(a.name,a.spellId) end` | Out of combat | The reminder clears once fed; otherwise report the printed food aura name and ID |

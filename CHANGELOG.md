@@ -88,6 +88,14 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
   after the number box.
 - Layout's Style card can carry extra groups for a display; Reset restores
   them too.
+- **Buff Reminders: make one**: with none of a reminder's item in your bags,
+  left-click makes one. Rogue poisons, weapon oils and sharpening stones are
+  crafted from your reagents (the profession window opens, one is made and it
+  closes again); Warlocks cast Create Firestone or Create Spellstone.
+  Finished items are always used first. Choice menus get a **Make one** group.
+  New **Left-click makes one** setting (on) and, for Warlocks, **Soulstone
+  when solo** (off). Recipes seen in an open profession window are remembered
+  per character in `PTGToolsDB.buffReminderRecipes`. See docs/BUFF_REMINDERS.md.
 
 ## 0.4.1
 

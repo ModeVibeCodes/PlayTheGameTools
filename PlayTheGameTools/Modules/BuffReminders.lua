@@ -173,15 +173,20 @@ function M:Applicable(b)
 end
 
 -- What applying a buff costs, and whether you can pay now.
---   "ok", "mana" (temporary: always dims) or "none" (no item or reagent)
+--   "ok", "mana" (temporary: always dims), "craft" (none carried, but you can
+--   make one: not dimmed) or "none" (no item or reagent)
 function M:Resource(b)
     -- Item reminders can apply as long as anything in their menu is in your bags.
     if b.kind=="food" then return (self.bagFoods and #self.bagFoods>0) and "ok" or "none" end
     if b.kind=="weapon" then
-        if b.key=="weaponOil" then return self:BestItem(D.items.weaponOil) and "ok" or "none" end
-        if b.poison or b.key=="weaponStone" then
-            for _,c in ipairs(D.choices[b.choice] or {}) do if self:BestItem(D.items[c.id]) then return "ok" end end
-            return "none"
+        local carried=false
+        if b.key=="weaponOil" then carried=self:BestItem(D.items.weaponOil)~=nil
+        elseif b.poison or b.key=="weaponStone" then
+            for _,c in ipairs(D.choices[b.choice] or {}) do if self:BestItem(D.items[c.id]) then carried=true end end
+        end
+        if b.key=="weaponOil" or b.poison or b.key=="weaponStone" then
+            if carried then return "ok" end
+            return (self.CanMakeAny and self:CanMakeAny(b)) and "craft" or "none"
         end
     end
     if b.key=="soulstone" then
@@ -514,6 +519,7 @@ end
 
 function M:RefreshKnowledge()
     self.bestCache={}
+    self.learnedCache={}
     self.class=self:PlayerClass()
     local name=Call(UnitName,"player")
     if Public(name) and type(name)=="string" then self.playerName=name end
@@ -595,7 +601,7 @@ function M:Evaluate()
             if not self:InCombat() then self:TrackTrinkets() end
             local e=self:Applicable(b) and self:CarrotEntry(b)
             if e then out[#out+1]=e end
-        elseif self:Applicable(b) and (not b.groupOnly or inGroup) then
+        elseif self:Applicable(b) and (not b.groupOnly or inGroup or (b.solo and self.db[b.solo]==true)) then
             local s=self.states[b.key] or {}
             local auraKind=b.kind=="aura" or b.kind=="food" or b.kind=="active" or b.kind=="group"
             local entry={buff=b,key=b.key,state=s,estimated=s.estimated or (estimating and auraKind and s.present~=nil)}
@@ -621,6 +627,8 @@ function M:Evaluate()
             if entry then
                 entry.charges=s.charges
                 entry.resource=self:Resource(b)
+                -- What the click makes when its own item is missing.
+                if entry.resource~="none" and entry.status~="ok" and self.MakeFor then entry.make=self:MakeFor(b) end
                 entry.who=s.who
                 out[#out+1]=entry
             end
@@ -898,7 +906,11 @@ end
 local EVENTS={"PLAYER_ENTERING_WORLD","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","UNIT_AURA","SPELLS_CHANGED",
     "LEARNED_SPELL_IN_SKILL_LINE","UNIT_SPELLCAST_SUCCEEDED","UNIT_SPELLCAST_SENT","PLAYER_TOTEM_UPDATE","WEAPON_ENCHANT_CHANGED",
     "PLAYER_EQUIPMENT_CHANGED","UNIT_INVENTORY_CHANGED","BAG_UPDATE_DELAYED","UNIT_PET","GROUP_ROSTER_UPDATE",
-    "PLAYER_UPDATE_RESTING","ZONE_CHANGED_NEW_AREA","PLAYER_DEAD","PLAYER_ALIVE","PLAYER_UNGHOST","ITEM_DATA_LOAD_RESULT","BAG_UPDATE"}
+    "PLAYER_UPDATE_RESTING","ZONE_CHANGED_NEW_AREA","PLAYER_DEAD","PLAYER_ALIVE","PLAYER_UNGHOST","ITEM_DATA_LOAD_RESULT","BAG_UPDATE",
+    -- Making one (BuffRemindersCraft.lua).
+    "TRADE_SKILL_SHOW","TRADE_SKILL_CLOSE","TRADE_SKILL_LIST_UPDATE","TRADE_SKILL_DATA_SOURCE_CHANGED","NEW_RECIPE_LEARNED",
+    "TRADE_SKILL_CRAFT_BEGIN","UPDATE_TRADESKILL_CAST_STOPPED","TRADE_SKILL_ITEM_CRAFTED_RESULT",
+    "UNIT_SPELLCAST_START","UNIT_SPELLCAST_FAILED","UNIT_SPELLCAST_INTERRUPTED"}
 
 -- Units whose auras matter: you and your group. Target and nameplate auras are ignored.
 local function Watched(unit)
@@ -906,7 +918,11 @@ local function Watched(unit)
 end
 
 function M:OnEvent(event,a,b,c,d)
-    if event=="UNIT_SPELLCAST_SUCCEEDED" then self:OnSpellCast(a,b,c);return end
+    if self.MAKE_EVENTS and self.MAKE_EVENTS[event] then self:OnMakeEvent(event,a,b,c);return end
+    if event=="UNIT_SPELLCAST_SUCCEEDED" then
+        if self.OnMakeEvent then self:OnMakeEvent(event,a,b,c) end
+        self:OnSpellCast(a,b,c);return
+    end
     if (event=="UNIT_INVENTORY_CHANGED" or event=="UNIT_PET") and not (Public(a) and a=="player") then return end
     -- A carried item's details arrived: read the bags again (once per burst).
     if event=="ITEM_DATA_LOAD_RESULT" then
@@ -942,6 +958,7 @@ function M:OnEvent(event,a,b,c,d)
         if self.ThawSecure then self:ThawSecure() end
     end
     if event=="PLAYER_REGEN_DISABLED" then
+        if self.MakeCombat then self:MakeCombat() end
         if self.FreezeSecure then self:FreezeSecure() end
         self:Update();return
     end
@@ -992,6 +1009,10 @@ end
 function M:OnDisable()
     self.active,self.editing,self.previewing=false,false,false
     if self.ticker then self.ticker:Cancel();self.ticker=nil end
+    if self.making then
+        if self.making.timer then self.making.timer:Cancel() end
+        self.making=nil
+    end
     if self.events then self.events:UnregisterAllEvents();self.events:SetScript("OnEvent",nil) end
     if self.HideAll then self:HideAll() end
     if self.LayoutTabs then self:LayoutTabs() end
