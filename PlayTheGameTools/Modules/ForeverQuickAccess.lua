@@ -205,7 +205,7 @@ function M:OnDisable()
 end
 
 -- Quick Actions ring: one icon per shown profession that has a window to open,
--- after Class Training, Dungeon Loot and Guild. Icons are action-template
+-- after Class Training and Guild. Icons are action-template
 -- buttons armed like the bar's. Professions hidden on the page stay out of the
 -- ring too. Built and armed outside combat only; PLAYER_REGEN_ENABLED re-reads.
 local RING_SLOTS,RING_ORDER=5,40

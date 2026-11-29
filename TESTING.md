@@ -28,9 +28,9 @@ banner above the page. Display styling (fonts, sizes, colors) is edited in
 **Layout**, not on module pages. Run `python tests/mode_module_layouts.py` for the
 one-scroll pages (mock only).
 
-Browser windows (v2 wave 2): Dungeon Loot's dungeon index, Boss Loot and Quests,
-and Class Training's Upcoming Abilities and Available & Known, now open in their
-own movable windows. Run `tests/browser_windows.py` with the full suite. New TOC
+Browser windows (v2 wave 2): Class Training's Upcoming Abilities and Available &
+Known open in their own movable window (Cooldown Profits uses the same window).
+Run `tests/browser_windows.py` with the full suite. New TOC
 file `Config/BrowserWindow.lua`: restart the client once, then `/reload` OOC.
 Mock tests only; native confirmation pending.
 
@@ -47,52 +47,23 @@ Mock tests only; native confirmation pending.
    **Required state:** OOC, at a class trainer.
    **Confirmation:** Each tab shows its list; the learned rank moves to Known
    without a reload or a Refresh button.
-3. **Navigation:** `/ptg` → **Dungeon Loot** row.
-   **Action:** Read the page, then click **Open Dungeon Loot**.
-   **Required state:** OOC, Dungeon Loot on.
-   **Confirmation:** The page shows Quick Icon (Icon Size, Icon Opacity),
-   Keybinding (**Set Keybinding**, **Clear Keybinding**) and Dungeon Data
-   (source, license, **Refresh**). The button opens a **Dungeon Loot** window with
-   **Dungeons**, **Boss Loot** and **Quests** tabs and no General tab.
-4. **Navigation:** Quick Actions ring → Dungeon Loot icon; then your Dungeon Loot
-   keybinding.
-   **Action:** Click the icon; close the window; press the key.
-   **Required state:** Dungeon Loot on, a key bound with **Set Keybinding**.
-   **Confirmation:** Both open the Dungeon Loot window on the dungeon index.
-5. **Navigation:** Either window.
+3. **Navigation:** **Class Training** window.
    **Action:** Drag it by its body to a new place, close it with **Close**, reopen
    it; then press Escape.
    **Required state:** OOC, same session.
    **Confirmation:** It reopens where you left it (after a `/reload` it starts
    centered again); Escape closes it before the game menu would open.
-6. **Navigation:** Dungeon Loot window → a dungeon → **Quests** → a quest →
-   **View on Map**.
-   **Action:** Close the world map.
-   **Required state:** OOC.
-   **Confirmation:** The window hides while the map is open and returns when the
-   map closes.
-7. **Navigation:** Your Dungeon Loot keybinding (set with **Set Keybinding**).
-   **Action:** Enter combat with a training dummy, press the Dungeon Loot key,
-   browse, then press Escape.
-   **Required state:** In combat, Dungeon Loot on.
-   **Confirmation:** The window opens, scrolls and closes with no Lua error or
-   blocked-action message.
-8. **Navigation:** Either window → **Settings** button.
+4. **Navigation:** **Class Training** window → **Settings** button.
    **Action:** Click it.
    **Required state:** OOC.
    **Confirmation:** The settings window opens on that module's page and the tool
    window closes.
-9. **Navigation:** `/ptg` → **Settings** row → Interface Theme.
+5. **Navigation:** `/ptg` → **Settings** row → Interface Theme.
    **Action:** Switch between mode, Modern and Blizzard (reload when asked) and
-   open both windows each time.
+   open the Class Training window each time.
    **Required state:** OOC.
    **Confirmation:** Each window takes the theme's window surface, like the
    Recruiter: Blizzard draws the stock dialog border with content clear of it.
-10. **Navigation:** `/ptg` → **Dungeon Loot** row.
-    **Action:** Turn the module off with the header switch.
-    **Required state:** OOC, Dungeon Loot window open beforehand.
-    **Confirmation:** **Open Dungeon Loot** greys out and the window closes; your
-    keybinding then opens the settings page instead and does not turn it on.
 
 Record PASS / FAIL / NOT TESTED for each item, with version, client build, class
 and level. These instructions do not claim native acceptance. Do one chunk at a
@@ -311,7 +282,6 @@ Stock artwork, fonts, text fit and contrast require these in-game checks.
 | T7 Modern edges and hover | Modern active; `/ptg` | Look at **Layout**, **X**, the **Search** box and Settings → Appearance → Interface Theme without hovering, then hover each | Out of combat | Every control shows a visible outline at rest; hovering lifts its fill; **Modern** has a solid mint outline and **Blizzard** a grey one |
 | T8 Modern navigation and sections | Modern active; click a sidebar entry, then **Class Training** | Compare the selected sidebar entry with the others; scroll the page top to bottom | Out of combat | Selected entry has a mint bar on its left edge; the page is one scroll with no pills or tabs: **General**, **Level Up Window** and **Shortcut Icon & Menu** follow one another as plain headings (the ability lists are in the window that **Open Class Training** opens) with no Collapse button, separated by clearly more space than rows; dividers are visible but quiet |
 | T9 Modern checkboxes and sliders | Modern active; sidebar **Automation**, then sidebar **Map Labels** → **Appearance** group | On Automation tick and untick any box; on Map Labels drag the **Icon Size** slider | Out of combat | Ticked box shows a mint square on a faint mint wash with a mint edge; slider track is a thick grey bar filled mint up to the thumb |
-| T10 Solid Dungeon Loot text | `/ptg` → sidebar **Dungeon Loot** (enabled) | On **Dungeons** read the card titles and Suggested Starting Levels headings; open a dungeon and view **Boss Loot** and **Quests** | Out of combat | Every heading, card title, list entry and NPC name is one solid colour; the selected tab underline is one solid accent; bracket headings sit over a plain hairline |
 | T11 Guild page | `/ptg` → sidebar **Guild** | Read the page, then click **Open Guild** | Guild on, out of combat | Superseded by section E, checks G3 and G4: the page holds only a note; Level range, Levels per search, Classes, the whisper box and the **History** menu are on the Guild window's **Recruit** tab with saved values as before |
 
 ## v2 settings window
@@ -357,45 +327,18 @@ approved this one reset). Do R1 on your existing settings first.
 | R11 Profession & Food Bar switches | `/ptg` → sidebar **Profession & Food Bars** → **Professions** and **Food Bar** | Toggle **Show Profession Names**, **Show Tooltips**, **Show Food Names**, **Food Tooltips**; hover an icon each time; set them back | Both bars shown, out of combat | Names under the icons hide and show; tooltips appear only while their switch is on. **Reveal on Hover** (Visibility) is unchanged |
 | R8 Search "Open Guild" | `/ptg` → **Search** box | Type `open guild`; click the **Open Guild** result | Out of combat | The Guild page opens at the top and the page header's **Open Guild** button is briefly outlined |
 
-## Dungeon Loot
+## Dungeon Loot removal
 
-Run the smoke test/build and these focused checks:
+Dungeon Loot was removed. `tests/quick_actions.py` covers the keyring, saved
+settings, old profile strings and the freed keybinding (mock only). The TOC and
+`Bindings.xml` changed: quit and restart the client; `/reload` is not enough.
 
-```
-python tests/dungeon_loot.py
-python tests/dungeon_loot_map.py
-python tests/dungeon_loot_catalog.py
-python tests/dungeon_loot_standalone.py
-python tests/dungeon_loot_player.py
-python tests/dungeon_loot_completion.py
-python tests/dungeon_loot_shortcut.py
-python tests/dungeon_loot_quick_icon.py
-python tests/browser_windows.py
-```
-
-The catalog suite traverses all bundled browsable dungeons, every boss/source and
-quest pane, preview non-interactivity, read-only provider state, independent
-selections/search, artwork metadata, conservative location joins and lazy reads.
-Map checks cover native pin pooling, zoom/levels, cleanup, missing templates and
-provider failures. Mock tests establish neither native rendering nor actual drops
-or quest availability. See [exact native review paths](docs/DUNGEON_LOOT.md#native-review--expansion-pending).
-The owner accepted SFK; standalone catalog review and screenshots remain pending.
-Disable DungeonJournal, Questie and QuestieDB for the native baseline checks.
-Restart the client to load the new TOC files; preserve SavedVariables.
-
-Player-quest revision: tests cover both factions, multiple classes and allowed
-class lists, prerequisite filtering, colored card totals, live pickup/abandon
-updates, unavailable API/identity states, event cleanup and SFK collection-stage
-aliases. The owner confirmed the PR #8 revision works as intended in-game on
-2026-11-07 and authorized merging. Retain the exact regression checks in
-[Player eligibility and quest-log progress](docs/DUNGEON_LOOT.md#player-eligibility-and-quest-log-progress).
-Completion/layout revision: the new suite verifies native completion flags,
-Ruins' six-task total, preserved chain stages and controls, unrelated title/variant
-isolation, cycle guards, full source-ID coverage, status labels, title/footer
-anchors and bracket jumps. The owner confirmed the revised behavior in-game;
-exact regression paths remain in docs/DUNGEON_LOOT.md. This does not establish
-every catalog fact or server availability.
-Screenshots: pending.
+| Check | Navigation | Action | Required state | Confirmation |
+| --- | --- | --- | --- | --- |
+| DL1 Gone from the window | `/ptg` → sidebar, then the **Search** box | Look for a Dungeon Loot row; type `dungeon` | First login after updating, out of combat | No Dungeon Loot row or search result; no Lua error at login |
+| DL2 Key Bindings | Game Menu → **Options** → **Keybindings** → **AddOns** | Find the Play The Game Tools entries | Out of combat | Only **Open Quick Action Keyring** is listed, in the same place as before, with its key unchanged |
+| DL3 Freed key | The key you had bound to Open Dungeon Loot, if any | Press it; then look it up in **Keybindings** | Out of combat, a key was bound to Open Dungeon Loot before updating | One chat line at login says Dungeon Loot was removed and names the key; the key does nothing and shows as unbound |
+| DL4 Keyring | `/ptg` → sidebar **Quick Action Keyring** → **Keyring** editor; then the Quick Action Keyring button | Read the main keyring's slots and any keyring of your own; open the ring | A profile that had the Dungeon Loot icon | No Dungeon Loot or blank slot; the other icons keep their order |
 
 ## Campfire Monitor and Loot Sparkles (v2 split)
 
@@ -426,30 +369,6 @@ header switch.
 Loot Sparkles has scoped positive owner feedback; Campfire Monitor requires
 native review. Campfire benefits are earned player buffs,
 not a detected inventory of objects at a nearby camp. Screenshots: pending.
-
-Dungeon Loot shortcut revision: run dungeon_loot_shortcut.py for binding payload
-validation/execution, direct routing, drag/click separation, position persistence,
-lock/show/reset controls, combat guards, deferred creation and invalid profile
-preferences. Initial installation requires a client restart for the new
-TOC/root binding files; subsequent Lua-only Quick Icon fixes use /reload.
-Native appearance and binding registration remain pending. Exact paths are recorded in
-docs/DUNGEON_LOOT.md under Standalone shortcut and keybinding.
-
-Quick Icon revision: dungeon_loot_quick_icon.py covers native texture dimensions,
-circular ring, size/opacity, shared Edit Mode selection/drag/coordinates and mouse
-restoration, inline binding field/capture/override/save/rollback/clear and input cleanup.
-The failed blue-square prototype is not native acceptance for this replacement.
-Use the exact revised checklist in docs/DUNGEON_LOOT.md; `/reload` applies these
-Lua-only edits once the initial PR's files are loaded. Native review pending.
-
-Binding-field refinement: verify an already-bound key can replace its previous
-action using the Dungeon Loot page -> Keybinding -> Set Keybinding (General before v2 wave 2); the adjacent field shows
-its key or Not bound after Clear Keybinding. Automated coverage includes occupied
-key capture, failed-save restoration of the overwritten action and previous
-Dungeon Loot keys, and live field updates. The Quick Icon revision has positive
-owner confirmation; the owner also confirmed the final binding refinement
-working on 2026-11-07 and authorized merging PR #14. The checks above remain
-regression guidance; no release publication is authorized.
 
 ## Buff Reminders
 

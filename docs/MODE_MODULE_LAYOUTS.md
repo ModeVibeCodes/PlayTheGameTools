@@ -51,7 +51,6 @@ long explanatory blocks move to the bottom; minor text keeps its location.
 | Quality of Life → Profession & Food Bars | Professions, Food Bar | Options, Text, Appearance, Position |
 | Quality of Life → Threat Meter | One display | Options, Position; no invented text/appearance settings |
 | Questing & Leveling → Class Training | General, Level Up Window, Shortcut Icon & Menu | Options, Text, Appearance where available; the live catalogs (Upcoming Abilities, Available & Known) are tabs of the Class Training window (header **Open Class Training**) |
-| Questing & Leveling → Dungeon Loot | Dungeons, Boss Loot, Quests, General | General: Options, Appearance, Position, Data; browser/search/quest/map/binding behavior retained |
 | Questing & Leveling → Gameplay Enhancements | Loot Sparkles, Campfire Monitor | Loot Sparkles: Options, Text, Appearance; approved Campfire layout unchanged |
 | Questing & Leveling → Experience Bar | XP Bar, Session Text | XP Bar: Options, Text, Appearance, Position; Session Text: Options, Text |
 | Guild Tools → Recruitment | Recruiter, History | Original actions in compact Options pages; Recruiter gameplay window unchanged |
@@ -69,7 +68,7 @@ feature gates. A hidden result no longer attempts to scroll to a missing offset.
 ## Bottom descriptions
 
 The owner's clarification keeps category subheadings, short panel summaries and
-minor text in their original locations, including Campfire and Dungeon Loot.
+minor text in their original locations, including Campfire.
 The long explanatory blocks move down: Automation **Quest Automation / Merchant
 Automation**, Quick Access **Visibility Help / Food Selection**, Loot Sparkles
 **How It Works**, Threat Meter's overview, XP **Other Addon Suites / Forecasts /
@@ -137,14 +136,7 @@ client build, resolution/UI scale, and the page/panel for any screenshot or erro
    switch enabled and the two features enabled in General. **Confirmation:**
    catalogs refresh normally, costs and ability rows remain visible, and
    disabling a feature in General prevents access to its settings as before.
-7. **Navigation:** PTG Tools → Questing & Leveling → Dungeon Loot → **General**
-   → **Options / Appearance / Position / Data**. **Action:** inspect settings,
-   briefly adjust Icon Size and restore it, then return to **Dungeons** and open
-   a dungeon's **Boss Loot** and **Quests**. **Required state:** OOC; module
-   enabled. **Confirmation:** the General panels contain the original shortcut,
-   keybinding, position and data actions; catalog search, details and maps still
-   work and General tabs stay hidden in the browser. No keybinding changes are
-   necessary for this layout check.
+7. Removed with Dungeon Loot (2026-11-29): no check.
 8. Retired with Rogue Tools (2026-11-27): no check.
 9. **Navigation:** PTG Tools → Guild Tools → **Recruitment / Roster**.
    **Action:** visit **Recruiter / History** and **Class Summary / Members by
@@ -186,6 +178,6 @@ client build, resolution/UI scale, and the page/panel for any screenshot or erro
 Static validation: `tests/mode_module_layouts.py` checks complete original
 settings-label inventories, panel/search reachability, native callback ownership,
 wide/narrow checkbox restoration, paired controls, Class Training gating/catalog
-rebuild, Dungeon Loot row recycling, Campfire coexistence and theme isolation.
+rebuild, Campfire coexistence and theme isolation.
 The full regression suite and deterministic builder remain required. Mock checks
 do not establish native visual quality or Blizzard support.

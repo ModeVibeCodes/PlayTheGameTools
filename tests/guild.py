@@ -103,7 +103,7 @@ lua.execute(r'''
     assert(window.pages.foreverRecruitment==page and window.moduleHeader.title:GetText()=='Guild')
     assert(window.moduleHeader.description:GetText()=='Search your guild, and find guildless players to invite.')
     assert(page.note:GetText()==G.PAGE_NOTE and #page.sections==0,'no settings sections on the page')
-    -- The shared page-header button (openLabel), as Dungeon Loot and Class Training use.
+    -- The shared page-header button (openLabel), as Class Training and Cooldown Profits use.
     local open=window.moduleHeader.openButton
     assert(G.openLabel=='Open Guild' and page.openButton==nil and open:IsShown() and open.label:GetText()=='Open Guild')
     local anchor=open.points[#open.points]

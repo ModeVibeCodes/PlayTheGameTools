@@ -40,8 +40,8 @@ per-display styling was reset once per profile, with a one-time notice.
 **Class colors** is one row of nine class swatches. Clicking a swatch opens the
 native color picker (blocked in combat); cancelling restores the previous color.
 One **Reset** button returns all nine to native colors and is available only
-while a custom color exists. Recruitment, Guild Roster, Threat Meter and
-class-colored Dungeon Loot labels use the shared accessor after a reload. Native
+while a custom color exists. Recruitment, Guild Roster and Threat Meter
+use the shared accessor after a reload. Native
 class-color tables and other addons' settings are not rewritten.
 
 ## Shared media registry

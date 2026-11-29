@@ -1,9 +1,11 @@
-"""Dungeon Loot and Class Training browsers as standalone windows (v2)."""
+"""Class Training and Cooldown Profits browsers as standalone windows (v2)."""
 from smoke import load
 
 SCRIPT = r'''
-    local DL,CT,D=addon.DungeonLoot,addon.ForeverClassTraining,addon.Dialogs
-    addon:SetModuleEnabled('dungeonLoot',true);addon:SetModuleEnabled('foreverClassTraining',true)
+    -- Cooldown Profits reads the server clock (tests/cooldown_profits.py covers its content).
+    function GetServerTime() return 1000000 end
+    local CP,CT,D=addon.CooldownProfits,addon.ForeverClassTraining,addon.Dialogs
+    addon:SetModuleEnabled('cooldownProfits',true);addon:SetModuleEnabled('foreverClassTraining',true)
     -- Page header: the open button names the window and works while the module is on.
     addon:ToggleConfig();addon:SelectConfigPage('foreverClassTraining')
     local header=addon.configWindow.moduleHeader;local open=header.openButton
@@ -41,14 +43,14 @@ SCRIPT = r'''
     window:Hide();testCombat=true;testLockdown=true;FireEvent('PLAYER_REGEN_DISABLED')
     assert(CT:OpenTrainingWindow() and window:IsShown())
     assert(CT.trainingBrowser.statusLabel:GetText():find('Pending',1,true),'combat shows the last result, pending')
-    assert(DL:OpenDungeonLoot() and DL.window:IsShown() and not window:IsShown(),'one tool window at a time')
-    DL.window:Hide();testCombat=false;testLockdown=false;FireEvent('PLAYER_REGEN_ENABLED')
+    assert(CP:OpenWindow() and CP.window:IsShown() and not window:IsShown(),'one tool window at a time')
+    CP.window:Hide();testCombat=false;testLockdown=false;FireEvent('PLAYER_REGEN_ENABLED')
     -- The Settings button returns to the module's settings page.
-    DL:OpenDungeonLoot();DL.window.settingsButton.scripts.OnClick(DL.window.settingsButton)
-    assert(addon.configWindow:IsShown() and addon.configWindow.selectedPage=='dungeonLoot' and not DL.window:IsShown())
-    assert(header.openButton.label:GetText()=='Open Dungeon Loot')
+    CP:OpenWindow();CP.window.settingsButton.scripts.OnClick(CP.window.settingsButton)
+    assert(addon.configWindow:IsShown() and addon.configWindow.selectedPage=='cooldownProfits' and not CP.window:IsShown())
+    assert(header.openButton.label:GetText()=='Open Cooldown Profits')
     -- Off: the header button is disabled and the windows close.
-    addon:SetModuleEnabled('dungeonLoot',false);addon:RefreshConfig()
+    addon:SetModuleEnabled('cooldownProfits',false);addon:RefreshConfig()
     assert(header.openButton:IsShown() and not header.openButton:IsEnabled())
     CT:OpenTrainingWindow();addon:SetModuleEnabled('foreverClassTraining',false);assert(not window:IsShown())
     -- Pages without a window have no open button.
@@ -60,9 +62,10 @@ lua.execute(SCRIPT)
 lua.execute("addon.db.window.theme='blizzard'")
 blizzard, _ = load(lua.eval('addon.ProfileCodec.Encode(PTGToolsDB)'))
 blizzard.execute(r'''
-    local DL=addon.DungeonLoot
-    addon:SetModuleEnabled('dungeonLoot',true)
-    assert(addon.InterfaceTheme.blizzardArt and DL:OpenDungeonLoot() and DL.window:IsShown())
-    assert(DL.window.blizzardBackdrop,'Blizzard theme draws the stock backdrop on the window')
+    function GetServerTime() return 1000000 end
+    local CP=addon.CooldownProfits
+    addon:SetModuleEnabled('cooldownProfits',true)
+    assert(addon.InterfaceTheme.blizzardArt and CP:OpenWindow() and CP.window:IsShown())
+    assert(CP.window.blizzardBackdrop,'Blizzard theme draws the stock backdrop on the window')
 ''')
-print('PASS header open buttons, Class Training/Dungeon Loot windows, tabs, Escape, session position, combat open, Settings return, disable, Blizzard theme (mock only)')
+print('PASS header open buttons, Class Training/Cooldown Profits windows, tabs, Escape, session position, combat open, Settings return, disable, Blizzard theme (mock only)')

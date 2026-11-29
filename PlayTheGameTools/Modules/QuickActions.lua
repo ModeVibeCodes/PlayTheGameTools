@@ -92,7 +92,6 @@ Q.PRESETS={
 -- the reason they are unavailable.
 Q.KNOWN={
     {key="classTraining",title="Class Training",module="foreverClassTraining",order=10},
-    {key="dungeonLoot",title="Dungeon Loot",module="dungeonLoot",order=20},
     {key="recruitment",title="Guild",module="foreverRecruitment",order=30},
     {key="cooldownProfits",title="Cooldown Profits",module="cooldownProfits",order=40},
     {key="professions",title="Professions",module="foreverQuickAccess",order=41,group=true},
@@ -119,8 +118,32 @@ end
 local function Listed(list,value) for _,v in ipairs(list) do if v==value then return true end end return false end
 local function ValidKey(v) return type(v)=="string" and v~="" and #v<=64 end
 
+-- Icons whose module was removed (Dungeon Loot, 2026-11-29). They leave the
+-- revision 1 order and hidden lists, known actions and every keyring slot;
+-- validation below still reports anything else that is malformed.
+Q.RETIRED={dungeonLoot=true}
+function Q.DropRetired(db)
+    if type(db.order)=="table" then
+        for i=#db.order,1,-1 do if Q.RETIRED[db.order[i]] then table.remove(db.order,i) end end
+    end
+    for _,list in ipairs({db.hidden,db.knownActions}) do
+        if type(list)=="table" then for key in pairs(Q.RETIRED) do list[key]=nil end end
+    end
+    if type(db.rings)~="table" then return end
+    for _,ring in pairs(db.rings) do
+        local slots=type(ring)=="table" and ring.slots
+        if type(slots)=="table" then
+            for i=#slots,1,-1 do
+                local slot=slots[i]
+                if type(slot)=="table" and slot.kind=="action" and Q.RETIRED[slot.key] then table.remove(slots,i) end
+            end
+        end
+    end
+end
+
 -- Older profiles sized Class Training and Dungeon Loot icons separately. The
--- ring's first shared size adopts a size the player had changed.
+-- ring's first shared size adopts a size the player had changed. Dungeon Loot
+-- was removed; profile validation drops its saved table only after this ran.
 function Q.AdoptIconSize(modules)
     local r=Q.RANGES.iconSize
     for _,id in ipairs({"foreverClassTraining","dungeonLoot"}) do
@@ -142,6 +165,7 @@ function Q.Initialize(db,modules)
     for key,value in pairs(DEFAULTS) do if db[key]==nil then db[key]=value end end
     if db.order==nil then db.order={} end
     if db.hidden==nil then db.hidden={} end
+    Q.DropRetired(db)
     for _,key in ipairs(Q.BOOLEANS) do assert(type(db[key])=="boolean","Invalid Quick Actions setting: "..key) end
     for key in pairs(Q.CHOICES) do assert(Choice(key,db[key]),"Invalid Quick Actions setting: "..key) end
     for key in pairs(Q.RANGES) do assert(InRange(key,db[key]),"Invalid Quick Actions setting: "..key) end
@@ -935,6 +959,8 @@ end
 ---------------------------------------------------------------------------
 -- Keybind
 ---------------------------------------------------------------------------
+-- Bindings.xml groups the addon's bindings under header="PTGTOOLS".
+BINDING_HEADER_PTGTOOLS="Play The Game Tools"
 BINDING_NAME_PTGTOOLS_QUICK_ACTIONS="Open Quick Action Keyring"
 Q.binder=addon.KeyBindingCapture.New({action=Q.BINDING,name="Quick Action Keyring",cleared="Quick Action Keyring keybinding cleared.",
     isActive=function() return Q.active end,page=function() return Q.page end})

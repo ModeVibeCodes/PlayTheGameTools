@@ -1,7 +1,7 @@
 local _,addon=...
 local W,T=addon.ConfigWidgets,addon.InterfaceTheme
 
--- Data browsers (Dungeon Loot, Class Training) are tools, not settings: each
+-- Data browsers (Class Training, Cooldown Profits) are tools, not settings: each
 -- opens in its own movable window from its page header, ring icon or binding.
 -- They are ordinary unprotected frames, so they open, move and close in
 -- combat; their content defers any restricted reads itself.

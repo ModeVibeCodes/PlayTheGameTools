@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 ADDON = ROOT / 'PlayTheGameTools'
-DOCUMENTS = ('README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'TESTING.md', 'CATALOG_SOURCES.md', 'LICENSES/GPL-3.0.txt', 'LICENSES/LGPL-2.1.txt', 'LICENSES/CallbackHandler-BSD.txt', 'LICENSES/JetBrainsMono-OFL.txt', 'LICENSES/Lato-OFL.txt')
+DOCUMENTS = ('README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'TESTING.md', 'LICENSES/GPL-3.0.txt', 'LICENSES/LGPL-2.1.txt', 'LICENSES/CallbackHandler-BSD.txt', 'LICENSES/JetBrainsMono-OFL.txt', 'LICENSES/Lato-OFL.txt')
 MEDIA = {'.tga', '.blp', '.png', '.jpg', '.jpeg', '.ogg', '.mp3', '.wav', '.ttf', '.otf'}
 
 
@@ -40,8 +40,7 @@ def payload():
         raise ValueError('Invalid TOC order or duplicate entries')
     runtime = order
     # Each map pin template follows the Lua file that defines its mixin.
-    pin_templates = {'Modules/DungeonLootMapPins.xml': ('Modules/DungeonLootMap.lua', 'DungeonLoot'),
-                     'Modules/CityLabelsMapPins.xml': ('Modules/CityLabelsMap.lua', 'CityLabels')}
+    pin_templates = {'Modules/CityLabelsMapPins.xml': ('Modules/CityLabelsMap.lua', 'CityLabels')}
     ns = '{http://www.blizzard.com/wow/ui/}'
     for xml_name, (mixin_file, prefix) in pin_templates.items():
         if runtime.count(xml_name) != 1 or mixin_file not in runtime or runtime.index(xml_name) != runtime.index(mixin_file) + 1:
@@ -57,14 +56,11 @@ def payload():
     binding_name='Bindings.xml'
     binding=ET.fromstring(source_path(binding_name).read_bytes())
     entries=list(binding)
-    if (binding.tag!='Bindings' or len(entries)!=2 or entries[0].tag!='Binding'
-            or entries[0].attrib!={'name':'PTGTOOLS_DUNGEON_LOOT','category':'ADDONS','header':'PTGTOOLS'}
-            or len(entries[0]) or (entries[0].text or '').strip()!='PlayTheGameToolsOpenDungeonLoot();'):
-        raise ValueError('Unexpected Dungeon Loot binding definition')
-    # Quick Actions runs on key down and key up (hold-to-open uses keystate).
-    if (entries[1].tag!='Binding'
-            or entries[1].attrib!={'name':'PTGTOOLS_QUICK_ACTIONS','category':'ADDONS','runOnUp':'true'}
-            or len(entries[1]) or (entries[1].text or '').strip()!='PlayTheGameToolsQuickActionsBinding(keystate);'):
+    # Quick Actions runs on key down and key up (hold-to-open uses keystate)
+    # and carries the addon's Key Bindings header.
+    if (binding.tag!='Bindings' or len(entries)!=1 or entries[0].tag!='Binding'
+            or entries[0].attrib!={'name':'PTGTOOLS_QUICK_ACTIONS','category':'ADDONS','header':'PTGTOOLS','runOnUp':'true'}
+            or len(entries[0]) or (entries[0].text or '').strip()!='PlayTheGameToolsQuickActionsBinding(keystate);'):
         raise ValueError('Unexpected Quick Actions binding definition')
     if actual_xml != {*pin_templates, binding_name}:
         raise ValueError('XML source inventory differs from TOC')

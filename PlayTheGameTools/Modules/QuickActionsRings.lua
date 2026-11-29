@@ -12,7 +12,7 @@ local Q=addon.QuickActions
 -- Addon buttons click another addon's launcher: a LibDataBroker launcher (what
 -- most minimap buttons are built from) or an entry in Blizzard's Addon
 -- Compartment (the minimap's addon list). Outside combat only.
-Q.BUILTINS={"classTraining","dungeonLoot","recruitment","cooldownProfits"}
+Q.BUILTINS={"classTraining","recruitment","cooldownProfits"}
 Q.MAX_SLOTS=12
 Q.MAX_RINGS=8
 local QUESTION="Interface\\Icons\\INV_Misc_QuestionMark"

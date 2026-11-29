@@ -1,6 +1,6 @@
 # Quick Action Keyring (Quick Actions)
 
-One on-screen button (the launcher) opens Class Training, Dungeon Loot, Guild,
+One on-screen button (the launcher) opens Class Training, Guild,
 Cooldown Profits, your professions and your own actions in a ring around it.
 A slot can hold a keyring of its own (a sub-ring). Only the launcher moves,
 through the shared Edit Mode, where it is listed as **Quick Action Keyring**.
@@ -38,7 +38,7 @@ Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_
   panel only with a backdrop.
 - **Launcher art.** Key Ring uses `Interface\ContainerFrame\KeyRing-Bag-Icon`
   when `C_UIFileAsset.IsKnownFile` knows it, else `INV_Misc_Key_03`, else the
-  gear. Dungeon Loot's icon is `Interface\Icons\INV_Misc_Dice_01`.
+  gear.
 - **Guild icon.** In a guild with a designed tabard, the Guild icon shows the
   guild's crest from `C_GuildInfo.GetGuildTabardInfo("player")`, refreshed on
   `PLAYER_GUILD_UPDATE`; otherwise the Guild Tabard icon.
@@ -89,7 +89,7 @@ Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_
   combat starts and when Edit Mode is entered.
 - **Combat.** By default nothing opens in combat and the launcher is greyed.
   With Open During Combat on, the ring opens; Class Training, professions and
-  custom actions are greyed with "Unavailable in combat"; Dungeon Loot, Guild,
+  custom actions are greyed with "Unavailable in combat"; Guild,
   Cooldown Profits and keyrings still work.
 - **Keybind.** `PTGTOOLS_QUICK_ACTIONS` ("Open Quick Action Keyring") runs on
   key down and up (`runOnUp`). Keybind Opens "Toggle" or "While Held". A ring
@@ -158,7 +158,9 @@ values are reported, never reset): `enabled`, `keyMode`, `numberKeys`,
 
 Existing profiles keep their saved look values; pick **Style -> Obsidian** to
 take the new defaults. `iconSize` adopts, once, a changed Class Training or
-Dungeon Loot `shortcutSize`; both keys stay. The position is
+Dungeon Loot `shortcutSize`; the Class Training key stays. Dungeon Loot was
+removed (2026-11-29): its icon leaves every keyring and its saved table is
+dropped after this adoption. The position is
 `positions.quickActionsLauncher` (first seeded from the Class Training icon).
 
 ## Adding an icon
@@ -183,7 +185,7 @@ edits need `/reload`. Existing profiles keep their look: first pick
 `/ptg` -> sidebar **Quick Action Keyring** -> **Look** -> **Style** -> **Obsidian**.
 
 1. **Navigation:** on-screen launcher. **Action:** click it, click again.
-   **Required state:** out of combat, Class Training, Dungeon Loot and
+   **Required state:** out of combat, Class Training, Cooldown Profits and
    Profession & Food Bars on, Style Obsidian. **Confirmation:** icons cascade in
    with steel 1 px borders, dark short arcs between neighbouring icons and no
    dark disc behind them; a Professions slot shows your first profession's icon
@@ -224,10 +226,10 @@ edits need `/reload`. Existing profiles keep their look: first pick
    slot, then `1`. **Confirmation:** the ring opens with numbers; the
    Professions number fans it out and renumbers its slots; `1` opens the first
    profession; afterwards `1` is your action bar again.
-7. **Navigation:** page -> **Keyring** editor. **Action:** select Dungeon Loot,
-   click **Earlier**, **Remove**, then + -> **Dungeon Loot**; `/reload`.
+7. **Navigation:** page -> **Keyring** editor. **Action:** select Cooldown Profits,
+   click **Earlier**, **Remove**, then + -> **Cooldown Profits**; `/reload`.
    **Confirmation:** the ring follows the editor's order; the removed icon
-   leaves the ring while Dungeon Loot stays on; + adds it back; the keyring
+   leaves the ring while Cooldown Profits stays on; + adds it back; the keyring
    survives the reload.
 7a. **Navigation:** Quick Action Keyring page -> **Keyring**: double-click
    the Travel slot, click its **+** slot, then the **Addons** tab.

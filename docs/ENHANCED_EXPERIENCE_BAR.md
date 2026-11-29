@@ -152,7 +152,7 @@ if `/reload` does not discover them. This does not publish a release.
 Run `python tests/enhanced_experience_bar.py` (also smoke),
 `python tests/enhanced_experience_visibility.py` for provider choice/restoration,
 `python tests/campfire_editmode.py`, `python tests/camp_contributions_startup.py`,
-`python tests/dungeon_loot_standalone.py`, `python tests/loot_sparkles.py` and
+`python tests/loot_sparkles.py` and
 `python tools/build_release.py`. Native acceptance and screenshots remain pending.
 
 Owner reports the initial bar works with no errors. The screenshot confirms its

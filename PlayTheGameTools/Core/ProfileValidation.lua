@@ -1,6 +1,10 @@
 local _,addon=...
 local V,C={},addon.ProfileCodec
 addon.ProfileValidation=V
+-- Removed modules whose ID may still be in older profile strings; import
+-- accepts them (Core/ProfileManager.lua) and Normalize drops their tables.
+addon.retiredModules=addon.retiredModules or {}
+addon.retiredModules.dungeonLoot="removed"
 -- Paths whose contents a module validates itself (variable-shape lists such as
 -- the Quick Action Keyring's slots); only their type is compared here.
 V.freeForm={}
@@ -35,8 +39,12 @@ function V:Normalize(source)
         if db.enabled==nil then db.enabled=addon.modules[id].defaultEnabled~=false end
         assert(type(db.enabled)=="boolean","Invalid module enable state: "..id)
     end
-    if addon.DungeonLoot then addon.DungeonLoot.InitializeShortcutSettings(profile.modules.dungeonLoot) end
     if addon.QuickActions then addon.QuickActions.Initialize(profile.modules.quickActions,profile.modules) end
+    -- Dungeon Loot was removed (2026-11-29). Its settings and old icon
+    -- position leave each profile here, after the keyring above adopted any
+    -- icon size it had; stored, selected, imported and exported profiles alike.
+    profile.modules.dungeonLoot=nil
+    if type(profile.positions)=="table" then profile.positions.dungeonLootShortcut=nil end
     if addon.LootSparkles then addon.LootSparkles.Initialize(profile.modules.lootSparkles) end
     Colors(profile.modules)
     local display=addon.modules.battleRez and profile.modules.battleRez.display

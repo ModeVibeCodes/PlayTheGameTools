@@ -36,8 +36,8 @@ there and credits the data source; clicks pass through to the map.
 
 `Modules/CityLabelsMap.lua` adds one standard data provider to `WorldMapFrame`
 and draws through `AcquirePin` / `RemoveAllPinsByTemplate` with the
-`PlayTheGameToolsCityLabelsMapPinTemplate` XML template, the same native pin
-pool contract Dungeon Loot uses. These calls, `MapCanvasDataProviderMixin` and
+`PlayTheGameToolsCityLabelsMapPinTemplate` XML template (the native map pin
+pool contract). These calls, `MapCanvasDataProviderMixin` and
 `MapCanvasPinMixin` (`SetScalingLimits`, `SetIgnoreGlobalPinScale`,
 `UseFrameLevelType`, `SetMouseClickEnabled`) were checked against the
 [Forever map canvas source](https://github.com/Gethe/wow-ui-source/tree/forever/Interface/AddOns/Blizzard_MapCanvas).

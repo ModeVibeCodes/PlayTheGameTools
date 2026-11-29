@@ -384,7 +384,7 @@ local BUTTON = {
         label = "secondary", hoverFill = "surface", hoverLabel = "text",
         selectedFill = "surface", selectedLabel = "text", edge = true,
     },
-    -- Dungeon Loot's browser pills and panel sub-tabs exist in every theme;
+    -- Browser-window pills and panel sub-tabs exist in every theme;
     -- only colors, borders and textures differ.
     roundedTab = {
         fill = "surface", line = "line", label = "secondary",

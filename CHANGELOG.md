@@ -4,6 +4,13 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
+- **Dungeon Loot is removed.** Its page, window, map pins, Quick Action
+  Keyring icon and the Open Dungeon Loot key binding are gone. Each profile's
+  Dungeon Loot settings are cleared when it is next loaded, its icon leaves
+  your keyrings (other icons keep their order) and a key you had bound to Open
+  Dungeon Loot is unbound at login, with one chat line naming the key. Other modules are unchanged. Restart the game
+  client after updating; `/reload` is not enough.
+
 - **Quick Action Keyring (revision 2)**: renamed from Quick Actions; the Guild
   icon shows your guild's crest. New Obsidian look by default: steel 1 px
   borders, a segmented connector and no backdrop (Style presets and eight

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Dungeon Loot is removed.** Its page, window, map pins, Quick Action
+  Keyring icon and the Open Dungeon Loot key binding are gone. Each profile's
+  Dungeon Loot settings are cleared when it is next loaded, its icon leaves
+  your keyrings (other icons keep their order) and a key you had bound to Open
+  Dungeon Loot is unbound at login, with one chat line naming the key. Other modules are unchanged. Restart the game
+  client after updating; `/reload` is not enough.
+
 - **Quick Action Keyring**: the new name for Quick Actions. A cleaner
   default look (thin steel borders, short dark lines between icons, no dark
   circle behind them), with style presets and several connector styles.

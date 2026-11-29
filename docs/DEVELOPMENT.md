@@ -18,8 +18,8 @@ default) so it has a page; `addon.QuickActions` keeps its API (`AddAction`,
 `ResetPosition`) plus `UpdateAction`, `SetActionOpacity`, `Entries`,
 `SetHidden`, `Move`, `SetOption`, `Open`/`Close`/`ToggleRing`. `SizeIcon` is
 gone: owners no longer size their icons. Two new TOC entries:
-`Core\KeyBindingCapture.lua` after `Core\Dialogs.lua` (Dungeon Loot's binding
-editor, now shared) and `Config\QuickActions.lua` after
+`Core\KeyBindingCapture.lua` after `Core\Dialogs.lua` (the shared binding
+editor) and `Config\QuickActions.lua` after
 `Config\ForeverQuickAccess.lua` (133 Lua chunks). New media
 `Media/Textures/QuickActions/Glow.tga`, `Backdrop.tga` and `Disc.tga` (made for
 the addon; Disc replaces the stock portrait mask for crisp 1 px borders)
@@ -63,6 +63,29 @@ class-only module to keep the class filter covered. Kept: the saved
 records, and `addon.retiredModules.foreverRogue` so old exports import.
 `D.AdoptRogue` now also adopts the switch (on turns Buff Reminders on) for a
 never-set-up Buff Reminders table. Native confirmation is pending.
+
+Dungeon Loot removed (branch `t3/retire-dungeon-loot`, 2026-11-29, user
+decided): the module is gone with no successor. Removed: the twelve
+`Modules/DungeonLoot*` files (catalog, provider, locations, map and its pin
+template, shortcut), `Config/DungeonLoot.lua` and `Config/DungeonLootWidgets.lua`
+(14 TOC entries, 122 Lua chunks), the `PTGTOOLS_DUNGEON_LOOT` binding, the
+`dungeonLoot` keyring built-in, `CATALOG_SOURCES.md`,
+`tools/update_dungeon_catalog.py`, `docs/DUNGEON_LOOT.md`, the eight
+`tests/dungeon_loot*.py` suites and the QuestieDB/Questie optional
+dependencies (only Dungeon Loot read them). `BINDING_HEADER_PTGTOOLS` and the
+`header="PTGTOOLS"` attribute moved to the Quick Actions binding
+(`Modules/QuickActions.lua`, `Bindings.xml`). Unlike the Rogue Tools
+retirement, nothing is kept: profile validation drops `modules.dungeonLoot`
+and `positions.dungeonLootShortcut` after the keyring has adopted its icon
+size; `Q.DropRetired` removes the icon from keyring slots, `knownActions` and
+the revision 1 `order`/`hidden` lists; `addon.retiredModules.dungeonLoot` lets
+old profile strings import (their table is dropped);
+`addon.KeyBindingCapture.ClearRetired` unbinds any key still bound to the old
+binding at login (outside combat, current binding set). Kept, because others
+use them: `W.BrowserWindow`, the `roundedTab` style and `W.LayoutModePills`
+(Class Training, Cooldown Profits), `Core/KeyBindingCapture.lua` (Quick
+Actions) and the GPL-3.0 license (Map Labels Classic data).
+`tests/quick_actions.py` covers the cleanup; native confirmation is pending.
 
 v2 styling reset (branch `t3/v2-styling-clear`, 2026-11-24): the user approved
 one exception to "never reset SavedVariables": each display's old per-display
@@ -159,9 +182,8 @@ Training window); Level Up Window rows show while that window is on and
 Shortcut Icon & Menu while the module is on (the old tab gating). Guild Roster
 and Loot Sparkles drop their tab strips; Campfire preview now stops when the
 page hides, not on a section change (since the split, when leaving the Campfire
-Monitor page). Kept: the Dungeon Loot browser's own pills (`W.LayoutModePills`
-in Config/SectionTabs.lua); since the browsers merge its Options/Appearance/Data
-sub-tabs and `W.SetupModeBrowser` are gone (General became its settings page). No TOC, SavedVariables or frame-name changes;
+Monitor page). Kept: the browser windows' own pills (`W.LayoutModePills`
+in Config/SectionTabs.lua); `W.SetupModeBrowser` is gone. No TOC, SavedVariables or frame-name changes;
 `tests/mode_module_layouts.py` and `tests/campfire_mode_layout.py` guard it.
 Native confirmation is pending; `/reload` OOC.
 
@@ -188,8 +210,8 @@ group `recruiter`, 536×712) with the module switch, **Roster**/**Recruit** tabs
 (`M:SelectTab`, session-only `M.tab`, default Roster; `/ptgr` opens Recruit) and
 the settings page: a note; **Open Guild** is the shared page-header button
 (`openLabel="Open Guild"` on the module, `header.openButton` in
-`Config/Window.lua`, the same path as Open Dungeon Loot and Open Class
-Training): left of the switch, disabled (dimmed) while off, calling
+`Config/Window.lua`, the same path as Open Class Training and Open Cooldown
+Profits): left of the switch, disabled (dimmed) while off, calling
 `M:OpenWindow()`. The page carries an "Open Guild" search entry whose keywords are the old
 names so they rank Guild first. `Config/ForeverRecruitment.lua` builds the
 Recruit tab (`M:BuildRecruitTab`) with one **History** menu (`W.Popup`) for
@@ -282,14 +304,7 @@ Settings buttons, a `body`, session-only centre positions
 module id), so Escape closes it and opening it closes Settings. The page header
 (`Config/Window.lua` `PageHeader`) shows `module.openLabel` as a button that
 calls `module:OpenWindow()` while the module is on (`header.openButton`).
-Dungeon Loot: `M:CreateBrowser(parent)` is the old in-page browser minus its
-General tab, parented to `PlayTheGameToolsDungeonLootWindow`; `M.page` still
-names it and `M:BrowserShown()` gates item/quest events. `M:CreateConfigPage`
-is now a plain `W.Page` (Quick Icon, Keybinding, Dungeon Data; `M.settingsPage`)
-and owns binding capture. `OpenDungeonLoot` (ring, binding, header) opens the
-window, in combat too; with the module off it still opens the settings page OOC.
-The map hand-off hides/restores the window. `W.SetupModeBrowser` was removed from
-`Config/ModeLayout.lua` (its only caller is gone). Class Training:
+`W.SetupModeBrowser` was removed from `Config/ModeLayout.lua`. Class Training:
 `M:CreateTrainingBrowser` holds the moved row pool and summary under two local
 tabs in `PlayTheGameToolsClassTrainingWindow`; `M:OpenTrainingWindow(tab)`;
 the settings page refresher is `page:RenderSettings()`. Merged into
@@ -297,7 +312,7 @@ the settings page refresher is `page:RenderSettings()`. Merged into
 no tab strip; Level Up Window rows show while that window is on and Shortcut
 Icon & Menu rows while the module is on, and `OpenTraining(section)` scrolls to
 sections 1–3 with `page:ShowSection`. The browser window keeps its own two
-pills, as the Dungeon Loot window keeps its own. Guild's Open Guild uses the
+pills. Guild's Open Guild uses the
 same `openLabel` hook. `tests/browser_windows.py` guards it. Native
 confirmation is pending; restart the client once for the new TOC file.
 v2 module cuts (branch `t3/v2-module-cuts`, 2026-11-23): part of the approved
@@ -306,9 +321,9 @@ Bar (`enhancedExperienceBar`), Profession & Food Bars (`foreverQuickAccess`) and
 Rogue Tools (`foreverRogue`). Module IDs, SavedVariables keys, frame names and
 doc file names are unchanged; old names stay as `searchAliases`. Dated notes
 below keep the names that were current when they were written.
-Quick Actions: no per-module ring switch. Class Training and Dungeon Loot show
-their ring icon whenever the module is on (Recruitment already did). Their old
-`showShortcut` values stay in SavedVariables, unread and unvalidated.
+Quick Actions: no per-module ring switch. Class Training shows its ring icon
+whenever the module is on (Recruitment already did). Its old `showShortcut`
+value stays in SavedVariables, unread and unvalidated.
 Combat Timer: `CombatTimerDisplay.Format(seconds)` is always MM:SS; the Timer
 format row and `SetAppearance("format")` are gone. `appearance.format` stays in
 SavedVariables and profile validation, unread by the display.
@@ -331,15 +346,15 @@ Their modules already re-read on SPELLS_CHANGED / LEARNED_SPELL_IN_SKILL_LINE
 BAG_UPDATE_DELAYED (ContainerDocumentation) / ITEM_DATA_LOAD_RESULT
 (ItemDocumentation), all in Blizzard's published Forever API docs
 (Gethe/wow-ui-source, `forever` branch), and on PLAYER_REGEN_ENABLED after combat.
-Not in scope and kept: Dungeon Loot's Dungeon Data Refresh, Campfire's Refresh
-Status and Rogue Tools' Refresh Poisons. Native confirmation is pending; `/reload` OOC.
+Not in scope and kept: Campfire's Refresh Status and Rogue Tools' Refresh
+Poisons. Native confirmation is pending; `/reload` OOC.
 
 Dialogs (`Core/Dialogs.lua`, one new TOC entry, 122 Lua chunks): every addon
 window, dialog and dropdown registers with `addon.Dialogs:Register(frame,
 {kind, group, close})`. A `window` closes open windows/notices of other groups
 when shown; `notice` (reload prompt, level-up popup) never closes anything;
 `layer` (`W.Popup` menus) is Escape-only. Settings, its preview pop-out, the
-popup preview and Dungeon Loot's in-page dialogs share group `settings`; the
+popup preview and in-page dialogs share group `settings`; the
 Recruiter and its copy box share `recruiter`. Escape uses one stand-in frame,
 `PlayTheGameToolsEscapeHandler`, in `UISpecialFrames`; it is shown only while
 something is open and closes the newest entry per press. Register after any
@@ -365,7 +380,7 @@ those features' Text/Appearance panels are tagged `editAppearance` (by
 column borrows those same row frames while the element is selected
 (`row.editBorrowed`, skipped by `page:Layout`) and returns them on selection
 change, exit or combat, so controls, callbacks and saved keys are unchanged.
-Non-display styling (Loot Sparkles, Class Training, Dungeon Loot) stays put. No
+Non-display styling (Loot Sparkles, Class Training) stays put. No
 new files in the TOC; no SavedVariables changes. `tests/edit_mode_appearance.py`
 guarded the contract. Superseded by Layout (below): the column and that test are gone; the v2 styling reset removed the tagged rows. Native confirmation is pending; `/reload` OOC.
 
@@ -425,8 +440,8 @@ Mode capsule refinement: all primary rows now share a centered 128×32 preferred
 size with eight-unit gaps. The existing 4:1 capsule is scaled proportionally on
 narrow rows, preserving round ends. Mode section strips have 40 units of height
 and a 38-unit scroll child, clearing the 32-unit pills; their redundant baseline
-is hidden. Standalone Options forms also omit the duplicate rule. Dungeon Loot,
-shared module rows and Campfire use the same geometry helper. No asset/default
+is hidden. Standalone Options forms also omit the duplicate rule. Shared
+module rows and Campfire use the same geometry helper. No asset/default
 changes; focused geometry, alpha containment and callback checks plus build.
 
 Mode rollout correction: native screenshots exposed primary section pills
@@ -674,36 +689,8 @@ class/level, exact reproduction and error text. Remove account data and personal
 paths before attaching logs. Maintainer approval is needed for native acceptance
 and releases; passing static checks alone is not a release acceptance claim.
 
-## Dungeon Loot feature work
-
-PR #14's Quick Icon revision replaces the failed square prototype with explicit
-native loot art and the Class Training circle construction. It registers
-positions.dungeonLootShortcut with the shared manager and exposes size/opacity,
-normal drag/lock and Edit Mode controls. General now owns key capture, native
-SetBinding/SaveBindings and Clear for Dungeon Loot. The owner confirmed the
-revised icon/editor working, then requested overriding the chosen key regardless
-of its old action and a separate assignment field. Failure rollback restores the
-overwritten action and prior Dungeon Loot keys. The owner confirmed the final
-Quick Icon/binding revision working on 2026-11-07 and authorized merging PR #14.
-Screenshots remain pending; no release publication is included.
-Capture cleanup and managed mouse-state regression checks are in
-dungeon_loot_quick_icon.py (under tests/). No new runtime files for this revision;
-/reload applies it after initial installation. Native confirmation pending.
-
-The new standalone shortcut/keybinding revision is on codex/dungeon-loot-shortcut
-for a separate PR. Startup/profile checks and focused shortcut tests cover
-routing, drag persistence, disabled/hidden behavior and combat lifecycle. The
-root Bindings.xml is auto-loaded by WoW, explicitly validated/packaged by the
-builder, and not listed in the TOC. Restart the client for native review. No
-release or live copy-sync is authorized. Native paths: docs/DUNGEON_LOOT.md.
-
-Dungeon Loot adds a seventh registered module, thirteen Lua files and a virtual
-map-pin XML template. The builder validates and packages the template immediately
-after its Lua mixin. Its owning
-document is [DUNGEON_LOOT.md](DUNGEON_LOOT.md), with source/provider limitations,
-focused checks and native review steps. The owner accepted SFK and authorized
-all-dungeon expansion on 2026-11-07. The owner authorized merging PR #6 on 2026-11-07. Standalone native review
-and screenshots remain pending; this authorization does not publish a release.
+The root Bindings.xml is auto-loaded by WoW, explicitly validated/packaged by
+the builder, and not listed in the TOC; changing it needs a client restart.
 
 For this machine the owner verified an existing Forever AddOns junction to this
 checkout's PlayTheGameTools directory. Source edits and branch switches affect the next
@@ -873,5 +860,5 @@ remain unconfirmed; no SavedVariables edits or release publication.
 
 Modules/QuickActions.lua owns one Edit Mode button and the ring of module icons
 around it; see [QUICK_ACTIONS.md](QUICK_ACTIONS.md). It is not a registered module,
-so it adds no page, switch or module count. New TOC file: restart the client once. Run tests/quick_actions.py with the Dungeon Loot icon
+so it adds no page, switch or module count. New TOC file: restart the client once. Run tests/quick_actions.py with the icon owners'
 suites, edit_mode.py, smoke.py and the builder. Native confirmation pending.
