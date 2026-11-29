@@ -1,7 +1,7 @@
 """One Edit Mode standard: every display is managed, resets go home after reload,
 settings pages carry no placement rows, and idle timers stay off (mock only)."""
-from campfire_monitor import FIXTURE
-from smoke import load
+from camp_fixture import FIXTURE
+from harness import load
 
 lua, _ = load(before=FIXTURE)
 lua.execute(r'''

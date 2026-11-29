@@ -1,5 +1,5 @@
 """All-dungeon navigation/coverage; actual rendering remains a native check."""
-from smoke import load
+from harness import load
 
 lua, _ = load()
 lua.execute(r'''

@@ -1,5 +1,5 @@
 """Persistent SFK lists, condensed quest details, source isolation and item events."""
-from smoke import load
+from harness import load
 
 lua, _ = load()
 lua.execute('''

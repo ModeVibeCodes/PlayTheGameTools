@@ -5,7 +5,7 @@ The map canvas below models the inspected Forever Blizzard_MapCanvas contract
 of native rendering, icon availability or profession API behavior.
 """
 import re
-from smoke import load, ROOT
+from harness import load, ROOT
 
 data = (ROOT / 'PlayTheGameTools/Modules/CityLabelsData.lua').read_text(encoding='utf-8')
 assert 'Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0' in data

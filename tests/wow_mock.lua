@@ -102,6 +102,9 @@ function methods:SetResizable(value) self.resizable = value end
 function methods:SetResizeBounds(...) self.resizeBounds = {...} end
 function methods:StartSizing(point) self.sizingPoint = point; self.sizing = true end
 function methods:SetParent(parent) self.parent=parent end
+-- Read-only unit offsets of each anchor point from a frame's center.
+local anchorOffsets = { CENTER={0,0}, TOP={0,0.5}, BOTTOM={0,-0.5}, LEFT={-0.5,0}, RIGHT={0.5,0},
+    TOPLEFT={-0.5,0.5}, TOPRIGHT={0.5,0.5}, BOTTOMLEFT={-0.5,-0.5}, BOTTOMRIGHT={0.5,-0.5} }
 function methods:SetPoint(point, relative, relativePoint, x, y)
     self.anchor = {point, relative, relativePoint, x, y}
     self.points = self.points or {}
@@ -115,9 +118,7 @@ function methods:SetPoint(point, relative, relativePoint, x, y)
     if type(relative) == "table" then
         local px, py = relative:GetCenter()
         local ratio = relative:GetEffectiveScale() / self:GetEffectiveScale()
-        local v = { CENTER={0,0}, TOP={0,0.5}, BOTTOM={0,-0.5}, LEFT={-0.5,0}, RIGHT={0.5,0} }
-        v.TOPLEFT,v.TOPRIGHT,v.BOTTOMLEFT,v.BOTTOMRIGHT={-0.5,0.5},{0.5,0.5},{-0.5,-0.5},{0.5,-0.5}
-        local a, b = v[point], v[relativePoint]
+        local a, b = anchorOffsets[point], anchorOffsets[relativePoint]
         if a and b then
             self.centerX = (px + b[1] * relative:GetWidth()) * ratio + x - a[1] * self:GetWidth()
             self.centerY = (py + b[2] * relative:GetHeight()) * ratio + y - a[2] * self:GetHeight()

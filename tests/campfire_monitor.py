@@ -1,32 +1,7 @@
 """Campfire aura/tooltip/lifecycle fixtures; not native rendering acceptance."""
-from smoke import load
+from camp_fixture import FIXTURE
+from harness import load
 
-FIXTURE=r'''
-C=addon.CampfireMonitor;M=addon.LootSparkles
-function Plain(text) return (text or ''):gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r','') end
-function ShownText(frame)
- local lines={}
- for _,key in ipairs({'caption','buffTitle','buffTimer','text','details'}) do
-  local label=frame[key];if label and label:IsShown() then lines[#lines+1]=Plain(label:GetText()) end
- end
- return table.concat(lines,'\n')
-end
-auras={};auraReads=0;tooltipReads=0
-C_UnitAuras={GetAuraDataByIndex=function(unit,index,filter)
- assert(unit=='player' and filter=='HELPFUL');auraReads=auraReads+1
- if rejectAura then error('restricted aura') end
- return auras[index]
-end}
-tips={
- [101]={lines={{leftText='Campfire Nearby'},{leftText='A campfire is close.'}}},
- [102]={lines={{leftText='Camp Benefits'},
-  {leftText='First Aid Kit: +12 Stamina\nIncense Candle: +4 Intellect'},
-  {leftText={secret=true}}, {leftText='First Aid Kit: +12 Stamina'}, {rightText='Native extra detail'}}},
-}
-C_TooltipInfo={GetUnitBuffByAuraInstanceID=function(unit,id)
- assert(unit=='player');tooltipReads=tooltipReads+1;return tips[id]
-end}
-'''
 
 lua,_=load(before=FIXTURE)
 lua.execute(r'''

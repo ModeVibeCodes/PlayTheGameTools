@@ -1,6 +1,6 @@
 """v2 settings window shell: size, header, reload banner, A-Z sidebar, page header,
 search and /ptg dev (mock only, not native WoW)."""
-from smoke import load
+from harness import load
 
 # No shipped module is class-only since Rogue Tools retired; a stand-in keeps
 # the class filter, class icon and long-description wrap covered.

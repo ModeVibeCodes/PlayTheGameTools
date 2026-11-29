@@ -1,5 +1,5 @@
 """Guild window -> Roster tab: class grouping, search/filters, analytics and visibility; not WoW."""
-from smoke import load
+from harness import load
 
 lua, _ = load()
 lua.execute(r'''
