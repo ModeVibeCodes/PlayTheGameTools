@@ -194,8 +194,47 @@ end
 
 -- Swapping -------------------------------------------------------------------
 
--- Returns false and the reason when the call itself fails.
-local function Equip(item,slot)
+-- The bag slot holding this item now: the given one if it still does, else the
+-- first one found in your carried bags. nil when it is in none.
+function M:FindInBags(id,bag,index)
+    if not C_Container then return end
+    if bag and index and Field(Call(C_Container.GetContainerItemInfo,bag,index),"itemID")==id then return bag,index end
+    local bags=self:BagCount()
+    if not bags then return end
+    for b=0,bags do
+        local slots=Call(C_Container.GetContainerNumSlots,b)
+        for i=1,Number(slots,0,200) and slots or 0 do
+            if Field(Call(C_Container.GetContainerItemInfo,b,i),"itemID")==id then return b,i end
+        end
+    end
+end
+
+-- As the character sheet's swap flyout does it (EquipmentManager_EquipContainerItem,
+-- Blizzard_FrameXML/Mainline/EquipmentManager.lua): pick the bag item up and
+-- put it on the slot, so the client plays that item's own pick-up and put-down
+-- sounds. nil when this way can't start (no such calls, or the item didn't
+-- come up on the cursor); then EquipItemByName, which is silent, does it.
+local function EquipFromBag(bag,index,slot)
+    local pickup=C_Container and C_Container.PickupContainerItem
+    if type(pickup)~="function" or type(PickupInventoryItem)~="function"
+        or type(ClearCursor)~="function" or type(CursorHasItem)~="function" then return nil end
+    Call(ClearCursor)
+    if not pcall(pickup,bag,index) or not Truthy(CursorHasItem) then Call(ClearCursor);return nil end
+    local fits=Call(C_PaperDollInfo and C_PaperDollInfo.CursorCanGoInSlot,slot)
+    if Public(fits) and fits==false then Call(ClearCursor);return false,"it can't go in that slot" end
+    if Truthy(IsInventoryItemLocked,slot) then Call(ClearCursor);return false,"that slot is busy, try again in a moment" end
+    local ok,err=pcall(PickupInventoryItem,slot)
+    if ok then return true end
+    Call(ClearCursor)
+    return false,Text(err) or "unknown error"
+end
+
+-- Returns false and the reason when the swap fails at once.
+local function Equip(item,slot,bag,index)
+    if bag and index then
+        local done,why=EquipFromBag(bag,index,slot)
+        if done~=nil then return done,why end
+    end
     local equip=(C_Item and C_Item.EquipItemByName) or EquipItemByName
     if type(equip)~="function" then return false,"this client has no EquipItemByName" end
     local ok,err=pcall(equip,item,slot)
@@ -215,7 +254,7 @@ function M:Pick(slot,entry)
         return true
     end
     self.queued[slot]=nil
-    local ok,err=Equip(entry.link or entry.id,slot)
+    local ok,err=Equip(entry.link or entry.id,slot,self:FindInBags(entry.id,entry.bag,entry.index))
     -- Said in chat, so a refused swap is never silent.
     if not ok and addon.PrintAction then
         addon:PrintAction(("Trinket Swap could not put %s in Trinket %d: %s"):format(entry.name or "that trinket",slot-12,err:sub(1,120)),"trinketSwapEquip")
@@ -242,7 +281,7 @@ function M:ApplyQueued()
         if not q or not self.active or self:InCombat() then return end
         if self:Worn(slot)==q.id then return end
         if not Number(Call(C_Item and C_Item.GetItemCount,q.id),1) then return end -- no longer in your bags
-        Equip(q.link or q.id,slot)
+        Equip(q.link or q.id,slot,self:FindInBags(q.id))
     end
     local first,second=self.queued[13],self.queued[14]
     if first then Apply(13) end

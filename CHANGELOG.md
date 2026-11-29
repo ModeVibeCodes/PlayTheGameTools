@@ -4,6 +4,9 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
+- **Trinket Swap**: a swap from the menu now plays the trinket's own pick-up
+  and put-down sounds, as a swap on the character sheet does (it goes through
+  the cursor the same way). See docs/TRINKET_SWAP.md.
 - **Quick Action Keyring (revision 2)**: renamed from Quick Actions; the Guild
   icon shows your guild's crest. New Obsidian look by default: steel 1 px
   borders, a segmented connector and no backdrop (Style presets and eight

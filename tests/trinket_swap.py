@@ -32,8 +32,20 @@ C_Item.GetItemCount=function(id) for _,bag in pairs(bags) do for _,v in pairs(ba
 C_Item.GetItemQualityColor=function(q) return 0,0.44,0.87,'blue' end
 C_Item.EquipItemByName=function(item,slot)
  assert(not testCombat,'trinkets are never equipped in combat')
- equips[#equips+1]={item=item,slot=slot}
+ equips[#equips+1]={item=item,slot=slot,byName=true}
 end
+-- The cursor, as the character sheet's swap flyout uses it: a bag item picked
+-- up, then put on a slot (the client plays the item's own sounds for both).
+cursor=nil;lockedSlots={}
+function ClearCursor() cursor=nil end
+function CursorHasItem() return cursor~=nil end
+function PickupInventoryItem(slot)
+ assert(not testCombat,'trinkets are never equipped in combat')
+ assert(cursor,'a bag item is on the cursor first')
+ equips[#equips+1]={id=cursor.id,bag=cursor.bag,index=cursor.index,slot=slot}
+ cursor=nil
+end
+function IsInventoryItemLocked(slot) return lockedSlots[slot]==true end
 C_Spell=C_Spell or {}
 C_Spell.GetSpellDescription=function(spell) for _,i in pairs(items) do if i.spell==spell then return i.use end end end
 C_Container=C_Container or {}
@@ -43,7 +55,11 @@ C_Container.GetContainerItemInfo=function(bag,slot)
  return {itemID=id,iconFileID=7000+id,stackCount=1,quality=items[id].quality,hyperlink='[item:'..id..']',itemName=items[id].name}
 end
 C_Container.GetContainerItemCooldown=function(bag,slot) local c=bagCooldowns[bag..':'..slot];if c then return c[1],c[2],1 end;return 0,0,1 end
-C_PaperDollInfo={GetInventorySlotInfo=function(name) return name=='Trinket0Slot' and 13 or 14,136528,false end}
+C_Container.PickupContainerItem=function(bag,slot)
+ local id=bags[bag] and bags[bag][slot];cursor=id and {id=id,bag=bag,index=slot} or nil
+end
+C_PaperDollInfo={GetInventorySlotInfo=function(name) return name=='Trinket0Slot' and 13 or 14,136528,false end,
+ CursorCanGoInSlot=function(slot) return cursor~=nil and items[cursor.id].equip=='INVTYPE_TRINKET' and (slot==13 or slot==14) end}
 drivers={}
 function RegisterStateDriver(frame,state,values) drivers[frame]=values end
 function UnregisterStateDriver(frame,state) drivers[frame]=nil end
@@ -161,18 +177,28 @@ local px,py=menu.buttons[1].x,menu.buttons[1].y
 FireEvent('BAG_UPDATE_COOLDOWN');FireEvent('BAG_UPDATE_DELAYED')
 assert(hides==0 and menu.buttons[1]:IsShown() and menu.buttons[1].x==px and menu.buttons[1].y==py,'refill keeps the icons in place')
 menu.buttons[1].scripts.OnHide=hook
--- A refused swap is said in chat.
+-- A refused swap is said in chat, and nothing is left on the cursor.
 local printed={}
-local realPrint,realEquip=print,C_Item.EquipItemByName
+local realPrint,realPut=print,PickupInventoryItem
 print=function(text) printed[#printed+1]=text end
-C_Item.EquipItemByName=function() error('Interface action failed') end
+PickupInventoryItem=function() error('Interface action failed') end
 menu.buttons[1].scripts.OnClick(menu.buttons[1])
-print,C_Item.EquipItemByName=realPrint,realEquip
+PickupInventoryItem=realPut
 assert(#printed==1 and printed[1]:find('could not put Diamond Flask in Trinket 1',1,true) and printed[1]:find('Interface action failed',1,true),'a failed swap is never silent')
+assert(cursor==nil,'the trinket goes back to its bag')
 assert(menu:IsShown(),'menu stays open after a failed swap')
--- Out of combat a pick goes on at once, into the slot whose menu it was.
+-- A slot still locked by the last swap is refused the same way.
+lockedSlots[13]=true
+testClock=testClock+3 -- past the chat throttle; Advance would close the menu
 menu.buttons[1].scripts.OnClick(menu.buttons[1])
-assert(#equips==1 and equips[1].item=='[item:20130]' and equips[1].slot==13,'EquipItemByName into Trinket 1')
+lockedSlots[13]=nil
+print=realPrint
+assert(#printed==2 and printed[2]:find('that slot is busy',1,true) and cursor==nil and #equips==0,'a busy slot is refused, cursor cleared')
+-- Out of combat a pick goes on at once, into the slot whose menu it was: picked
+-- up from its bag slot and put on the trinket slot, as the character sheet does.
+menu.buttons[1].scripts.OnClick(menu.buttons[1])
+assert(#equips==1 and equips[1].id==20130 and equips[1].bag==0 and equips[1].index==2 and equips[1].slot==13 and not equips[1].byName,'bag item put on Trinket 1 through the cursor')
+assert(cursor==nil)
 assert(not menu:IsShown(),'menu closes after a pick')
 worn[13]=20130;bags[0][2]=21;cooldowns[13]={testClock,30}
 FireEvent('PLAYER_EQUIPMENT_CHANGED',13,true)
@@ -209,9 +235,21 @@ M:Pick(13,menu.buttons[1].entry)
 FireEvent('PLAYER_EQUIPMENT_CHANGED',13,true)
 assert(M.securePending,'secure layout waits for combat to end')
 Combat(false)
-assert(#equips==3 and equips[2].item=='[item:21]' and equips[2].slot==13 and equips[3].item=='[item:13965]' and equips[3].slot==14,'both picks go on after combat, Trinket 1 first')
+assert(#equips==3 and equips[2].id==21 and equips[2].bag==0 and equips[2].index==2 and equips[2].slot==13
+ and equips[3].id==13965 and equips[3].bag==0 and equips[3].index==3 and equips[3].slot==14,'both picks go on after combat from where they are in the bags, Trinket 1 first')
 assert(next(M.queued)==nil and not f.slots[13].queued:IsShown())
 assert(not M.securePending)
+
+-- A trinket that moved in the bags since the menu was filled is found where it is now.
+bags[0][3]=nil;bags[1][7]=13965
+M:Pick(14,{id=13965,bag=0,index=3,link='[item:13965]',name="Blackhand's Breadth"})
+assert(#equips==4 and equips[4].bag==1 and equips[4].index==7 and equips[4].slot==14,'picked up from its new bag slot')
+-- Without the cursor calls, EquipItemByName (silent) still does the swap.
+local realPickup=C_Container.PickupContainerItem;C_Container.PickupContainerItem=nil
+M:Pick(14,{id=13965,bag=1,index=7,link='[item:13965]',name="Blackhand's Breadth"})
+C_Container.PickupContainerItem=realPickup
+assert(#equips==5 and equips[5].byName and equips[5].item=='[item:13965]' and equips[5].slot==14,'EquipItemByName fallback')
+bags[1][7]=nil;bags[0][3]=13965
 
 -- Swap after combat off: the menu stays closed in combat.
 M:CloseMenu()
