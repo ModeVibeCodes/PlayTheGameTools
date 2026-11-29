@@ -209,6 +209,8 @@ D.CANT={dim=true,hide=true}
 D.RESTING={show=true,hide=true,only=true}
 D.WATCH_MODES={icons=true,list=true}
 D.TOTEM_MODES={each=true,one=true}
+-- What a plain click on the food icon eats: the food picked in its menu, or the last food eaten.
+D.FOOD_DEFAULTS={pick=true,eaten=true}
 D.GROW={right=true,left=true,center=true,down=true,up=true}
 D.TIMER={below=true,above=true,bottom=true,center=true,top=true,hidden=true}
 D.OUTLINES={none=true,outline=true,thick=true}
@@ -272,12 +274,13 @@ end
 function D.Initialize(db)
     Defaults(db,{show=true,when="needed",timeReminder=true,warnMinutes=0,chargeReminder=true,showCharges=true,
         mode="icons",cant="dim",click=true,dismiss=true,watchGroup=true,watchMode="icons",totemMode="each",
-        resting="show",hideMounted=true,hideDead=true,poisonWarn=5,poisonCharges=10,x=0,y=-160,groupX=0,groupY=-230,rogueAdopted=false})
+        resting="show",foodDefault="pick",hideMounted=true,hideDead=true,poisonWarn=5,poisonCharges=10,x=0,y=-160,groupX=0,groupY=-230,rogueAdopted=false})
     for _,k in ipairs({"show","timeReminder","chargeReminder","showCharges","click","dismiss","watchGroup","hideMounted","hideDead","rogueAdopted"}) do
         assert(type(db[k])=="boolean","Invalid Buff Reminders setting: "..k)
     end
     Pick(db.when,D.WHEN,"when");Pick(db.mode,D.MODES,"mode");Pick(db.cant,D.CANT,"cant")
     Pick(db.resting,D.RESTING,"resting");Pick(db.watchMode,D.WATCH_MODES,"watchMode");Pick(db.totemMode,D.TOTEM_MODES,"totemMode")
+    Pick(db.foodDefault,D.FOOD_DEFAULTS,"foodDefault")
     for key,range in pairs(D.ranges) do Whole(db[key],range,key) end
     local warnOK=false;for _,v in ipairs(D.WARN_CHOICES) do warnOK=warnOK or db.warnMinutes==v end
     assert(warnOK,"Invalid Buff Reminders setting: warnMinutes")
@@ -325,6 +328,8 @@ function D.Initialize(db)
     for key,range in pairs(D.lookRanges) do Whole(db.look[key],range,"look."..key) end
 
     -- What each icon applied last, per character: poisons per hand, food, oils, stones.
+    -- Food keeps two values: "food" (last eaten, learned from your bags) and
+    -- "foodPick" (picked in the food menu).
     if db.lastUsed==nil then db.lastUsed={} end
     assert(type(db.lastUsed)=="table","Invalid Buff Reminders last used")
     local characters=0
