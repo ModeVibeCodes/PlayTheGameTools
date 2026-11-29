@@ -343,3 +343,16 @@ function methods:GetName() return self.name end
 function methods:GetParent() return self.parent end
 function methods:GetNumPoints() return #(self.points or {}) end
 function methods:GetPoint(i) return unpack((self.points or {})[i] or {}) end
+
+-- Line regions (Frame:CreateLine), mouse-over and texture reads for the
+-- Quick Actions ring line and close rules. Geometry is recorded, not drawn.
+function methods:CreateLine(_, layer)
+    local line = Object(self)
+    line.kind, line.layer = "Line", layer
+    function line:SetThickness(value) self.thickness = value end
+    function line:SetStartPoint(point, relative, x, y) self.startPoint = {point, relative, x, y} end
+    function line:SetEndPoint(point, relative, x, y) self.endPoint = {point, relative, x, y} end
+    return line
+end
+function methods:IsMouseOver() return self.mouseOver == true end
+function methods:GetTexture() return self.texture end

@@ -4,6 +4,29 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
+- **Quick Action Keyring (revision 2)**: renamed from Quick Actions; the Guild
+  icon shows your guild's crest. New Obsidian look by default: steel 1 px
+  borders, a segmented connector and no backdrop (Style presets and eight
+  connectors in five colours). Keyrings on the keyring: Professions become one
+  slot that fans out on hover (or click, or replaces the ring with a Back
+  button), and players build up to 8 keyrings of their own with spells, items,
+  macros, mounts and toys dropped onto a visual keyring editor, plus other
+  addons' minimap buttons (LibDataBroker launchers and Addon Compartment
+  entries) from the + picker's Addons tab. The settings
+  page is condensed (details in two collapsed sections) with a Preview Keyring
+  header button. Revision 1 order and hidden choices are adopted once.
+- **Quick Actions redesign**: the launcher and its ring get solid borders
+  with a soft hover glow instead of dotted edges, sharp pixel-snapped icons,
+  a real dice icon for Dungeon Loot, a key ring launcher, names on hover, a
+  dot on the icon whose window is open and a soft open/close animation.
+  Quick Actions now has its own page (on by default): show, hide and order
+  every icon, a keybind (toggle or hold, with number keys 1-9 while open),
+  Escape and click-elsewhere closing, an optional "Open During Combat", the
+  ring shape (fans away from screen edges, full ring or storage drawer) and
+  every look and animation choice. One ring icon size replaces the separate
+  Class Training and Dungeon Loot sizes (a changed size is adopted once; the
+  old saved values are kept). Right-click the launcher for its settings. See
+  docs/QUICK_ACTIONS.md.
 - **Experience Bar**: the session clock and XP/hr now survive `/reload` and
   a logout of up to 30 minutes (time logged out is not counted); longer breaks
   start a new session. New first session line, **Show time this level**: your

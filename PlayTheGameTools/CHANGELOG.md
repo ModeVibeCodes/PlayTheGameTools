@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- **Quick Action Keyring**: the new name for Quick Actions. A cleaner
+  default look (thin steel borders, short dark lines between icons, no dark
+  circle behind them), with style presets and several connector styles.
+  Professions now share one slot that fans out when you hover it, and you can
+  build keyrings of your own: drag spells, items, macros, mounts or toys onto
+  the keyring editor on the settings page, or click its + slot and pick from
+  tabs listing your bag items, collected mounts, toys, macros and other
+  addons' minimap buttons (such as DungeonJournal). The Guild icon shows your guild's
+  crest. Existing setups keep their look; choose Style -> Obsidian for the new
+  one.
+- **Quick Actions** looks new: solid borders with a soft glow, sharper
+  icons, a key ring button, names on hover and a smooth open and close.
+  It now has its own page in the sidebar (**Quick Actions**) where you can
+  show, hide and reorder icons, set a keybind (press to toggle or hold; then
+  1-9 picks an icon), choose how it closes, allow it in combat and change its
+  shape, look and animation. Right-click the button to open that page. Icon
+  size is set there now instead of on the Class Training and Dungeon Loot
+  pages.
 - New **Buff Reminders** module (off by default): reminds you when your
   class buffs, poisons, imbues, totems, group buffs or food are missing or
   about to run out, and reapplies them with a left-click. Turn it on from
