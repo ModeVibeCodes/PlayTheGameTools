@@ -107,6 +107,7 @@ Modules\BuffRemindersGroup.lua
 Modules\BuffRemindersDisplay.lua
 Modules\BuffRemindersSecure.lua
 Modules\BuffRemindersMenu.lua
+Modules\BuffRemindersCraft.lua
 Core\StyleReset.lua
 Core\ProfileValidation.lua
 Core\ProfileManager.lua

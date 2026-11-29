@@ -11,6 +11,9 @@ local Public,Number=D.Public,D.Number
 -- rebound: buttons placed before the fight keep working where they are, and
 -- reminders that first appear mid-fight are visual only until combat ends.
 -- Left-click casts; right-click only dismisses (PreClick, insecure display work).
+-- With none of a reminder's item carried, left-click makes one: Warlock stones
+-- by their Create spell; poisons, oils and sharpening stones through
+-- BuffRemindersCraft.lua, run from PostClick (no secure attributes).
 -- Buffs for another player use one macro rule: your friendly target, else you.
 local TARGET_OR_SELF="[@target,help,nodead][@player]"
 local ATTRIBUTES={"type1","spell1","unit1","item1","macrotext1","target-slot1"}
@@ -43,9 +46,12 @@ function M:PrepareSecure(b)
     b:SetScript("PreClick",function(btn,button)
         if button=="RightButton" and btn.dismissKey then self:Dismiss(btn.dismissKey) end
     end)
-    -- No default to apply yet (nothing used, or none left): the click opens the menu.
+    -- Making one runs here, inside the click. No default to apply yet (nothing
+    -- used, or none left): the click opens the menu.
     b:SetScript("PostClick",function(btn,button)
-        if button=="LeftButton" and btn.openMenu and not self:InCombat() and self.OpenMenu then self:OpenMenu(btn.openMenu,btn.menuMessage) end
+        if button~="LeftButton" or self:InCombat() then return end
+        if btn.craft and self.Craft then self:Craft(btn.craft)
+        elseif btn.openMenu and self.OpenMenu then self:OpenMenu(btn.openMenu,btn.menuMessage) end
     end)
     -- No tooltip over a reminder dismissed mid-fight (its icon is hidden, the button can't be).
     b:SetScript("OnEnter",function(btn) if btn.region and btn.region:IsShown() then self:ShowTooltip(btn.region) end end)
@@ -88,13 +94,16 @@ function M:ActionFor(e)
     end
     if b.kind=="weapon" then
         local slot=b.hand==1 and 16 or 17
+        -- Finished items first; with none of the pick carried, make one.
         if b.poison or b.key=="weaponStone" then
             local item=self:BestItem(D.items[self:ItemFamily(b)])
-            return item and {type="item",item="item:"..item,slot=slot} or nil
+            if item then return {type="item",item="item:"..item,slot=slot} end
+            return self.MakeAction and self:MakeAction(e.make) or nil
         end
         if b.key=="weaponOil" then
             local item=self:LastItem(b)
-            return item and self:ItemCount(item)>0 and {type="item",item="item:"..item,slot=slot} or nil
+            if item and self:ItemCount(item)>0 then return {type="item",item="item:"..item,slot=slot} end
+            return self.MakeAction and self:MakeAction(e.make) or nil
         end
         local spell=self:Best(self:ChainFor(b))
         return spell and {type="spell",spell=spell} or nil
@@ -136,7 +145,8 @@ function M:BindSecure(b,action)
     local signature=Signature(action)
     if b.signature==signature then return end
     for _,name in ipairs(ATTRIBUTES) do b:SetAttribute(name,nil) end
-    if action then
+    -- A craft runs from PostClick: the secure button itself does nothing.
+    if action and action.type~="craft" then
         if action.type=="spell" then
             b:SetAttribute("spell1",action.spell)
             if action.unit then b:SetAttribute("unit1",action.unit) end
@@ -221,6 +231,7 @@ function M:LayoutSecure()
                         self:BindSecure(b,action)
                         b:ClearAllPoints();b:SetPoint("BOTTOMLEFT",UIParent,"BOTTOMLEFT",x,y);b:SetSize(w,h)
                         b.region,b.dismissKey=region,slot.keys
+                        b.craft=action and action.type=="craft" and action.plan or nil
                         b.openMenu=menu and slot or nil
                         b.menuMessage=menu and self:MenuMessage(slot.entry) or nil
                         slot.covered=true
@@ -231,7 +242,7 @@ function M:LayoutSecure()
         end
         for i=used+1,#self.securePool[pool] do
             local b=self.securePool[pool][i]
-            b:Hide();b.region,b.dismissKey,b.openMenu=nil,nil,nil
+            b:Hide();b.region,b.dismissKey,b.openMenu,b.craft=nil,nil,nil,nil
         end
     end
     Place("main",self.slots,function(slot) return self:ActionFor(slot.entry) end)
@@ -273,10 +284,11 @@ function M:MenuMessage(e)
     local last
     if b.kind=="food" then last=self:LastFood(false)
     elseif b.key=="weaponOil" then last=self:LastItem(b) end
-    if last then return "None left of "..self:ItemName(last)..". Pick another; it becomes the default." end
+    local pick=(self.CanMakeAny and self:CanMakeAny(b)) and "Pick another or make one" or "Pick another"
+    if last then return "None left of "..self:ItemName(last)..". "..pick.."; it becomes the default." end
     if b.poison or b.key=="weaponStone" then
         local label=D.ChoiceLabel(b.choice,self:ItemFamily(b))
-        return label and ("No "..label.." in your bags. Pick another; it becomes the default.") or nil
+        return label and ("No "..label.." in your bags. "..pick.."; it becomes the default.") or nil
     end
     return "Nothing used yet. Pick one; it becomes the default for the next click."
 end

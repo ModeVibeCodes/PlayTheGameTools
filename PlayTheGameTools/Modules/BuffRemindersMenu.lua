@@ -11,6 +11,8 @@ local Public,Number,Call,Field=D.Public,D.Number,D.Call,D.Field
 -- Item picks are remembered per character (db.lastUsed[guid]); spell picks are
 -- the saved choices. The menu holds secure buttons, so it opens out of combat
 -- only and a Blizzard state driver closes it the moment combat starts.
+-- A "Make one" group lists what you have none of but can make now (recipes
+-- with reagents in your bags, Warlock stones with a Soul Shard).
 local ROW,WIDTH=26,236
 -- Under the Blizzard interface theme the menu and its tab use stock client art
 -- (tooltip backdrop, dropdown check, quest-log row highlight, chat scroll
@@ -125,25 +127,48 @@ function M:MenuTitle(b)
     return b.name
 end
 
+-- A "Make one" row for a plan (BuffRemindersCraft.lua); id is what the pick
+-- remembers (the family, or the oil's item).
+local MAKE_GROUP="Make one"
+function M:MakeOption(id,plan,current)
+    local icon=plan.item and self:ItemIcon(plan.item) or self:SpellIcon(plan.spell)
+    local count=not plan.create and self:CraftableCount(plan.spell) or nil
+    return {id=id,label=plan.create and plan.label or ("Make "..plan.label),icon=icon,count=count,last=id==current,
+        group=MAKE_GROUP,make=plan,action=self:MakeAction(plan)}
+end
+
 -- {id, label, icon, count, last, group, action}; action is nil when it can't be applied now.
 function M:MenuOptions(b)
     local out={}
     local slot=b.hand==2 and 17 or 16
     if b.poison or b.key=="weaponStone" then
         local current=self:ItemFamily(b)
+        local make={}
         for _,c in ipairs(D.choices[b.choice] or {}) do
             local list=D.items[c.id] or {}
             local best,count=self:BestItem(list),0
             for _,id in ipairs(list) do count=count+self:ItemCount(id) end
-            out[#out+1]={id=c.id,label=c.label,icon=self:ItemIcon(best or list[1]),count=count,last=c.id==current,
-                action=best and {type="item",item="item:"..best,slot=slot} or nil}
+            -- None carried but one can be made: offered in the Make one group instead.
+            local plan=not best and self.MakePlan and self:MakePlan(b,c.id)
+            if plan then make[#make+1]=self:MakeOption(c.id,plan,current)
+            else
+                out[#out+1]={id=c.id,label=c.label,icon=self:ItemIcon(best or list[1]),count=count,last=c.id==current,
+                    action=best and {type="item",item="item:"..best,slot=slot} or nil}
+            end
         end
+        for _,opt in ipairs(make) do out[#out+1]=opt end
     elseif b.key=="weaponOil" then
         local current=self:LastItem(b)
+        local make={}
         for _,id in ipairs(D.items.weaponOil) do
             local n=self:ItemCount(id)
-            if n>0 then out[#out+1]={id=id,label=self:ItemName(id),icon=self:ItemIcon(id),count=n,last=id==current,action={type="item",item="item:"..id,slot=slot}} end
+            if n>0 then out[#out+1]={id=id,label=self:ItemName(id),icon=self:ItemIcon(id),count=n,last=id==current,action={type="item",item="item:"..id,slot=slot}}
+            else
+                local plan=self.MakePlan and self:MakePlan(b,id)
+                if plan then make[#make+1]=self:MakeOption(id,plan,current) end
+            end
         end
+        for _,opt in ipairs(make) do out[#out+1]=opt end
     elseif b.kind=="food" then
         local current=self:LastFood(false)
         for _,f in ipairs(self.bagFoods or {}) do
@@ -265,7 +290,15 @@ function M:MenuRow(index)
     b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
     -- Insecure bookkeeping around the secure click: remember the pick, then close.
     b:SetScript("PreClick",function(btn) if btn.option and btn.buff then self:PickOption(btn.buff,btn.option) end end)
-    b:SetScript("PostClick",function() if not self:InCombat() then self:CloseMenu() end;self:Update() end)
+    -- A Make one row crafts from the click itself (opening a profession needs a click).
+    b:SetScript("PostClick",function(btn)
+        local opt=btn.option
+        if not self:InCombat() then
+            self:CloseMenu()
+            if opt and opt.action and opt.action.type=="craft" and self.Craft then self:Craft(opt.action.plan) end
+        end
+        self:Update()
+    end)
     menu.rows[index]=b
     return b
 end
@@ -277,14 +310,20 @@ function M:MenuTooltip(row)
     local dir=self.menuPlacement and self.menuPlacement.direction
     GameTooltip:SetOwner(row,dir=="left" and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
     local a,shown=opt.action,false
-    if a and a.type=="item" then
+    if opt.make and opt.make.item then
+        shown=Try(GameTooltip,"SetItemByID",opt.make.item)
+    elseif opt.make then
+        shown=Try(GameTooltip,"SetSpellByID",opt.make.spell)
+    elseif a and a.type=="item" then
         local id=tonumber(tostring(a.item):match("^item:(%d+)$"))
         if id then shown=Try(GameTooltip,"SetItemByID",id) end
     elseif a and a.type=="spell" then
         shown=Try(GameTooltip,"SetSpellByID",a.spell)
     end
     if not shown then GameTooltip:SetText(opt.label) end
-    if opt.last then GameTooltip:AddLine("Last used: clicking the reminder uses this.",0.1,1,0.1,true)
+    if opt.make then
+        GameTooltip:AddLine("You have none: click to make one from your bags. Click the reminder again to apply it.",0.1,1,0.1,true)
+    elseif opt.last then GameTooltip:AddLine("Last used: clicking the reminder uses this.",0.1,1,0.1,true)
     else GameTooltip:AddLine("Click to use it. It becomes the reminder's default.",0.1,1,0.1,true) end
     GameTooltip:Show()
 end
@@ -354,7 +393,7 @@ function M:OpenMenu(slot,message)
         groups[g][#groups[g]+1]=opt
     end
     table.sort(order,function(a,c)
-        local rank={["Well Fed foods"]=1,["Other food"]=3}
+        local rank={["Well Fed foods"]=1,["Other food"]=3,[MAKE_GROUP]=4}
         return (rank[a] or 2)<(rank[c] or 2)
     end)
     local rowIndex=0
