@@ -14,9 +14,11 @@ local NATIVE = {height = 17, barX = 1, barY = 2, inset = 3, barHeight = 14, fore
     fill = "UI-HUD-ExperienceBar-Fill-Experience", restedFill = "UI-HUD-ExperienceBar-Fill-Rested",
     forecast = "UI-HUD-ExperienceBar-Fill-Prediction"}
 M.NATIVE = NATIVE
--- How far the frame art reaches past the bar: 2 px at the ends for its
--- rounded caps, 1 px above and below.
-local ART_EDGE_X, ART_EDGE_Y = 2, 1
+-- How far the frame art reaches past the bar: 1.5 px at the ends, where its
+-- rounded caps meet the bar's own rounded ends without a gap, and 0.5 px
+-- above and below (the bar's background art is see-through at its top and
+-- bottom, so more of the frame shows there than this).
+local ART_EDGE_X, ART_EDGE_Y = 1.5, 0.5
 function M:IsBlizzardLook() return self.db.barLook == "blizzard" end
 -- The Blizzard look's height over Blizzard's 17 px: its art and bar
 -- rectangle grow by this much vertically; widths are unchanged.

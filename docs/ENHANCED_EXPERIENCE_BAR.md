@@ -105,8 +105,9 @@ no release publication or SavedVariables changes are part of this merge.
   - rested forecast on `UI-HUD-ExperienceBar-Fill-Prediction`, 11 px tall from
     the bar's bottom, untinted; the quest forecast is the same art desaturated
     and tinted with the quest colour and opacity;
-  - `UI-HUD-ExperienceBar-Frame` behind the bar rectangle, reaching 2 px past
-    its ends (room for the rounded caps) and 1 px above and below, so a slim
+  - `UI-HUD-ExperienceBar-Frame` behind the bar rectangle, reaching 1.5 px past
+    its ends (where its rounded caps meet the bar's rounded ends without a
+    gap) and 0.5 px above and below, so a slim
     border wraps the whole bar at any width and height (the bar covers the art's middle); hidden with Layout's
     **Background**. (2026-11-29: it was width x atlas width / 1192, which
     Forever's narrower reported atlas width left short of the bar's ends;
