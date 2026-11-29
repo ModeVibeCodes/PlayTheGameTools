@@ -582,6 +582,83 @@ function Q:RenameRing(key,title)
     return true
 end
 
+-- Quick Add (page): categorized lists of what the player can place on the
+-- keyring being edited, without dragging. Each choice: label (with icon),
+-- name, and slot (or new/unhide for keyring actions).
+Q.QUICK_ADD={
+    {id="actions",label="Quick Actions",empty="Nothing else to add here."},
+    {id="items",label="Bag Items",empty="No usable items in your bags."},
+    {id="mounts",label="Mounts",empty="No collected mounts."},
+    {id="toys",label="Toys",empty="No toys listed. Show collected toys in the Toy Box."},
+    {id="macros",label="Macros",empty="No macros."},
+}
+local function IconText(icon,name)
+    if icon then return "|T"..tostring(icon)..":16:16:0:0:64:64:5:59:5:59|t "..name end
+    return name
+end
+function Q:QuickAddChoices(category,key)
+    local out={}
+    local ring=self.db and self.db.rings[key]
+    if not ring then return out end
+    if category=="actions" then
+        for _,item in ipairs(self:PickerItems(key)) do
+            out[#out+1]={label=item.label,name=item.label,slot=item.slot,new=item.new,unhide=item.unhide}
+        end
+        return out
+    end
+    if ring.auto then return out end
+    local function Add(slot,name,icon)
+        for _,existing in ipairs(ring.slots) do if SameSlot(existing,slot) then return end end
+        out[#out+1]={label=IconText(icon,name),name=name,slot=slot}
+    end
+    if category=="items" then
+        -- Bag items with a use effect (Hearthstone, potions, food, quest items).
+        local seen={}
+        local last=type(NUM_BAG_SLOTS)=="number" and Public(NUM_BAG_SLOTS) and NUM_BAG_SLOTS or 4
+        for bag=0,last do
+            local count=C_Container and Call(C_Container.GetContainerNumSlots,bag)
+            for index=1,(PosInt(count) and count or 0) do
+                local id=Call(C_Container.GetContainerItemID,bag,index)
+                if PosInt(id) and not seen[id] then
+                    seen[id]=true
+                    if C_Item and Call(C_Item.GetItemSpell,id) then
+                        local name=Call(C_Item.GetItemNameByID,id) or Call(C_Item.GetItemInfo,id) or ("Item "..id)
+                        Add({kind="item",id=id},name,Call(C_Item.GetItemIconByID,id))
+                    end
+                end
+            end
+        end
+    elseif category=="mounts" then
+        -- Collected mounts this character can see; a mount casts its spell.
+        local ids=C_MountJournal and Call(C_MountJournal.GetMountIDs)
+        for _,id in ipairs(type(ids)=="table" and ids or {}) do
+            local name,spell,icon,_,_,_,_,_,_,hidden,collected=Call(C_MountJournal.GetMountInfoByID,id)
+            if collected==true and hidden~=true and PosInt(id) and PosInt(spell) and name then Add({kind="mount",id=id,spell=spell},name,icon) end
+        end
+    elseif category=="toys" then
+        -- The Toy Box's own list (its filters are left as the player set them).
+        local count=C_ToyBox and Call(C_ToyBox.GetNumFilteredToys)
+        for index=1,(PosInt(count) and count or 0) do
+            local id=Call(C_ToyBox.GetToyFromIndex,index)
+            if PosInt(id) and Call(PlayerHasToy,id) then
+                local _,name,icon=Call(C_ToyBox.GetToyInfo,id)
+                Add({kind="toy",id=id},name or ("Toy "..id),icon)
+            end
+        end
+    elseif category=="macros" then
+        local account,character=Call(GetNumMacros)
+        local base=type(Constants)=="table" and Constants.MacroConsts and Constants.MacroConsts.MAX_ACCOUNT_MACROS or 120
+        local function Macro(index)
+            local name,icon=Call(GetMacroInfo,index)
+            if type(name)=="string" and name~="" and #name<=64 then Add({kind="macro",name=name},name,icon) end
+        end
+        for index=1,(PosInt(account) and account or 0) do Macro(index) end
+        for index=base+1,base+(PosInt(character) and character or 0) do Macro(index) end
+    end
+    table.sort(out,function(a,b) return a.name<b.name end)
+    return out
+end
+
 -- A spell, item, macro, mount or toy held on the cursor, as a slot.
 -- GetCursorInfo: "spell", slot, book, spellID; "item", itemID; "macro",
 -- index; "mount", mountID (Forever's own action bar editor reads the same).

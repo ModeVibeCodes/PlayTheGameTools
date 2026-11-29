@@ -47,10 +47,21 @@ SETUP = r'''
         GetSpellTexture=function(id) return 1000+id end}
     C_Item={GetItemNameByID=function(id) return ({[6948]='Hearthstone'})[id] end,GetItemIconByID=function(id) return 2000+id end,
         GetItemCount=function() return 0 end}
-    function GetMacroInfo(v) if v==3 or v=='Sell Junk' then return 'Sell Junk',134400 end end
-    C_MountJournal={GetMountInfoByID=function(id) if id==7 then return 'Brown Horse',458,132226 end end}
-    C_ToyBox={GetToyInfo=function(id) if id==54452 then return 54452,'Ethereal Portal',236222 end end}
+    function GetMacroInfo(v)
+        if v==1 or v==3 or v=='Sell Junk' then return 'Sell Junk',134400 end
+        if v==121 then return 'Pull',134401 end
+    end
+    function GetNumMacros() return 1,1 end
+    C_MountJournal={GetMountIDs=function() return {8,7} end,GetMountInfoByID=function(id)
+        if id==7 then return 'Brown Horse',458,132226,false,true,0,false,false,nil,false,true,7 end
+        if id==8 then return 'Black Ram',6896,132248,false,true,0,false,false,nil,false,false,8 end
+    end}
+    C_ToyBox={GetToyInfo=function(id) if id==54452 then return 54452,'Ethereal Portal',236222 end end,
+        GetNumFilteredToys=function() return 2 end,GetToyFromIndex=function(i) return ({54452,1234})[i] end}
     function PlayerHasToy(id) return id==54452 end
+    -- Bags: a Hearthstone twice and Linen Cloth (no use effect).
+    C_Container={GetContainerNumSlots=function(bag) return bag==0 and 3 or 0 end,GetContainerItemID=function(bag,slot) return ({6948,2589,6948})[slot] end}
+    C_Item.GetItemSpell=function(id) if id==6948 then return 'Hearthstone',8690 end end
     cursor=nil;clearedCursor=0
     function GetCursorInfo() if cursor then return unpack(cursor) end end
     function ClearCursor() cursor=nil;clearedCursor=clearedCursor+1 end
@@ -292,6 +303,27 @@ lua.execute(r'''
     assert(table.concat(labels,'|')=='New Keyring','built-ins are all placed; a new keyring is offered')
     Click(ed.picks[1]);assert(ed.key=='ring2' and db.rings.ring2 and ed.picking)
     cursor={'spell',5,'spell',2061};ed.plus.scripts.OnReceiveDrag(ed.plus);assert(#db.rings.ring2.slots==1 and not ed.picking,'drop onto + adds it')
+    Click(ed.center)
+    -- Quick Add: categorized lists of what you have, added to the keyring in the editor.
+    local function Choices(category,key) local out={} for _,c in ipairs(Q:QuickAddChoices(category,key)) do out[#out+1]=c.name end return table.concat(out,'|') end
+    assert(Choices('items','ring2')=='Hearthstone','usable bag items, once each')
+    assert(Choices('mounts','ring2')=='Brown Horse','collected mounts only')
+    assert(Choices('toys','ring2')=='Ethereal Portal','owned toys only')
+    assert(Choices('macros','ring2')=='Pull|Sell Junk','account and character macros')
+    assert(Choices('mounts','ring1')=='','already on that keyring')
+    assert(Choices('actions','main')=='New Keyring' and Choices('items','professions')=='')
+    ed.slots[7].scripts.OnDoubleClick(ed.slots[7]);assert(ed.key=='ring2')
+    local category,add=page.quickControls['Quick Add'],page.quickControls['Add to Keyring']
+    Click(category);for _,r in ipairs(category.rows) do if r.choice.id=='mounts' then Click(r) end end
+    assert(page.quickAdd.category=='mounts' and add.label:GetText()=='Choose to add to Keyring 2')
+    Click(add);assert(add.rows[1].label:GetText():find('Brown Horse',1,true) and add.rows[1].label:GetText():find('|T132226',1,true),'icon and name')
+    Click(add.rows[1]);local last=db.rings.ring2.slots[#db.rings.ring2.slots]
+    assert(last.kind=='mount' and last.id==7 and last.spell==458 and ed.status:find('Added Brown Horse to Keyring 2',1,true))
+    Click(category);for _,r in ipairs(category.rows) do if r.choice.id=='toys' then Click(r) end end
+    Click(add);Click(add.rows[1]);assert(db.rings.ring2.slots[#db.rings.ring2.slots].kind=='toy')
+    Click(category);for _,r in ipairs(category.rows) do if r.choice.id=='mounts' then Click(r) end end
+    Click(add);assert(add.rows[1].label:GetText()=='No collected mounts.','nothing left to add says so')
+    Click(add.rows[1]);assert(#db.rings.ring2.slots==3)
     Click(ed.center)
     -- Look rows.
     local style=page.quickControls.Style;Click(style)

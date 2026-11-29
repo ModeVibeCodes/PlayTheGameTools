@@ -7,7 +7,8 @@
   circle behind them), with style presets and several connector styles.
   Professions now share one slot that fans out when you hover it, and you can
   build keyrings of your own: drag spells, items, macros, mounts or toys onto
-  the keyring editor on the settings page. The Guild icon shows your guild's
+  the keyring editor on the settings page, or pick them from Quick Add's
+  lists of your bag items, collected mounts, toys and macros. The Guild icon shows your guild's
   crest. Existing setups keep their look; choose Style -> Obsidian for the new
   one.
 - **Quick Actions** looks new: solid borders with a soft glow, sharper

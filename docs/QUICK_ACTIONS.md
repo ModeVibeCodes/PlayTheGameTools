@@ -94,6 +94,15 @@ Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_
   actions, keyrings not on the ring and New Keyring. A custom keyring has a
   name box (Enter saves). Removing a keyring that still has slots keeps it to
   add back later; an empty one is deleted.
+- **Quick Add.** Under the editor, **Quick Add** picks a category and **Add to
+  Keyring** lists what you have, added to the keyring shown in the editor (the
+  main keyring or one of your own): Quick Actions (built-ins and keyrings not
+  on the ring, New Keyring), Bag Items (items in bags 0-4 with a use effect,
+  `C_Item.GetItemSpell`), Mounts (collected and not hidden for the character,
+  `C_MountJournal.GetMountIDs`/`GetMountInfoByID`), Toys (the Toy Box's own
+  filtered list, owned only; its filters are left alone) and Macros (account
+  and character, `GetNumMacros`). Each choice shows its icon; what is already
+  on that keyring is left out.
 
 ## Saved settings
 
@@ -165,6 +174,13 @@ edits need `/reload`. Existing profiles keep their look: first pick
    **Required state:** out of combat. **Confirmation:** each drop adds a slot
    with its icon; the main keyring now has a Travel slot showing the
    Hearthstone with a count of 3.
+3a. **Navigation:** Quick Action Keyring page -> **Keyring**: double-click
+   the Travel slot, then **Quick Add** -> **Mounts**, **Add to Keyring**.
+   **Action:** pick a mount; switch Quick Add to **Bag Items**, **Toys** and
+   **Macros** and pick one of each. **Required state:** out of combat.
+   **Confirmation:** each list shows only what you have (collected mounts, owned
+   toys, usable bag items, your macros) with icons; each pick joins Travel and
+   disappears from its list; the editor note says what was added.
 4. **Navigation:** open ring -> Travel slot -> Hearthstone. **Action:** click
    it; reopen and click the mount. **Required state:** out of combat, not
    mounted. **Confirmation:** the Hearthstone casts; the mount summons; the ring

@@ -191,7 +191,7 @@ local function BuildEditor(self,page,host,row)
             y=-116
         elseif self.picking then
             self.title:SetText("Add to "..(self.key=="main" and "the main keyring" or Q:RingTitle(self.key)))
-            self.meta:SetText("Drop a spell, item, macro, mount or toy on the + slot, or pick one below.")
+            self.meta:SetText("Drop a spell, item, macro, mount or toy on the + slot, pick one below, or use Quick Add for your items, mounts, toys and macros.")
             y=-82
         else
             self.title:SetText(Q:RingTitle(self.key))
@@ -267,6 +267,54 @@ function Q:CreateConfigPage(parent)
     page:Section("Keyring","Your main keyring and the keyrings on it. Hover or click a keyring's slot in game to open it.")
     local editorHost,editorRow=FullRow(AREA+70)
     BuildEditor(self,page,editorHost,editorRow)
+    -- Quick Add: pick a category, then something you have; it joins the
+    -- keyring shown in the editor (the main keyring or one of your own).
+    page.quickAdd={category="actions",choices={}}
+    local categories={}
+    for _,c in ipairs(Q.QUICK_ADD) do categories[#categories+1]={id=c.id,label=c.label} end
+    local function Category()
+        for _,c in ipairs(Q.QUICK_ADD) do if c.id==page.quickAdd.category then return c end end
+    end
+    page.quickControls["Quick Add"]=W.Select(page:Row("Quick Add",44,{"add","item","items","mount","mounts","toy","toys","macro","macros","bag"}),220,
+        function() return categories end,
+        function() local c=Category();return c.id,c.label end,
+        function(id) page.quickAdd.category=id;page:Refresh() end)
+    page.quickControls["Add to Keyring"]=W.Select(page:Row("Add to Keyring",44,{"add","choose","pick"}),260,
+        function()
+            local choices=self:QuickAddChoices(page.quickAdd.category,page.editor.key)
+            page.quickAdd.choices=choices
+            local list={}
+            for i,choice in ipairs(choices) do list[i]={id=i,label=choice.label} end
+            if #list==0 then list[1]={id=0,label=Category().empty} end
+            return list
+        end,
+        function()
+            local key=page.editor.key
+            return nil,"Choose to add to "..(key=="main" and "the main keyring" or self:RingTitle(key))
+        end,
+        function(id)
+            local choice=page.quickAdd.choices[id]
+            local ed=page.editor
+            if not choice then return end
+            if choice.new then
+                local key=self:NewRing()
+                if key then ed.key,ed.sel,ed.picking=key,nil,false;ed.status="New keyring made. Add to it from the lists above." end
+            elseif choice.unhide then
+                self:Unhide(ed.key,choice.unhide);ed.status=nil
+            else
+                local ok=self:AddSlot(ed.key,choice.slot)
+                ed.status=ok and ("Added "..choice.name.." to "..(ed.key=="main" and "the main keyring" or self:RingTitle(ed.key))..".")
+                    or "That is already on the keyring, or it is full."
+            end
+            page:Refresh()
+        end)
+    page.refreshers[#page.refreshers+1]=function()
+        page.quickControls["Quick Add"]:Refresh()
+        local add=page.quickControls["Add to Keyring"]
+        add:Refresh()
+        local ring=self.db.rings[page.editor.key]
+        add:SetEnabled(ring~=nil and (ring.auto==nil or page.quickAdd.category=="actions"))
+    end
     Exclusive("Sub-Rings Open","subRingOpen",110)
     Exclusive("Sub-Ring Style","subRingStyle",110)
 
