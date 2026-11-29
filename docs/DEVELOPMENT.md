@@ -1,5 +1,27 @@
 # Standalone Forever development
 
+Trinket Swap (branch `t3/trinket-swap-ui`, 2026-11-28): new opt-in module
+`trinketSwap` (Quality of Life), designed in the PTG v2 design artifact. Three
+new TOC entries: `Modules\TrinketSwap.lua` (settings, slot and bag reads,
+equip and combat queue, events) and `Modules\TrinketSwapDisplay.lua` (bar,
+secure click layer, swap menu) after `Modules\CooldownProfits.lua`;
+`Config\TrinketSwap.lua` after `Config\CooldownProfits.lua` (134 Lua
+chunks then; 138 after merging Quick Action Keyring revision 2). Profile settings (`showTime`, `tooltips`, `hideOutOfCombat`,
+`menuDirection`, `useOnly`, `queue`, mirrored `x`/`y`) are validated in
+`M.Initialize`, called from `ProfileValidation:Normalize`; ModePlans routes
+rows by group. The bar (`PlayTheGameToolsTrinketSwapFrame`) is a plain Layout
+display; clicks go to two `SecureActionButtonTemplate` buttons on their own
+layer (`type1="item"`, `item1="13"`/`"14"`: SecureCmdItemParse reads a bare
+number as an inventory slot), laid out out of combat only, as Buff Reminders
+does. The menu (`PlayTheGameToolsTrinketSwapMenu`) is a plain frame of icons
+only (a column or row by direction; 2026-11-29 simplified from named rows); picks
+equip with `C_Item.EquipItemByName` out of combat or queue until
+`PLAYER_REGEN_ENABLED`. Hide out of combat fades the bar (alpha 0) and a state
+driver shows the click layer only in combat. User decisions: one menu per
+slot, hover to open, no auto swap, no key bindings, the carrot listed like any
+trinket. APIs, sources and manual checks: [Trinket Swap](TRINKET_SWAP.md).
+`tests/trinket_swap.py` covers it. Native confirmation is pending; new TOC
+files: restart the client once.
 Quick Action Keyring revision 2 (same branch, 2026-11-29): two new TOC
 entries after `Modules\QuickActions.lua`: `Modules\QuickActionsConnectors.lua`
 (connector drawing) and `Modules\QuickActionsRings.lua` (rings, sub-rings,

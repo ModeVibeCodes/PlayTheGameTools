@@ -25,6 +25,10 @@ modules. The project display name is Play The Game Tools; the addon is named Pla
   selection and optional bandages with existing native click/combat guards.
 - **Threat Meter:** opt-in threat list for your current target with class-colored
   bars and percentages; pets are optional and off by default.
+- **Trinket Swap:** opt-in bar with your two trinkets' icons and cooldowns.
+  Click a slot to use its trinket, in combat too; point at it to pick another
+  trinket from your bags for that slot. Picks made in combat go on when
+  combat ends. Placed and styled in Layout.
 - **Map Labels:** opt-in under Quality of Life; icons and names on the world map
   for your class's and professions' trainers (or all, or none), banks, auction
   houses, inns, flight masters and more, with faction, size and name options.

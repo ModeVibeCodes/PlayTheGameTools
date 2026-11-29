@@ -71,6 +71,8 @@ Modules\ForeverGuildRoster.lua
 Modules\ThreatMeter.lua
 Modules\CooldownProfitsData.lua
 Modules\CooldownProfits.lua
+Modules\TrinketSwap.lua
+Modules\TrinketSwapDisplay.lua
 Modules\CityLabelsData.lua
 Modules\CityLabelsClassicData.lua
 Modules\CityLabels.lua
@@ -137,6 +139,7 @@ Config\ForeverGuildRoster.lua
 Config\ForeverGuild.lua
 Config\ThreatMeter.lua
 Config\CooldownProfits.lua
+Config\TrinketSwap.lua
 Config\CityLabels.lua
 Config\DungeonLootWidgets.lua
 Config\DungeonLoot.lua
