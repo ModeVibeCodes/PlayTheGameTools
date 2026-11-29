@@ -25,7 +25,6 @@ function M:CreateShortcut()
     self.shortcut=addon.QuickActions:AddAction("classTraining",{order=10,texture="Interface\\Icons\\INV_Misc_Book_09",
         color={0.25,0.9,0.4},title="Class Training",hint="Click to open.",
         onClick=function() self:ToggleTrainingFlyout() end})
-    if self.shortcut then self:ApplyShortcutSize() end
 end
 
 -- The popout outlives the ring, so losing the icon closes it explicitly.
@@ -34,19 +33,8 @@ function M:SetShortcutAvailable(available)
     if not available then self:CloseTrainingFlyout() end
 end
 
-function M:ShortcutSize()
-    local value=self.db.shortcutSize
-    return P.NewGuard(_G):Integer(value,24,72) and value or 40
-end
-
-function M:ApplyShortcutSize()
-    if not self.shortcut or not self:OutsideCombat() then return end
-    local b=self.shortcut;local size=self:ShortcutSize()
-    if b.appliedSize==size then return end
-    b.appliedSize=size
-    addon.QuickActions.SizeIcon(b,size)
-    addon.QuickActions:Layout()
-end
+-- The saved shortcutSize stays in profiles; the ring's shared icon size (set on
+-- the Quick Actions page) sizes this icon. Its first value adopts a changed size.
 
 function M:PopupValue(key)
     local ranges={popupWidth={420,600,440,20},popupScale={75,125,100,5},popupDetailSize={10,16,12,1},popupAbilitySize={10,16,12,1},popupTitleSize={22,34,28,1},popupOpacity={25,100,100,5}}
@@ -323,7 +311,7 @@ end
 function M:SyncTrainingDisplays()
     if not self.active or not self:OutsideCombat() then return end
     if self.snapshot and self.snapshot.class==P.class then
-        self:CreateShortcut();self:ApplyShortcutSize();self:SetShortcutAvailable(true)
+        self:CreateShortcut();self:SetShortcutAvailable(true)
     else self:SetShortcutAvailable(false) end
     if self.trainingFlyout and self.trainingFlyout:IsShown() then self:RenderTrainingFlyout() end
     -- The level event owns the celebration; readable training data only supplies optional rows.

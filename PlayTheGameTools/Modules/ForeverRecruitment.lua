@@ -442,15 +442,38 @@ end
 -- Quick Actions ring icon
 ---------------------------------------------------------------------------
 local QUICK_ACTION="recruitment"
+-- The Guild Tabard item icon, used when the player has no guild crest.
+local TABARD_ICON="Interface\\Icons\\INV_Shirt_GuildTabard_01"
+-- The player's guild crest from C_GuildInfo.GetGuildTabardInfo, drawn the way
+-- Forever's own Guild micro button and SetLargeGuildTabardTextures do: the
+-- background colour behind the emblem cut from GuildEmblemsLG_01 (64 px cells,
+-- 16 columns). Nil without a guild or a designed tabard.
+local function CrestColor(c)
+    if type(c)~="table" or type(c.GetRGB)~="function" then return nil end
+    local ok,r,g,b=pcall(c.GetRGB,c)
+    if ok and Public(r) and Public(g) and Public(b) and type(r)=="number" and type(g)=="number" and type(b)=="number" then return {r,g,b} end
+end
+function M.GuildCrest()
+    if not (C_GuildInfo and C_GuildInfo.GetGuildTabardInfo) then return nil end
+    local ok,info=pcall(C_GuildInfo.GetGuildTabardInfo,"player")
+    if not ok or type(info)~="table" or not Public(info.emblemFileID) or not info.emblemFileID then return nil end
+    local style=info.emblemStyle
+    local background,emblem=CrestColor(info.backgroundColor),CrestColor(info.emblemColor)
+    if not Public(style) or type(style)~="number" or style<0 or style>255 or not background or not emblem then return nil end
+    local size=64/1024
+    local x,y=(style%16)*size,math.floor(style/16)*size
+    return {background=background,emblem={file="Interface\\GuildFrame\\GuildEmblemsLG_01",coords={x,x+size,y,y+size},color=emblem}}
+end
 -- The icon is built outside combat only; PLAYER_REGEN_ENABLED retries a deferred build.
 function M:SyncQuickAction()
     local Q=addon.QuickActions
     local active=self.active==true
     if active and not self.shortcut and Q.OutsideCombat() then
-        self.shortcut=Q:AddAction(QUICK_ACTION,{order=30,texture="Interface\\Icons\\Ability_Warrior_BattleShout",
-            color={.96,.62,.28},title="Guild",hint="Click to open or close the Guild window.",
+        self.shortcut=Q:AddAction(QUICK_ACTION,{order=30,texture=TABARD_ICON,
+            color={.96,.62,.28},title="Guild",hint="Click to open or close the Guild window.",combat=true,
             onClick=function() if self.active then self:ToggleWindow() end end})
     end
+    if self.shortcut then Q:SetActionArt(QUICK_ACTION,M.GuildCrest()) end
     Q:SetAvailable(QUICK_ACTION,active)
     Q:SetActive(QUICK_ACTION,active and self.window~=nil and self.window:IsShown())
 end
@@ -461,11 +484,11 @@ end
 function M:OnEnable()
     self.active=true
     if not self.events then self.events=CreateFrame("Frame") end
-    for _,event in ipairs({"WHO_LIST_UPDATE","CHAT_MSG_SYSTEM","ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN","PLAYER_REGEN_ENABLED"}) do self.events:RegisterEvent(event) end
+    for _,event in ipairs({"WHO_LIST_UPDATE","CHAT_MSG_SYSTEM","ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN","PLAYER_REGEN_ENABLED","PLAYER_GUILD_UPDATE"}) do self.events:RegisterEvent(event) end
     self.events:SetScript("OnEvent",function(_,event,arg1,arg2)
         if event=="WHO_LIST_UPDATE" then self:OnWhoListUpdate()
         elseif event=="CHAT_MSG_SYSTEM" then pcall(self.OnSystemMessage,self,arg1)
-        elseif event=="PLAYER_REGEN_ENABLED" then self:SyncQuickAction()
+        elseif event=="PLAYER_REGEN_ENABLED" or event=="PLAYER_GUILD_UPDATE" then self:SyncQuickAction()
         elseif Public(arg1) and arg1==addonName then
             self:Print("|cffff5555Blocked by the game:|r "..tostring(arg2).." - please report this.")
         end
