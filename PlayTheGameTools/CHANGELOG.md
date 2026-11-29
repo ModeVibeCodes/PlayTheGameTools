@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- New **Trinket Swap** module (off by default): a small bar with your two
+  trinkets that stays on screen. Click one to use it, in combat too. Point at
+  one to see the trinkets in your bags and click one to put it in that slot.
+  In combat your pick waits on the slot and goes on when combat ends;
+  right-click the slot to cancel it. Shows each trinket's icon and cooldown,
+  including the 30-second wait after equipping. Turn it on from sidebar
+  **Trinket Swap**; move and style it in **Layout**.
 - New **Buff Reminders** module (off by default): reminds you when your
   class buffs, poisons, imbues, totems, group buffs or food are missing or
   about to run out, and reapplies them with a left-click. Turn it on from

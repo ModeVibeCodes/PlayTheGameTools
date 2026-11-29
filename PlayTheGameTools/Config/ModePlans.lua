@@ -37,5 +37,6 @@ W.ModeLayoutPlans={
     -- Cooldown Profits: the reminder switches and a note; the ranking is the
     -- Cooldown Profits window. A plan without a route only compacts the page.
     cooldownProfits={},
+    trinketSwap={route=function(row) return row.settingsGroupTitle or row.settingsGroup or "Bar" end},
     foundation={},
 }

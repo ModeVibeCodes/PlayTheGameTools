@@ -58,6 +58,7 @@ function V:Normalize(source)
         addon.BuffRemindersData.Initialize(profile.modules.buffReminders)
     end
     if addon.CooldownProfits then addon.CooldownProfits.Initialize(profile.modules.cooldownProfits) end
+    if addon.TrinketSwap then addon.TrinketSwap.Initialize(profile.modules.trinketSwap) end
     if addon.CityLabels then addon.CityLabels.Initialize(profile.modules.cityLabels) end
     if addon.EnhancedExperienceBar then addon.EnhancedExperienceBar.Initialize(profile.modules.enhancedExperienceBar) end
     if addon.ForeverQuickAccessData then addon.ForeverQuickAccessData.Initialize(profile.modules.foreverQuickAccess) end

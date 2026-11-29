@@ -44,8 +44,9 @@ files, order, _ = payload()
 lua, addon = load()
 lua.execute('''
     -- Campfire Monitor split from Loot Sparkles (+1); Guild Roster folded into Guild (-1); Buff Reminders (+1);
-    -- Rogue Tools retired into Buff Reminders (-1, and its Class Tools category); Cooldown Profits added (+1): 14 modules.
-    assert(addon.initialized and #addon.moduleOrder==14 and #addon.categoryOrder==4)
+    -- Rogue Tools retired into Buff Reminders (-1, and its Class Tools category); Cooldown Profits added (+1);
+    -- Trinket Swap added (+1): 15 modules.
+    assert(addon.initialized and #addon.moduleOrder==15 and #addon.categoryOrder==4)
     assert(addon.modules.foreverRogue==nil and addon.retiredModules.foreverRogue=='buffReminders')
     assert(addon.Edition.name=='Forever' and addon.developmentPhase=='Forever Beta')
     assert(addon.PartyCooldownSessions==nil and addon.InterruptTracking==nil)
