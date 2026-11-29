@@ -194,10 +194,13 @@ end
 
 -- Swapping -------------------------------------------------------------------
 
+-- Returns false and the reason when the call itself fails.
 local function Equip(item,slot)
     local equip=(C_Item and C_Item.EquipItemByName) or EquipItemByName
-    if type(equip)~="function" then return false end
-    return (pcall(equip,item,slot))
+    if type(equip)~="function" then return false,"this client has no EquipItemByName" end
+    local ok,err=pcall(equip,item,slot)
+    if ok then return true end
+    return false,Text(err) or "unknown error"
 end
 
 -- A pick from the menu: on now out of combat; in combat it waits for combat to end.
@@ -212,7 +215,11 @@ function M:Pick(slot,entry)
         return true
     end
     self.queued[slot]=nil
-    local ok=Equip(entry.link or entry.id,slot)
+    local ok,err=Equip(entry.link or entry.id,slot)
+    -- Said in chat, so a refused swap is never silent.
+    if not ok and addon.PrintAction then
+        addon:PrintAction(("Trinket Swap could not put %s in Trinket %d: %s"):format(entry.name or "that trinket",slot-12,err:sub(1,120)),"trinketSwapEquip")
+    end
     self:Update()
     return ok
 end

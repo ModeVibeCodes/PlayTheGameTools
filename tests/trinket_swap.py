@@ -53,7 +53,10 @@ GameTooltip={SetOwner=function(_,owner,anchor) tooltip={owner=owner,anchor=ancho
  SetBagItem=function(_,bag,slot) tooltip.bag={bag,slot} end,
  SetText=function(_,text) tooltip.text=text end,
  AddLine=function(_,text) tooltip.lines[#tooltip.lines+1]=text end,
+ SetAnchorType=function(_,anchor) tooltip.anchorType=anchor end,
  Show=function() tooltip.shown=true end,Hide=function() tooltip.shown=false end}
+compared=0
+function GameTooltip_ShowCompareItem(t) assert(t==GameTooltip);tooltip.compared=true;compared=compared+1 end
 mouseOver={}
 local create=CreateFrame
 secureButtons={}
@@ -70,6 +73,8 @@ function CreateFrame(kind,name,parent,template)
   end
  end
  if kind=='Cooldown' then function f:SetHideCountdownNumbers(v) self.hideNumbers=v end end
+ -- Like the client: a new frame has no rectangle until it has a point.
+ if name=='PlayTheGameToolsTrinketSwapFrame' then f.requireAnchorForGeometry=true end
  return f
 end
 function Combat(on) testCombat=on;testLockdown=on;FireEvent(on and 'PLAYER_REGEN_DISABLED' or 'PLAYER_REGEN_ENABLED') end
@@ -90,7 +95,8 @@ assert(M.Clock(192)=='3:12' and M.Clock(24.2)=='25' and M.Clock(60)=='1:00')
 
 addon:SetModuleEnabled('trinketSwap',true)
 assert(M.active and M.frame:IsShown() and M.frame.alpha==1,'bar shown')
-assert(PM.elements.trinketSwap and PM.elements.trinketSwap.label=='Trinket Swap','placed by Layout')
+assert(PM.elements.trinketSwap and PM.elements.trinketSwap.label=='Trinket Swap','registered with Layout on the first enable')
+assert(#M.frame.points>0 and addon.db.positions.trinketSwap.x==-300 and addon.db.positions.trinketSwap.y==-200,'placed at its default spot')
 local f=M.frame
 assert(f.slots[13].icon.texture==7021 and f.slots[14].icon.texture==18815,'each slot shows its trinket icon')
 assert(f.slots[13].number:GetText()=='1' and f.slots[14].number:GetText()=='2')
@@ -109,18 +115,28 @@ b13.scripts.OnEnter(b13)
 assert(tooltip.shown and tooltip.inventory==13 and tooltip.anchor=='ANCHOR_BOTTOM','tooltip opposite the menu')
 local menu=M.menu
 assert(menu and menu:IsShown() and M.menuSlot==13 and f.slots[13].ring.edges[1]:IsShown(),'menu open for Trinket 1')
-assert(menu.title:GetText()=='Swap Trinket 1')
+-- Only icons: no title, names or footer.
+assert(menu.title==nil and menu.rows==nil and menu.foot==nil,'the menu is icons only')
 local names={}
-for _,r in ipairs(menu.rows) do if r:IsShown() then names[#names+1]=r.entry.name end end
+for _,b in ipairs(menu.buttons) do if b:IsShown() then names[#names+1]=b.entry.name end end
 assert(#names==3 and names[1]=='Diamond Flask' and names[2]=="Blackhand's Breadth" and names[3]=='Carrot on a Stick','bag trinkets in bag order; cloth and worn ones left out')
-assert(menu.rows[1].use:GetText()=='Increases Strength by 75 for 1 min.' and menu.rows[2].use:GetText()=='Passive')
-assert(menu.rows[1].icon.texture==27130,'menu rows show the real icon')
-assert(menu.foot:GetText()=='Click one to put it in Trinket 1.')
-menu.rows[1].scripts.OnEnter(menu.rows[1])
-assert(tooltip.bag[1]==0 and tooltip.bag[2]==2,'row tooltip is the bag item')
+assert(menu.buttons[1].icon.texture==27130,'each button shows the real icon')
+-- Opening up: one column over the slot, the first icon nearest the bar.
+assert(menu.width==40 and menu.height==112,'a column of three 32px icons')
+assert(menu.buttons[1].points[1][5]==4 and menu.buttons[2].points[1][5]==40 and menu.buttons[3].points[1][5]==76,'first icon at the bottom')
+menu.buttons[1].scripts.OnEnter(menu.buttons[1])
+assert(tooltip.bag[1]==0 and tooltip.bag[2]==2,'icon tooltip is the bag item')
+-- As Blizzard's swap flyout: owner the icon, right of it on the left half of
+-- the screen, the comparison with what you wear, no extra lines, kept updated.
+assert(tooltip.owner==menu.buttons[1] and tooltip.anchor=='ANCHOR_NONE' and tooltip.anchorType=='ANCHOR_RIGHT','anchored like the flyout')
+assert(tooltip.compared and #tooltip.lines==0,'compares with the worn trinkets; nothing added')
+local before=compared
+menu.buttons[1]:UpdateTooltip()
+assert(compared==before+1 and tooltip.bag[2]==2,'GameTooltip refreshes it')
+assert(menu.buttons[1].highlight.texture=='Interface\\Buttons\\ButtonHilight-Square' and menu.buttons[1].highlight.blendMode=='ADD','the item button highlight')
 -- Only trinkets with a Use effect.
 assert(M:SetOption('useOnly',true))
-assert(menu.rows[1]:IsShown() and not menu.rows[2]:IsShown(),'passive trinkets leave the menu')
+assert(menu.buttons[1]:IsShown() and not menu.buttons[2]:IsShown() and menu.height==40,'passive trinkets leave the menu')
 M:SetOption('useOnly',false)
 
 -- The menu closes once the mouse is over neither the bar nor the menu.
@@ -133,9 +149,29 @@ assert(menu:IsShown(),'stays open over the menu')
 mouseOver[menu]=nil;Advance(0.4)
 assert(not menu:IsShown() and M.menuSlot==nil and not f.slots[13].ring.edges[1]:IsShown(),'closes when the mouse leaves')
 
--- Out of combat a pick goes on at once, into the slot whose menu it was.
+-- The icons take the mouse themselves; nothing above them does.
 b13.scripts.OnEnter(b13)
-menu.rows[1].scripts.OnClick(menu.rows[1])
+assert(menu.buttons[1].mouse==true and menu.buttons[1].over.mouse==false,'icons take clicks')
+-- A refill while the menu is open (bag and cooldown events) never hides the
+-- icon under the mouse: hiding it between press and release eats the click.
+local hides=0
+local hook=menu.buttons[1].scripts.OnHide
+menu.buttons[1].scripts.OnHide=function() hides=hides+1 end
+local px,py=menu.buttons[1].x,menu.buttons[1].y
+FireEvent('BAG_UPDATE_COOLDOWN');FireEvent('BAG_UPDATE_DELAYED')
+assert(hides==0 and menu.buttons[1]:IsShown() and menu.buttons[1].x==px and menu.buttons[1].y==py,'refill keeps the icons in place')
+menu.buttons[1].scripts.OnHide=hook
+-- A refused swap is said in chat.
+local printed={}
+local realPrint,realEquip=print,C_Item.EquipItemByName
+print=function(text) printed[#printed+1]=text end
+C_Item.EquipItemByName=function() error('Interface action failed') end
+menu.buttons[1].scripts.OnClick(menu.buttons[1])
+print,C_Item.EquipItemByName=realPrint,realEquip
+assert(#printed==1 and printed[1]:find('could not put Diamond Flask in Trinket 1',1,true) and printed[1]:find('Interface action failed',1,true),'a failed swap is never silent')
+assert(menu:IsShown(),'menu stays open after a failed swap')
+-- Out of combat a pick goes on at once, into the slot whose menu it was.
+menu.buttons[1].scripts.OnClick(menu.buttons[1])
 assert(#equips==1 and equips[1].item=='[item:20130]' and equips[1].slot==13,'EquipItemByName into Trinket 1')
 assert(not menu:IsShown(),'menu closes after a pick')
 worn[13]=20130;bags[0][2]=21;cooldowns[13]={testClock,30}
@@ -155,19 +191,20 @@ cooldowns={};FireEvent('BAG_UPDATE_COOLDOWN')
 Combat(true)
 b14.scripts.OnEnter(b14)
 assert(menu:IsShown() and M.menuSlot==14)
-assert(menu.foot:GetText()=='In combat: your pick goes on when combat ends.')
-menu.rows[1].scripts.OnClick(menu.rows[1]) -- Insignia, now in the bags
+menu.buttons[1].scripts.OnClick(menu.buttons[1]) -- Insignia, now in the bags
 assert(#equips==1 and M.queued[14].id==21,'queued, not equipped')
 assert(f.slots[14].queued:IsShown() and f.slots[14].queued.icon.texture==7021,'the pick waits as a corner icon')
-assert(menu:IsShown() and menu.rows[1].cooldown:GetText()=='Trinket 2 after combat','menu stays open and says so')
+assert(menu:IsShown() and menu.buttons[1].waiting.edges[1]:IsShown() and not menu.buttons[2].waiting.edges[1]:IsShown(),'menu stays open; the pick has a gold edge')
+menu.buttons[1].scripts.OnEnter(menu.buttons[1])
+assert(tooltip.lines[#tooltip.lines]=='Goes in Trinket 2 when combat ends.')
 -- Picking it for the other slot moves the wait there.
-M:Pick(13,menu.rows[1].entry)
+M:Pick(13,menu.buttons[1].entry)
 assert(M.queued[13].id==21 and M.queued[14]==nil)
-M:Pick(14,menu.rows[2].entry) -- Blackhand's Breadth
+M:Pick(14,menu.buttons[2].entry) -- Blackhand's Breadth
 -- Right-click a slot cancels its waiting swap.
 b13.scripts.PreClick(b13,'RightButton')
 assert(M.queued[13]==nil and M.queued[14].id==13965)
-M:Pick(13,menu.rows[1].entry)
+M:Pick(13,menu.buttons[1].entry)
 -- Equipment never changes binding in combat; layout waits too.
 FireEvent('PLAYER_EQUIPMENT_CHANGED',13,true)
 assert(M.securePending,'secure layout waits for combat to end')
@@ -210,6 +247,7 @@ b13.scripts.OnEnter(b13)
 assert(not menu:IsShown(),'no menu in Layout')
 assert(PM:SelectElement('trinketSwap') and PM:SetStyle('trinketSwap','text',150))
 assert(f.slots[13].time.font[2]==math.floor(13*1.5+0.5) or f.slots[13].time.font[2]==13*1.5,'Text size scales the labels')
+assert(f.border==nil,'no outline around the bar')
 assert(PM:SetStyle('trinketSwap','background',false) and not f.background:IsShown(),'Background hides the panel')
 addon:SetEditMode(false)
 assert(not M.editing and b13:IsShown() and f.alpha==0)
@@ -223,6 +261,23 @@ b13.scripts.OnEnter(b13)
 assert(M.menuDirectionUsed=='up','no room below: opens up')
 M:CloseMenu()
 f.centerY=400
+-- Left and right: a row beside the bar, the first icon nearest it.
+M:SetOption('menuDirection','right')
+b13.scripts.OnEnter(b13)
+assert(M.menuDirectionUsed=='right' and menu.width==112 and menu.height==40,'a row of icons')
+assert(menu.buttons[1].points[1][4]==4 and menu.buttons[3].points[1][4]==76)
+M:SetOption('menuDirection','left')
+assert(menu.buttons[1].points[1][4]==76 and menu.buttons[3].points[1][4]==4,'opening left, the first icon on the right')
+M:CloseMenu()
+M:SetOption('menuDirection','down')
+-- No other trinket in the bags: no menu; the slot tooltip says so.
+M:SetOption('useOnly',true)
+local savedBags=bags;bags={[0]={}}
+b13.scripts.OnEnter(b13)
+assert(not menu:IsShown() and M.menuSlot==nil,'nothing to offer, no menu')
+assert(tooltip.lines[#tooltip.lines]=='No other trinkets with a Use effect in your bags.')
+bags=savedBags
+M:SetOption('useOnly',false)
 
 -- Settings page.
 addon:ToggleConfig();addon:SelectConfigPage('trinketSwap')

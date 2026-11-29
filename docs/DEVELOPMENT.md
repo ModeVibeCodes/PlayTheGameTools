@@ -13,7 +13,8 @@ rows by group. The bar (`PlayTheGameToolsTrinketSwapFrame`) is a plain Layout
 display; clicks go to two `SecureActionButtonTemplate` buttons on their own
 layer (`type1="item"`, `item1="13"`/`"14"`: SecureCmdItemParse reads a bare
 number as an inventory slot), laid out out of combat only, as Buff Reminders
-does. The menu (`PlayTheGameToolsTrinketSwapMenu`) is a plain frame; picks
+does. The menu (`PlayTheGameToolsTrinketSwapMenu`) is a plain frame of icons
+only (a column or row by direction; 2026-11-29 simplified from named rows); picks
 equip with `C_Item.EquipItemByName` out of combat or queue until
 `PLAYER_REGEN_ENABLED`. Hide out of combat fades the bar (alpha 0) and a state
 driver shows the click layer only in combat. User decisions: one menu per

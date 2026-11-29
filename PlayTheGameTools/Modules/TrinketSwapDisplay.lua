@@ -10,13 +10,12 @@ local Public,Number=M.Public,M.Number
 -- (type "item", item "13"/"14": Blizzard's SecureCmdItemParse reads a bare
 -- number as an inventory slot and uses what is worn there), so a swap never
 -- rebinds it. In combat nothing in that layer is shown, hidden, moved or
--- rebound. The swap menu is a plain frame: picking a row only equips out of
--- combat (C_Item.EquipItemByName, not protected then) or queues the pick.
+-- rebound. The swap menu is a plain frame of icons: picking one only equips out
+-- of combat (C_Item.EquipItemByName, not protected then) or queues the pick.
 local ICON,GAP,PAD=36,4,4
-local ROW,MENU_WIDTH,MENU_PAD=30,250,6
+local MENU_ICON,MENU_GAP,MENU_PAD,MENU_LINE=32,4,4,6
 local WIDTH,HEIGHT=PAD*2+ICON*2+GAP,PAD*2+ICON
 local GOLD={1,0.82,0}
-local MUTED={0.62,0.62,0.66}
 local FALLBACK_ICON=134400 -- the question-mark icon (INV_Misc_QuestionMark)
 
 local function Paint(texture,color,alpha) texture:SetColorTexture(color[1],color[2],color[3],alpha or color[4] or 1) end
@@ -88,7 +87,7 @@ function M:CreateFrame()
     f:EnableMouse(false)
     f.background=f:CreateTexture(nil,"BACKGROUND");f.background:SetAllPoints()
     addon.Media:PaintSurface(f.background,T.panel,0.9,M.ID)
-    f.border=addon.ConfigWidgets.Outline(f,T.lineStrong,nil,nil,nil,M.ID);f.border:SetColor(T.lineStrong)
+    -- No outline around the bar (user choice, 2026-11-29): just the panel and the icons.
     f.slots={}
     for i,slot in ipairs(self.SLOTS) do f.slots[slot]=self:CreateSlot(f,slot,i) end
     -- Cooldown text counts down only while something is cooling down.
@@ -98,6 +97,17 @@ function M:CreateFrame()
         if self.elapsed>=0.2 then self.elapsed=0;self:UpdateTimes() end
     end
     self:ApplyStyle()
+    self:ApplyPosition()
+end
+
+-- A new frame has no screen rectangle until it has a point, and the Position
+-- Manager registers only frames with one: place it at the saved offsets first.
+function M:ApplyPosition()
+    if not self.frame then return end
+    local PM=addon.PositionManager
+    if PM.elements[self.ID] then PM:ApplyPosition(self.ID);return end
+    self.frame:ClearAllPoints()
+    self.frame:SetPoint("CENTER",UIParent,"CENTER",self.db.x,self.db.y)
 end
 
 -- Layout's Style card: Text size rescales the labels, Background hides the panel.
@@ -109,7 +119,7 @@ function M:ApplyStyle()
         for _,t in ipairs({s.time,s.number}) do addon.Media:BindInterfaceFont(t,GameFontHighlight,PM:StyleFontSize(M.ID,t.baseSize),M.ID) end
     end
     local background=PM:StyleBackground(M.ID)
-    f.background:SetShown(background);f.border:SetShown(background)
+    f.background:SetShown(background)
     self:LayoutSecure()
 end
 
@@ -177,7 +187,6 @@ function M:UpdateTimes()
     end
     local run=counting and self.db.showTime and f:IsShown() and self.visible
     self.ticker:SetScript("OnUpdate",run and self.tick or nil)
-    if self.menu and self.menu:IsShown() then self:UpdateMenuTimes(now) end
 end
 
 -- The click layer --------------------------------------------------------------
@@ -266,13 +275,14 @@ end
 
 local OPPOSITE={up="ANCHOR_BOTTOM",down="ANCHOR_TOP",left="ANCHOR_RIGHT",right="ANCHOR_LEFT"}
 
-function M:SlotTooltip(slot,owner)
+function M:SlotTooltip(slot,owner,none)
     if not self.db.tooltips or not GameTooltip then return end
     GameTooltip:SetOwner(owner,OPPOSITE[self.db.menuDirection] or "ANCHOR_RIGHT")
     local info=self.state and self.state[slot]
     local shown=info and info.id and pcall(GameTooltip.SetInventoryItem,GameTooltip,"player",slot)
     if not shown then GameTooltip:SetText("Trinket "..(slot-12)) end
-    if not (info and info.id) then GameTooltip:AddLine("Empty. Point at it to pick a trinket from your bags.",0.7,0.7,0.7,true) end
+    if not (info and info.id) then GameTooltip:AddLine("Empty.",0.7,0.7,0.7,true) end
+    if none then GameTooltip:AddLine(self.db.useOnly and "No other trinkets with a Use effect in your bags." or "No other trinkets in your bags.",0.7,0.7,0.7,true) end
     if self.queued[slot] then
         GameTooltip:AddLine((self.queued[slot].name or "Your pick").." goes on when combat ends. Right-click to cancel.",GOLD[1],GOLD[2],GOLD[3],true)
     end
@@ -281,15 +291,17 @@ end
 
 function M:EnterSlot(slot,owner)
     if not self.active or self.editing or self.previewing then return end
-    self:SlotTooltip(slot,owner)
-    if self:InCombat() and not self.db.queue then return end
-    self:OpenMenu(slot)
+    local none=false
+    if not self:InCombat() or self.db.queue then none=select(2,self:OpenMenu(slot))=="empty" end
+    self:SlotTooltip(slot,owner,none)
 end
 
 function M:LeaveSlot()
     if GameTooltip then GameTooltip:Hide() end
 end
 
+-- The menu is a strip of the other trinkets' icons, nothing else: name, Use
+-- line and cooldown are in each icon's tooltip and cooldown swipe.
 function M:CreateMenu()
     if self.menu then return self.menu end
     local T=addon.InterfaceTheme
@@ -302,10 +314,7 @@ function M:CreateMenu()
         addon.Media:PaintSurface(menu.bg,T.panel,0.96,M.ID)
         menu.edge=Edges(menu,"BORDER");menu.edge:SetColor(T.lineStrong)
     end
-    menu:SetWidth(MENU_WIDTH)
-    menu.title=Label(menu,12,"LEFT",GOLD)
-    menu.foot=Label(menu,11,"LEFT",MUTED);menu.foot:SetWordWrap(true);menu.foot:SetWidth(MENU_WIDTH-MENU_PAD*2)
-    menu.rows={}
+    menu.buttons={}
     -- It closes once the mouse has been over neither the bar nor the menu for a moment.
     menu:SetScript("OnUpdate",function(frame,elapsed)
         if self:MouseOverBar() then frame.away=0;return end
@@ -325,43 +334,66 @@ function M:MouseOverBar()
     return false
 end
 
-function M:MenuRow(index)
+function M:MenuButton(index)
     local menu=self.menu
-    if menu.rows[index] then return menu.rows[index] end
-    local r=CreateFrame("Button",nil,menu)
-    r:SetSize(MENU_WIDTH-MENU_PAD*2,ROW)
-    r:RegisterForClicks("LeftButtonUp")
-    r.icon=r:CreateTexture(nil,"ARTWORK");r.icon:SetSize(ROW-4,ROW-4);r.icon:SetPoint("LEFT",2,0);r.icon:SetTexCoord(0.07,0.93,0.07,0.93)
-    r.cooldown=Label(r,11,"RIGHT",GOLD);r.cooldown:SetPoint("RIGHT",-4,0)
-    r.name=Label(r,12);r.name:SetPoint("TOPLEFT",r.icon,"TOPRIGHT",6,1);r.name:SetPoint("RIGHT",r.cooldown,"LEFT",-6,0)
-    r.use=Label(r,10,"LEFT",MUTED);r.use:SetPoint("BOTTOMLEFT",r.icon,"BOTTOMRIGHT",6,-1);r.use:SetPoint("RIGHT",r.cooldown,"LEFT",-6,0)
-    r.highlight=r:CreateTexture(nil,"HIGHLIGHT");r.highlight:SetAllPoints()
-    r.highlight:SetColorTexture(0.9,0.74,0.26,0.15)
-    r:SetScript("OnClick",function(row)
-        if not row.entry or not self.menuSlot then return end
-        local slot=self.menuSlot
-        if self:Pick(slot,row.entry) then
+    if menu.buttons[index] then return menu.buttons[index] end
+    local b=CreateFrame("Button",nil,menu)
+    b:SetSize(MENU_ICON,MENU_ICON)
+    -- Clicks must land on the icon itself, never on the menu behind it.
+    b:EnableMouse(true)
+    b:RegisterForClicks("LeftButtonUp")
+    b.icon=b:CreateTexture(nil,"ARTWORK");b.icon:SetAllPoints();b.icon:SetTexCoord(0.07,0.93,0.07,0.93)
+    b.edge=Edges(b);b.edge:SetColor({0,0,0},0.9)
+    local ok,cd=pcall(CreateFrame,"Cooldown",nil,b,"CooldownFrameTemplate")
+    if ok and type(cd)=="table" then
+        cd:SetAllPoints(b.icon)
+        if cd.SetHideCountdownNumbers then pcall(cd.SetHideCountdownNumbers,cd,true) end
+        if cd.EnableMouse then cd:EnableMouse(false) end
+        b.cooldown=cd
+    end
+    -- Gold edge above the swipe: this trinket waits to go on after combat.
+    b.over=CreateFrame("Frame",nil,b);b.over:SetAllPoints();b.over:EnableMouse(false)
+    if b.over.SetFrameLevel and b.GetFrameLevel then b.over:SetFrameLevel(b:GetFrameLevel()+3) end
+    b.waiting=Edges(b.over);b.waiting:SetColor(GOLD);b.waiting:SetShown(false)
+    -- The item button highlight (Blizzard_ItemButton/Shared/ItemButtonTemplate.xml).
+    b.highlight=b:CreateTexture(nil,"HIGHLIGHT");b.highlight:SetAllPoints()
+    b.highlight:SetTexture("Interface\\Buttons\\ButtonHilight-Square");b.highlight:SetBlendMode("ADD")
+    b:SetScript("OnClick",function(button)
+        if not button.entry or not self.menuSlot then return end
+        if self:Pick(self.menuSlot,button.entry) then
             if self:InCombat() then self:RefreshMenu() else self:CloseMenu() end
         end
     end)
-    r:SetScript("OnEnter",function(row)
-        if not self.db.tooltips or not GameTooltip or not row.entry then return end
-        GameTooltip:SetOwner(row,self.db.menuDirection=="left" and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
-        local e=row.entry
-        if not pcall(GameTooltip.SetBagItem,GameTooltip,e.bag,e.index) then GameTooltip:SetText(e.name) end
-        GameTooltip:AddLine(self:InCombat() and "Click: goes on when combat ends." or ("Click: put it in Trinket "..(self.menuSlot-12).."."),0.1,1,0.1,true)
-        GameTooltip:Show()
+    -- GameTooltip calls the owner's UpdateTooltip again while it stays open.
+    b.UpdateTooltip=function(button) self:IconTooltip(button) end
+    b:SetScript("OnEnter",function(button) self:IconTooltip(button) end)
+    b:SetScript("OnLeave",function()
+        if GameTooltip then GameTooltip:Hide() end
+        if type(ResetCursor)=="function" then pcall(ResetCursor) end
     end)
-    r:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-    menu.rows[index]=r
-    return r
+    menu.buttons[index]=b
+    return b
 end
 
-local function QualityColor(quality)
-    if not quality then return 1,1,1 end
-    local r,g,b=M.Call(C_Item and C_Item.GetItemQualityColor,quality)
-    if Number(r,0,1) and Number(g,0,1) and Number(b,0,1) then return r,g,b end
-    return 1,1,1
+-- The bag item's own tooltip, as the character sheet's swap flyout shows it
+-- (EquipmentFlyoutButton_UpdateTooltip in Blizzard_FrameXML/EquipmentFlyout.lua):
+-- right of the icon on the left half of the screen, left of it on the right
+-- half, with the comparison to what you wear.
+function M:IconTooltip(b)
+    if not self.db.tooltips or not GameTooltip or not b.entry then return end
+    local e=b.entry
+    local right=b:GetRight()
+    local screen=type(GetScreenWidth)=="function" and GetScreenWidth() or UIParent:GetWidth()
+    local anchor=(Number(right) and Number(screen) and right>=screen/2) and "ANCHOR_LEFT" or "ANCHOR_RIGHT"
+    if GameTooltip.SetAnchorType then GameTooltip:SetOwner(b,"ANCHOR_NONE");GameTooltip:SetAnchorType(anchor)
+    else GameTooltip:SetOwner(b,anchor) end
+    if not pcall(GameTooltip.SetBagItem,GameTooltip,e.bag,e.index) then GameTooltip:SetText(e.name) end
+    -- Only what Blizzard's tooltip can't know: a pick waiting for combat to end.
+    for slot,q in pairs(self.queued) do
+        if q.id==e.id then GameTooltip:AddLine("Goes in Trinket "..(slot-12).." when combat ends.",GOLD[1],GOLD[2],GOLD[3],true) end
+    end
+    GameTooltip:Show()
+    if type(GameTooltip_ShowCompareItem)=="function" then pcall(GameTooltip_ShowCompareItem,GameTooltip) end
 end
 
 -- Opens from the bar's outer edge in the chosen direction, flipping when
@@ -389,63 +421,68 @@ function M:PlaceMenu(menu,slot)
     return true
 end
 
+-- One icon per other trinket in the bags, in bag order. Up and down stack them
+-- in a column over the slot, left and right in a row beside the bar; past
+-- MENU_LINE icons they wrap into another column or row. Returns the count.
+-- Bag and cooldown events refill an open menu often; icons that stay are never
+-- hidden in between, since hiding the one under the mouse cancels its click.
 function M:FillMenu()
     local menu,slot=self.menu,self.menuSlot
-    if not menu or not slot then return end
+    if not menu or not slot then return 0 end
     local entries=self:BagTrinkets(self.db.useOnly)
     self.menuEntries=entries
-    local y=-MENU_PAD
-    menu.title:ClearAllPoints();menu.title:SetPoint("TOPLEFT",MENU_PAD,y)
-    menu.title:SetText("Swap Trinket "..(slot-12))
-    y=y-18
-    for _,r in ipairs(menu.rows) do r:Hide();r.entry=nil end
-    local waiting=self.queued[slot]
+    local n=#entries
+    for i,b in ipairs(menu.buttons) do if i>n then b:Hide();b.entry=nil end end
+    if n==0 then return 0 end
+    local step=MENU_ICON+MENU_GAP
+    local along=MENU_PAD*2+math.min(n,MENU_LINE)*step-MENU_GAP
+    local across=MENU_PAD*2+math.ceil(n/MENU_LINE)*step-MENU_GAP
+    local d=self.db.menuDirection
+    if d=="up" or d=="down" then menu:SetSize(across,along) else menu:SetSize(along,across) end
     for i,e in ipairs(entries) do
-        local r=self:MenuRow(i)
-        r.entry=e
-        r:ClearAllPoints();r:SetPoint("TOPLEFT",MENU_PAD,y)
-        SetIcon(r.icon,e.icon)
-        r.name:SetText(e.name);r.name:SetTextColor(QualityColor(e.quality))
-        r.use:SetText(e.use or "Passive")
-        r.icon:SetDesaturated(e.start~=nil)
-        r:Show()
-        y=y-ROW-2
+        local b=self:MenuButton(i)
+        b.entry=e
+        SetIcon(b.icon,e.icon)
+        if b.cooldown then
+            if e.start then b.cooldown:SetCooldown(e.start,e.duration);b.cooldown:Show()
+            elseif b.cooldown.Clear then b.cooldown:Clear() end
+        end
+        local waiting=false
+        for _,q in pairs(self.queued) do if q.id==e.id then waiting=true end end
+        b.waiting:SetShown(waiting)
+        if not b:IsShown() then b:Show() end
     end
-    local foot
-    if #entries==0 then foot=self.db.useOnly and "No other trinkets with a Use effect in your bags." or "No other trinkets in your bags."
-    elseif self:InCombat() then foot=waiting and ((waiting.name or "Your pick").." goes on when combat ends. Right-click the slot to cancel.") or "In combat: your pick goes on when combat ends."
-    else foot="Click one to put it in Trinket "..(slot-12).."." end
-    menu.foot:ClearAllPoints();menu.foot:SetPoint("TOPLEFT",MENU_PAD,y-4)
-    menu.foot:SetText(foot)
-    local footHeight=Number(menu.foot:GetStringHeight(),1,200) and menu.foot:GetStringHeight() or 14
-    menu:SetHeight(-y+4+footHeight+MENU_PAD)
-    self:UpdateMenuTimes(GetTime())
+    return n
 end
 
--- Each row's own cooldown, or which slot it waits for.
-function M:UpdateMenuTimes(now)
-    local menu=self.menu
-    if not menu then return end
-    for _,r in ipairs(menu.rows) do
-        local e=r.entry
-        if e then
-            local text=""
-            for slot,q in pairs(self.queued) do if q.id==e.id then text="Trinket "..(slot-12).." after combat" end end
-            if text=="" then
-                local left=M.Remaining(e.start,e.duration,now)
-                if left>0 then text=M.Clock(left) end
-            end
-            r.cooldown:SetText(text)
+-- The first icon sits nearest the bar, in the direction the menu opened.
+function M:ArrangeMenu()
+    local menu,dir=self.menu,self.menuDirectionUsed
+    local step=MENU_ICON+MENU_GAP
+    local w,h=menu:GetWidth(),menu:GetHeight()
+    local far=h-MENU_PAD-MENU_ICON
+    for i,b in ipairs(menu.buttons) do
+        if b.entry then
+            local along,line=(i-1)%MENU_LINE,math.floor((i-1)/MENU_LINE)
+            local x,y
+            if dir=="up" then x,y=MENU_PAD+line*step,MENU_PAD+along*step
+            elseif dir=="down" then x,y=MENU_PAD+line*step,far-along*step
+            elseif dir=="left" then x,y=w-MENU_PAD-MENU_ICON-along*step,far-line*step
+            else x,y=MENU_PAD+along*step,far-line*step end
+            -- Re-anchored only when it moves, for the same reason.
+            if b.x~=x or b.y~=y then b.x,b.y=x,y;b:ClearAllPoints();b:SetPoint("BOTTOMLEFT",menu,"BOTTOMLEFT",x,y) end
         end
     end
 end
 
+-- Returns false, "empty" when there is no other trinket to offer.
 function M:OpenMenu(slot)
     if not self.active or not self.frame or not self.frame:IsShown() or not self.visible then return false end
     local menu=self:CreateMenu()
     self.menuSlot=slot
-    self:FillMenu()
-    if not self:PlaceMenu(menu,slot) then self.menuSlot=nil;return false end
+    if self:FillMenu()==0 then self:CloseMenu();return false,"empty" end
+    if not self:PlaceMenu(menu,slot) then self:CloseMenu();return false end
+    self:ArrangeMenu()
     menu.away=0
     menu:Show()
     self:Update()
@@ -455,7 +492,8 @@ end
 function M:RefreshMenu()
     if self.menu and self.menu:IsShown() and self.menuSlot then
         if self:InCombat() and not self.db.queue then return self:CloseMenu() end
-        self:FillMenu();self:PlaceMenu(self.menu,self.menuSlot)
+        if self:FillMenu()==0 then return self:CloseMenu() end
+        if self:PlaceMenu(self.menu,self.menuSlot) then self:ArrangeMenu() end
     end
 end
 
