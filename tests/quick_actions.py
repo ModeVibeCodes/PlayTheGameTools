@@ -3,7 +3,7 @@ closing rules), the keybind and number keys, rings and sub-rings (fan out and
 replace, hover intent), custom spell/item/toy/macro/mount and addon-button slots, the condensed
 page and its keyring editor, presets, saved settings, Edit Mode, position seeding
 and the owners' icons. Mock only: not native rendering, timing or binding acceptance."""
-from smoke import load
+from harness import load
 
 SETUP = r'''
     Q,pm,CT,DL=addon.QuickActions,addon.PositionManager,addon.ForeverClassTraining,addon.DungeonLoot

@@ -1,5 +1,5 @@
 """Quest map API/schema contract and UI tests; no claim of native map support."""
-from smoke import load
+from harness import load
 
 lua,_=load()
 lua.execute('''

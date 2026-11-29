@@ -1,9 +1,9 @@
 """v2 split of Gameplay Enhancements into Loot Sparkles and Campfire Monitor:
 first-switch adoption, untouched saved keys, positions/styles and old search
 terms (mock only; not native acceptance)."""
-from camp_contributions import EXTRA
-from campfire_monitor import FIXTURE
-from smoke import load
+from camp_fixture import EXTRA
+from camp_fixture import FIXTURE
+from harness import load
 
 # A real saved profile with Campfire positions and a Style card style.
 base, _ = load(before=FIXTURE + EXTRA)

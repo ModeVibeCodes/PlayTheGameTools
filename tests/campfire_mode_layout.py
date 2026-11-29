@@ -1,7 +1,7 @@
 """Campfire Monitor's own one-scroll page: reachability, search, callbacks and theme parity."""
-from camp_contributions import EXTRA
-from campfire_monitor import FIXTURE
-from smoke import load
+from camp_fixture import EXTRA
+from camp_fixture import FIXTURE
+from harness import load
 
 baseline,_=load(before=FIXTURE+EXTRA)
 baseline.execute('''

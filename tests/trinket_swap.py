@@ -2,7 +2,7 @@
 cooldowns, Hide out of combat, Layout and the settings page.
 
 Mock only: secure clicks, item swaps, tooltips and rendering need in-game checks."""
-from smoke import load
+from harness import load
 
 SETUP = r'''
 Constants={InventoryConstants={NumBagSlots=4}}

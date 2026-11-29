@@ -2,7 +2,7 @@
 
 Mock UI geometry/callback checks are not in-game visual or API acceptance.
 """
-from smoke import load
+from harness import load
 from weapon_fixture import SETUP
 
 inventory = r'''

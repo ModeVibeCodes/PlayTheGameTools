@@ -1,6 +1,6 @@
 """Focused Lua 5.1 fixtures; not native rendering/security acceptance."""
 import json
-from smoke import load
+from harness import load
 
 FIXTURE = r'''
 M=addon.LootSparkles

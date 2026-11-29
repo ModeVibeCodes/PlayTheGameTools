@@ -12,6 +12,8 @@ changes do not automatically synchronize with another repository or a live game.
    dependency order; keep Edition first and Init/ReleaseMetadata last.
 4. Install Python 3.12+ and the test dependency: `python -m pip install lupa`.
    Run `python tests/smoke.py` and `python tools/build_release.py`.
+   Run the whole `tests/` suite with `python tools/run_tests.py` (parallel;
+   `-j 1` runs one file at a time, words select tests by file name).
 5. Test a separate Forever installation with WoW closed while copying the built
    ZIP. Preserve your own SavedVariables. Never install into Retail or link your
    Git checkout into a live AddOns directory.

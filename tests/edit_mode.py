@@ -1,6 +1,6 @@
 """Layout mode: entry and exit, the bar, selection, Grid, combat, the Style card's
 position section and secret-value capability (mock only)."""
-from smoke import load
+from harness import load
 
 SETUP = r'''
 PlayerFrame=PlayerFrame or CreateFrame('Frame','PlayerFrame',UIParent)

@@ -1,6 +1,6 @@
 """Dungeon Loot icon/keybinding routing to its window, drag persistence and combat/lifecycle guards."""
 import xml.etree.ElementTree as ET
-from smoke import load
+from harness import load
 from build_release import payload
 
 files,_,_=payload()

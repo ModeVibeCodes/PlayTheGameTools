@@ -1,7 +1,7 @@
 """Contribution customization parity, actual controls and section jumps."""
-from camp_contributions import EXTRA
-from campfire_monitor import FIXTURE
-from smoke import load
+from camp_fixture import EXTRA
+from camp_fixture import FIXTURE
+from harness import load
 
 lua,_=load(before=FIXTURE+EXTRA)
 lua.execute(r'''

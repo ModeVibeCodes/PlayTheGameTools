@@ -1,5 +1,5 @@
 """One open window at a time and topmost-first Escape (mock only, not WoW)."""
-from smoke import load
+from harness import load
 
 lua, addon = load()
 lua.execute(r'''

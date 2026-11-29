@@ -1,7 +1,7 @@
 """Professions open through Blizzard's action template, from the bar and from one
 Quick Actions ring icon per profession. Mock only: the template is a bounded model,
 not proof that the Forever client dispatches the /cast."""
-from smoke import load
+from harness import load
 
 BEFORE = r'''
 function GetProfessions() return 11,nil,12,nil,14 end

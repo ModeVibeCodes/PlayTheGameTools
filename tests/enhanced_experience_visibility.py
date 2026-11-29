@@ -1,6 +1,6 @@
 """Provider visibility ownership and restoration fixtures; not native WoW."""
-from enhanced_experience_bar import SETUP
-from smoke import load
+from experience_fixture import SETUP
+from harness import load
 
 PROVIDERS = r'''
 StatusTrackingBarInfo={BarsEnum={Experience=3,Reputation=1}}

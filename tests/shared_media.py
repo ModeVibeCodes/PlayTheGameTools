@@ -1,5 +1,5 @@
 """SharedMedia/MyMedia activation, registration, manual disable and plain names."""
-from smoke import load
+from harness import load
 
 SETUP=r'''
 services={SharedMedia=0,SharedMedia_MyMedia=0};loadedServices={};enables={};loads={};saves=0

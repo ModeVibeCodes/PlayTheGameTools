@@ -1,7 +1,7 @@
 """v2 one-time styling reset: listed styling keys only, once per profile, with
 one notice. Mock only: no in-game rendering or SavedVariables write is claimed.
 """
-from smoke import load
+from harness import load
 
 # A pre-v2 profile (no v2StyleReset marker) with custom display styling, plus
 # behaviour, visibility, position and Style card values that must survive.
