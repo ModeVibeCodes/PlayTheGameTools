@@ -27,10 +27,18 @@ function M:CreateConfigPage(parent)
     -- Separators, offsets, the quest XP format and the session text's place stay
     -- saved, without a control.
     page:Section("Bar")
+    -- Play The Game: the bar styled in Layout. Blizzard: Forever's own bar art
+    -- (frame, 20 segments, rested marker) at Blizzard's height.
+    local lookButtons, refreshLook = W.Exclusive(page:Row("Bar Look", 48, {"blizzard", "native", "style"}),
+        {{label = "Play The Game", value = "ptg", width = 150}, {label = "Blizzard", value = "blizzard", width = 150}},
+        function() return self.db.barLook end, function(value) self:SetOption("barLook", value) end)
+    page.barLookButtons = lookButtons
+    page.refreshers[#page.refreshers + 1] = refreshLook
     Toggles({{"Show XP percent", "showXP"}, {"Show XP amounts", "showValues"}, {"Show rested XP", "showRested"},
         {"Show quest log XP", "showQuests"}, {"Rested overlay", "showRestedOverlay"}, {"Quest log overlay", "showQuestOverlay"}})
     page:Section("Session Text")
-    Toggles({{"Show session progress", "showSession"}, {"Show XP per hour", "showRate"}})
+    -- Line 1 is the time this level; line 2 holds session time and XP per hour.
+    Toggles({{"Show time this level", "showLevelTime"}, {"Show session progress", "showSession"}, {"Show XP per hour", "showRate"}})
     local reset = W.Button(page:Row("Session Tracking", 48), "Reset Session", 180, 28); reset:SetPoint("LEFT")
     reset:SetScript("OnClick", function() self:ResetSession() end)
     page:Finish(); return page

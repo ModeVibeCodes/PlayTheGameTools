@@ -4,6 +4,15 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
+- **Experience Bar**: the session clock and XP/hr now survive `/reload` and
+  a logout of up to 30 minutes (time logged out is not counted); longer breaks
+  start a new session. New first session line, **Show time this level**: your
+  class icon and time played at this level, from `/played`, saved per
+  character and restarted on level-up. The session line now reads
+  `Session: 00:42:10 - 6000 XP/hr`. See docs/ENHANCED_EXPERIENCE_BAR.md.
+- **Experience Bar → Bar Look**: new **Blizzard** choice that draws Forever's
+  own experience bar art (frame, 20 segments, rested marker, status bar text)
+  at Blizzard's height. **Play The Game** stays the default and is unchanged.
 - **Buff Reminders** (new, off by default): warns when your class buffs,
   poisons, imbues, totems, group buffs or food are missing or about to run
   out, for your class only. Timers are read out of combat and keep counting

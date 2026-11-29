@@ -55,10 +55,66 @@ no release publication or SavedVariables changes are part of this merge.
   Server-side bonuses and next-level reward scaling may differ from the estimate.
 - XP/log data refresh on relevant events; no quest polling. One one-second ticker
   updates only session text. Disable removes events and cancels the ticker.
-- Session time and XP/hr start at enable or `/reload`, include idle time and
+- Session time and XP/hr start when the bar is turned on, include idle time and
   exclude earlier XP. One-level rollover includes the previous level remainder;
   missing/multiple-level gaps mark rate `~`. **Reset Session** starts over.
-  Counters are runtime only; character/profile reloads do not share a session.
+- The session survives `/reload` and a logout of up to 30 minutes (2026-11-28).
+  `PLAYER_LOGOUT` (fired for both) saves elapsed time, XP gained, the `~` flag,
+  the last XP reading and `GetServerTime()` per character in
+  `PTGToolsDB.experienceSessions[characterKey].session`, outside profiles (the
+  Cooldown Profits precedent): profiles, exports and imports never carry it.
+  On load the session continues if that save is at most 30 minutes old; time
+  logged out is not counted, and XP gained since the save is added with the
+  rollover rules above. Older saves start a new session. Turning the bar off
+  removes the saved session. Each character has its own.
+- Session text has two lines (2026-11-28). Line 1, **Show time this level**:
+  the class icon (`|A:classicon-<class>|a`, else `UI-Classes-Circles` with
+  `CLASS_ICON_TCOORDS`, else none) and `Time this level: 02:14:05`
+  (`1d 03:12:44` past a day; `--:--:--` until known). Line 2, **Show session
+  progress** / **Show XP per hour**: `Session: 00:42:10 - 6000 XP/hr`. A line
+  hides when its switches are off; the ticker stops when all three are off.
+- Time this level comes only from `TIME_PLAYED_MSG` (`timePlayedThisLevel`),
+  from any requester: the player's `/played`, Class Training's ding timer or
+  another addon. It counts up from `GetTime()`, restarts at zero on
+  `PLAYER_LEVEL_UP` and is saved at logout beside the session
+  (`.level = {level, seconds, savedAt}`); /played does not run while logged
+  out, so a saved value for the current level is reused after reload or login
+  (a reload's few loading seconds are not added). The bar calls
+  `RequestTimePlayed` itself at most once per UI session, 10 seconds after it
+  starts or on `PLAYER_ENTERING_WORLD`, only when nothing is known for this
+  level and no request was seen (`hooksecurefunc("RequestTimePlayed")`, counted
+  only while the bar is on). That request prints the usual two `/played` chat
+  lines; they are not hidden, because replacing `ChatFrameUtil.DisplayTimePlayed`
+  would taint the chat frame.
+- **Bar → Bar Look** (2026-11-28): **Play The Game** (default, the bar
+  styled in Layout, unchanged) or **Blizzard**, which follows Forever's own
+  experience bar (`Blizzard_StatusTrackingBar`, Camelot constants and Mainline
+  templates, `forever` branch):
+  - height fixed at Blizzard's 17 px container so the frame art is not
+    stretched; your width and Layout's Scale/Opacity still apply;
+  - bar rectangle at (1, 2), width - 3 by 14 px, on
+    `UI-HUD-ExperienceBar-Background`; fill `UI-HUD-ExperienceBar-Fill-Experience`
+    / `-Fill-Rested` (by `GetRestState`), tinted only with **Use Native XP
+    Colors** off;
+  - rested forecast on `UI-HUD-ExperienceBar-Fill-Prediction`, 11 px tall from
+    the bar's bottom, untinted; the quest forecast is the same art desaturated
+    and tinted with the quest colour and opacity;
+  - `UI-HUD-ExperienceBar-Frame` centred at its atlas height, its width scaled
+    by width / 1192 (the native container), so the default container width
+    matches Blizzard exactly; hidden with Layout's **Background**;
+  - 19 `ui-hud-experiencebar-divider` dividers (3x10) at width / 20 steps,
+    rounded to whole pixels (Blizzard uses `PixelUtil.SetPoint`);
+  - rested marker `UI-HUD-ExperienceBar-Frame-Pip` (10x14) centred on the
+    forecast's end, shown only between 1% and 99% of the bar, like Blizzard's
+    `hideAtBarEdge`, and only with **Rested overlay** on;
+  - bar text in `TextStatusBarText`'s font (Friz Quadrata 10, outlined, white),
+    centred 1 px up, scaled by Layout's Text size. Text stays always shown with
+    the same switches (Blizzard shows its text on mouseover). Session text keeps
+    its own style.
+  - Each atlas is checked with `C_Texture.GetAtlasInfo`; a missing one falls back
+    to the flat texture (dividers become dark 75% lines). No gain flare or
+    level-up animation. Atlas names, sizes, segments and font are from source;
+    how the frame art looks at other widths needs native confirmation.
 - **Bar Text** and **Session Text** have independent fonts, sizes, outlines,
   colors, opacity, alignment and dash/dot separators. Session text also has its
   own width/horizontal offset, above/below placement and gap. Changing bar opacity
@@ -122,10 +178,12 @@ if `/reload` does not discover them. This does not publish a release.
 > **v2 (current page):** sidebar **Questing & Leveling** → **Experience Bar**
 > is one scroll. The header switch turns the module on or off. **Other XP
 > Bars:** **Hide Blizzard XP Bar**, **Hide Ellesmere XP Bar** (only while
-> Ellesmere's bars are loaded). **Bar:** **Show XP percent**, **Show XP
+> Ellesmere's bars are loaded). **Bar:** **Bar Look** (**Play The Game** /
+> **Blizzard**), **Show XP percent**, **Show XP
 > amounts**, **Show rested XP**, **Show quest log XP**, **Rested overlay**,
-> **Quest log overlay**. **Session Text:** **Show session progress**, **Show XP
-> per hour**, **Session Tracking** → **Reset Session**. Texture, fonts, colors
+> **Quest log overlay**. **Session Text:** **Show time this level**, **Show
+> session progress**, **Show XP per hour**, **Session Tracking** → **Reset
+> Session**. Texture, fonts, colors
 > and sizes are gone from this page; the bar is styled in the header's
 > **Layout** → click the bar → **Scale**, **Opacity**, **Text size**,
 > **Background**. Separators, offsets, the quest XP format and the session
@@ -140,6 +198,28 @@ if `/reload` does not discover them. This does not publish a release.
 > - **Navigation:** same page → **Session Text** → **Show session progress** /
 >   **Show XP per hour**; **Action:** toggle each, earn XP; **Required state:**
 >   OOC, module on; **Confirmation:** the session text shows or hides each part.
+> - **Navigation:** same page → **Bar** → **Bar Look** → **Blizzard**, then
+>   **Play The Game**; **Action:** pick each; **Required state:** OOC, module on,
+>   below max level with rested XP; **Confirmation:** Blizzard shows the native
+>   frame, 19 dividers, purple/blue fill, the rested forecast with its marker and
+>   Blizzard's small outlined text at Blizzard's height; Play The Game returns
+>   your previous bar exactly; the choice persists after `/reload`.
+> - **Navigation:** same page → **Session Text** → **Show time this level**;
+>   **Action:** turn it off and on, type `/played`, then level up once;
+>   **Required state:** OOC, module on, below max level; **Confirmation:** line 1
+>   shows your class icon and `Time this level:` matching the `/played` "Time
+>   played this level" line, counts up each second, restarts at `00:00:00` on
+>   level-up, and hides with the switch while line 2 stays.
+> - **Navigation:** none (the bar on screen); **Action:** earn XP for a few
+>   minutes, `/reload`; then log out, wait under 30 minutes, log back in on the
+>   same character; **Required state:** module on, below max level, **Show
+>   session progress** and **Show XP per hour** on; **Confirmation:** after the
+>   reload and the short logout, `Session:` continues from where it was (time
+>   logged out not added), XP/hr is unchanged, and no extra `/played` lines
+>   appear in chat.
+> - **Navigation:** none; **Action:** log out for more than 30 minutes, log in;
+>   **Required state:** module on; **Confirmation:** `Session: 00:00:00` and
+>   `0 XP/hr`, while `Time this level:` still shows the saved time.
 > - **Navigation:** `/ptg` header → **Layout** → click the Experience Bar →
 >   **Scale** / **Opacity** / **Text size** / **Background**; **Action:** change
 >   each, close Layout, `/reload`; **Required state:** OOC, module on;

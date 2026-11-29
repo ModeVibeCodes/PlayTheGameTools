@@ -61,7 +61,10 @@ assert(M:SetOption('restedOverlayColor',{0.9,0.2,0.3}) and M.db.nativeColors)
 assert(M.restedFill.vertexColor[1]==0.9 and M.xpFill.vertexColor[1]==0,'overlay color independent of native XP fill')
 assert(M:SetOption('questColor',{0.2,0.8,0.4}) and M.questFill.vertexColor[2]==0.8)
 assert(M.restedFill.vertexColor[1]==0.9 and M.restedFill.vertexColor[4]==0.45,'quest picker preserves rested color/opacity')
-assert(not M.text:GetText():find('|',1,true) and not M.sessionText:GetText():find('|',1,true))
+assert(not M.text:GetText():find('|',1,true),'no escape codes in bar text')
+-- Session text: line 1 time this level (class icon markup is its only escape), line 2 session.
+assert(M.sessionText:GetText():find('^|A:classicon%-rogue:13:13|a Time this level: %-%-:%-%-:%-%-\nSession: 00:00:00'),M.sessionText:GetText())
+assert(not M.sessionText:GetText():gsub('|A:classicon%-rogue:13:13|a',''):find('|',1,true))
 testClock=testClock+60;xp=520;FireEvent('PLAYER_XP_UPDATE','player')
 assert(M.sessionXP==100 and M.sessionText:GetText():find('6000 XP/hr'))
 local oldReads=reads;M.tick.callback();assert(reads==oldReads,'timer never scans log')
@@ -160,14 +163,24 @@ local cells={}
 for _,grid in ipairs(M.page.toggleGrids) do for _,cell in ipairs(grid) do cells[cell.label:GetText()]=cell end end
 for label,key in pairs({['Show XP percent']='showXP',['Show XP amounts']='showValues',['Show rested XP']='showRested',
  ['Show quest log XP']='showQuests',['Rested overlay']='showRestedOverlay',['Quest log overlay']='showQuestOverlay',
- ['Show session progress']='showSession',['Show XP per hour']='showRate'}) do
+ ['Show time this level']='showLevelTime',['Show session progress']='showSession',['Show XP per hour']='showRate'}) do
  local cell=assert(cells[label],'missing switch '..label);local was=M.db[key]
  cell.button.scripts.OnClick();assert(M.db[key]==not was,label..' saves '..key)
  cell.button.scripts.OnClick();assert(M.db[key]==was)
 end
 cells['Show XP per hour'].button.scripts.OnClick();cells['Show session progress'].button.scripts.OnClick()
-assert(not M.tick,'session ticker stops when both session switches are off')
+assert(M.tick and M.sessionText:IsShown(),'the time this level line keeps the clock')
+assert(not M.sessionText:GetText():find('Session',1,true),'session line hides when both of its switches are off')
+cells['Show time this level'].button.scripts.OnClick()
+assert(not M.tick and not M.sessionText:IsShown(),'session ticker stops when every session switch is off')
+cells['Show time this level'].button.scripts.OnClick()
 cells['Show XP per hour'].button.scripts.OnClick();cells['Show session progress'].button.scripts.OnClick()
+local look=M.page.barLookButtons
+assert(#look==2 and look[1].label:GetText()=='Play The Game' and look[2].label:GetText()=='Blizzard')
+look[2].scripts.OnClick();assert(M.db.barLook=='blizzard' and M.frame.height==17,'Bar Look saves the choice')
+look[1].scripts.OnClick();assert(M.db.barLook=='ptg')
+local found=false;for _,entry in ipairs(M.page.searchEntries) do found=found or entry.label=='Bar Look' end
+assert(found,'Bar Look is searchable')
 for _,label in ipairs({'Bar Text Vertical Offset','Bar Text Separator','Quest Log XP Format','Session Text Above Bar'}) do
  for _,entry in ipairs(M.page.searchEntries) do assert(entry.label~=label,'layout/format keys have no control: '..label) end
 end
@@ -201,5 +214,126 @@ GetQuestLogRewardXP=function(id) if id==11 then error('unavailable reward') end;
 FireEvent('QUEST_DATA_LOAD_RESULT',11,false)
 assert(not M.questKnown and M.questXP==900 and questRows[1].isCollapsed and questRows[4].isCollapsed)
 GetQuestLogRewardXP=reward;FireEvent('QUEST_DATA_LOAD_RESULT',11,true);assert(M.questKnown)
+''')
+# Session and time this level survive /reload (PLAYER_LOGOUT save) and a logout
+# of up to 30 minutes; each load below is a fresh UI with the saved variables.
+PERSIST = SETUP + r'''
+function GetServerTime() return serverTime end
+loggedIn=true;function IsLoggedIn() return loggedIn end
+requests=0; function RequestTimePlayed() requests=requests+1 end
+-- Count only this bar's requests: Class Training asks for its own ding timer.
+addon.ForeverClassTraining.RequestLevelPlayed=function() end
+function hooksecurefunc(name,hook)
+ local original=_G[name];_G[name]=function(...) original(...);hook(...) end
+end
+'''
+CHARACTER = "PTGToolsDB.experienceSessions['Player-Collaboration-Fixture']"
+first, _ = load(before=PERSIST + 'serverTime=1000000')
+first.execute(r'''
+local M=addon.EnhancedExperienceBar
+addon:SetModuleEnabled(M.id,true)
+assert(requests==1,'asks /played once when nothing is known for this level')
+assert(M.sessionText:GetText():find('Time this level: %-%-:%-%-:%-%-'))
+FireEvent('TIME_PLAYED_MSG',90000,3600)
+assert(M.sessionText:GetText():find('Time this level: 01:00:00'),M.sessionText:GetText())
+Advance(600);xp=520;FireEvent('PLAYER_XP_UPDATE','player');M:RenderSession()
+assert(M.sessionXP==100 and M.sessionText:GetText():find('Time this level: 01:10:00'))
+assert(M.sessionText:GetText():find('Session: 00:10:00'))
+FireEvent('PLAYER_LOGOUT')
+local saved=''' + CHARACTER + r'''
+assert(saved.session.elapsed==600 and saved.session.xp==100 and saved.session.savedAt==1000000)
+assert(saved.session.last.xp==520 and saved.level.level==20 and saved.level.seconds==4200)
+assert(addon.db.modules[M.id].experienceSessions==nil,'kept outside profiles')
+''')
+reload, _ = load(encoded=first.eval('addon.ProfileCodec.Encode(PTGToolsDB)'), before=PERSIST + 'serverTime=1000020;xp=560')
+reload.execute(r'''
+local M=addon.EnhancedExperienceBar
+assert(M.active and requests==0,'saved level time: no /played request after a reload')
+assert(M.sessionXP==140 and not M.sessionIncomplete,'XP gained across the reload is counted')
+M:RenderSession()
+assert(M.sessionText:GetText():find('Time this level: 01:10:00') and M.sessionText:GetText():find('Session: 00:10:00'))
+Advance(30);xp=10;level=21;maximum=1200;FireEvent('PLAYER_LEVEL_UP',21);FireEvent('PLAYER_XP_UPDATE','player')
+M:RenderSession()
+assert(M.sessionXP==590 and M.sessionText:GetText():find('Time this level: 00:00:00'),'a new level starts at zero')
+assert(requests==0,'level-up needs no request')
+FireEvent('PLAYER_LOGOUT')
+''')
+back, _ = load(encoded=reload.eval('addon.ProfileCodec.Encode(PTGToolsDB)'),
+               before=PERSIST + 'serverTime=1000020+1799;xp=10;level=21;maximum=1200')
+back.execute(r'''
+local M=addon.EnhancedExperienceBar
+assert(M.sessionXP==590 and requests==0,'a logout under 30 minutes continues the session')
+M:RenderSession();assert(M.sessionText:GetText():find('Session: 00:10:30'),'time logged out is not counted')
+FireEvent('PLAYER_LOGOUT')
+''')
+late, _ = load(encoded=back.eval('addon.ProfileCodec.Encode(PTGToolsDB)'),
+               before=PERSIST + 'serverTime=1000020+1799+1801;xp=10;level=22;maximum=1300')
+late.execute(r'''
+local M=addon.EnhancedExperienceBar
+assert(M.sessionXP==0 and not M.sessionIncomplete,'over 30 minutes away starts a new session')
+M:RenderSession();assert(M.sessionText:GetText():find('Session: 00:00:00'))
+assert(requests==1 and M.sessionText:GetText():find('Time this level: %-%-:%-%-:%-%-'),'saved time for another level is not used')
+addon:SetModuleEnabled(M.id,false)
+assert(''' + CHARACTER + r'''.session==nil,'turning the bar off ends its session')
+''')
+# First login: the bar starts before the player is logged in, and asks on
+# PLAYER_ENTERING_WORLD; a request from anyone else answers for it.
+login, _ = load(before=PERSIST + 'serverTime=1000000;loggedIn=false')
+login.execute(r'''
+local M=addon.EnhancedExperienceBar
+addon:SetModuleEnabled(M.id,true);assert(requests==0,'no request before login')
+loggedIn=true;FireEvent('PLAYER_ENTERING_WORLD');assert(requests==1)
+FireEvent('PLAYER_ENTERING_WORLD');assert(requests==1,'once per UI session')
+''')
+other, _ = load(before=PERSIST + 'serverTime=1000000;loggedIn=false')
+other.execute(r'''
+local M=addon.EnhancedExperienceBar
+RequestTimePlayed();assert(requests==1)
+addon:SetModuleEnabled(M.id,true);assert(requests==1 and not M.playedAsked,'a request made while off does not count')
+RequestTimePlayed();assert(requests==2 and M.playedAsked)
+loggedIn=true;FireEvent('PLAYER_ENTERING_WORLD');assert(requests==2,'another request answers for the bar')
+FireEvent('TIME_PLAYED_MSG',5000,125);M:RenderSession()
+assert(M.sessionText:GetText():find('Time this level: 00:02:05'))
+M.levelBase.seconds=2*86400+3*3600+4*60+5;M:RenderSession()
+assert(M.sessionText:GetText():find('Time this level: 2d 03:04:05'),'days past 24 hours')
+''')
+# Bar Look: the Blizzard look follows Forever's native bar geometry and art.
+look, _ = load(before=SETUP)
+look.execute(r'''
+local M=addon.EnhancedExperienceBar
+local function Recorder(t) function t:SetAtlas(atlas) self.atlas=atlas end end
+for _,t in ipairs({M.background,M.frameArt,M.xpFill,M.restedFill,M.questFill,M.pip}) do Recorder(t) end
+for _,t in ipairs(M.dividers) do Recorder(t) end
+C_Texture.GetAtlasInfo=function(atlas)
+ if atlas=='UI-HUD-ExperienceBar-Frame' then return {width=1200,height=24} end;return {}
+end
+addon:SetModuleEnabled(M.id,true)
+assert(M.db.barLook=='ptg' and M.frame.height==24,'Play The Game is the default look')
+assert(not M.frameArt:IsShown() and not M.dividers[1]:IsShown() and not M.pip:IsShown())
+assert(M:SetOption('barLook','blizzard') and M:IsBlizzardLook())
+assert(M.frame.height==17 and M.frame.width==600,'Blizzard height, your width')
+assert(M.frameArt:IsShown() and M.frameArt.atlas=='UI-HUD-ExperienceBar-Frame')
+assert(math.abs(M.frameArt.width-600*1200/1192)<0.001 and M.frameArt.height==24,'frame art scales with the width')
+assert(M.background.atlas=='UI-HUD-ExperienceBar-Background' and M.background.width==597 and M.background.height==14)
+assert(M.background.points[1][4]==1 and M.background.points[1][5]==2,'native bar rectangle')
+assert(#M.dividers==19 and M.dividers[19]:IsShown() and M.dividers[1].atlas=='ui-hud-experiencebar-divider')
+assert(M.dividers[1].points[1][4]==30 and M.dividers[10].points[1][4]==300 and M.dividers[1].width==3 and M.dividers[1].height==10,'every 5%')
+assert(M.xpFill.atlas=='UI-HUD-ExperienceBar-Fill-Rested' and math.abs(M.xpFill.width-597*0.42)<0.001 and M.xpFill.height==14)
+assert(M.restedFill.atlas=='UI-HUD-ExperienceBar-Fill-Prediction' and M.restedFill.height==11 and M.restedFill.vertexColor[1]==1,
+ 'rested forecast as Blizzard draws it')
+assert(not M.pip:IsShown(),'rested marker hidden past the bar edge')
+rested=200;FireEvent('UPDATE_EXHAUSTION')
+assert(M.pip:IsShown() and M.pip.atlas=='UI-HUD-ExperienceBar-Frame-Pip' and M.pip.width==10 and M.pip.height==14)
+assert(math.abs(M.pip.points[1][4]-(1+597*0.62))<0.001,'marker at the rested edge')
+assert(M.questFill:IsShown() and M.questFill.desaturated and M.questFill.vertexColor[2]==0.78,'quest forecast tinted gold')
+assert(M:SetOption('showRestedOverlay',false) and not M.pip:IsShown());assert(M:SetOption('showRestedOverlay',true))
+assert(M.text.font[2]==10 and M.text.font[3]=='OUTLINE' and M.text.points[1][5]==1,'Blizzard status bar text')
+assert(M.text:GetText():find('XP 42.0%%'),'the same bar text switches')
+assert(M:SetOption('height',40) and M.frame.height==17,'height stays native in this look')
+assert(not M:SetOption('barLook','retail'))
+C_Texture=nil;assert(M:SetOption('scale',105))
+assert(not M.frameArt:IsShown() and M.dividers[1].color[4]==0.75 and M.background.texture,'missing art falls back to flat')
+assert(M:SetOption('barLook','ptg') and M.frame.height==40 and not M.dividers[1]:IsShown() and not M.pip:IsShown())
+assert(not M.questFill.desaturated and M.restedFill.height==38,'Play The Game look unchanged')
 ''')
 print('PASS full-height overlays, all-log/hidden quest totals and restoration, texture choices, independent text, legacy migration, XP/session, modes/combat and profile reload')
