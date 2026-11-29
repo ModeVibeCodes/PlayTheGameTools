@@ -1,5 +1,5 @@
 """Quick Icon appearance, shared Edit Mode and the settings page's hardware binding editor."""
-from smoke import load
+from harness import load
 
 lua,_=load()
 lua.execute(r'''

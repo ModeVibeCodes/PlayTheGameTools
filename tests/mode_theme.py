@@ -1,5 +1,5 @@
 """Opt-in theme navigation, reload and preservation contracts; not native WoW."""
-from smoke import load
+from harness import load
 
 lua, _ = load()
 lua.execute('''

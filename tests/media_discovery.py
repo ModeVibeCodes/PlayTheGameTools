@@ -1,5 +1,5 @@
 """Known disabled providers, persisted LSM media, collisions and absent assets."""
-from smoke import load
+from harness import load
 
 SETUP=r'''
 installedProviders={AyijeUI=true,DisabledProvider=true,NewProvider=true}

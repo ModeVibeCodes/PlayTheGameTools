@@ -1,5 +1,5 @@
 """Dungeon Loot and Class Training browsers as standalone windows (v2)."""
-from smoke import load
+from harness import load
 
 SCRIPT = r'''
     local DL,CT,D=addon.DungeonLoot,addon.ForeverClassTraining,addon.Dialogs

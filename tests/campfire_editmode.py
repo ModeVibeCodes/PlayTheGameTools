@@ -1,6 +1,6 @@
 """Camp Buffs native-only duration and shared Edit Mode behavior (mock only)."""
-from campfire_monitor import FIXTURE
-from smoke import load
+from camp_fixture import FIXTURE
+from harness import load
 
 lua,_=load(before=FIXTURE)
 lua.execute(r'''

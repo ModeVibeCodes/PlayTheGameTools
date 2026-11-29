@@ -94,11 +94,24 @@ All checked in Blizzard's published Forever source (Gethe/wow-ui-source,
   (ADD), as `Blizzard_ItemButton/Shared/ItemButtonTemplate.xml`. Names still loading after
   login are requested with `C_Item.RequestLoadItemDataByID` and read again on
   `ITEM_DATA_LOAD_RESULT`.
-- **Swapping**: `C_Item.EquipItemByName(hyperlink or itemID, slot)` from the
-  menu row's own (plain) click, out of combat only, as the Buff Reminders
-  carrot reminder already does (Blizzard's `/equipslot` makes the same call,
-  `Blizzard_ChatFrameBase/Shared/SlashCommands.lua`). If the call itself
-  fails, chat says which trinket could not go in and why, and the menu stays
+- **Swapping**: from the menu row's own (plain) click, out of combat only,
+  the way the character sheet's swap flyout does it
+  (`PaperDollFrameItemFlyoutButton_OnClick` → `EquipmentManager_RunAction` →
+  `EquipmentManager_EquipContainerItem`, `Blizzard_FrameXML/Mainline/EquipmentManager.lua`,
+  which Forever loads): `ClearCursor`, `C_Container.PickupContainerItem(bag, slot)`,
+  `CursorHasItem`, `C_PaperDollInfo.CursorCanGoInSlot(invSlot)`,
+  `IsInventoryItemLocked(invSlot)`, then `PickupInventoryItem(invSlot)`. The
+  client plays the trinket's own pick-up and put-down sounds for that, as for
+  a swap on the character sheet; the worn trinket goes to the bag slot the
+  new one came from. The bag slot is the menu row's if it still holds the
+  trinket, else wherever it is now in your carried bags. When it can't go in
+  or the slot is still locked by the last swap, the cursor is cleared and the
+  swap refused. If those calls are missing or the item doesn't come up on the
+  cursor, `C_Item.EquipItemByName(hyperlink or itemID, slot)` (silent) does it
+  instead, as the Buff Reminders carrot reminder does (Blizzard's
+  `/equipslot` makes the same call,
+  `Blizzard_ChatFrameBase/Shared/SlashCommands.lua`). If a swap fails at
+  once, chat says which trinket could not go in and why, and the menu stays
   open. A refill of the open menu (bag and cooldown events) never hides or
   moves an icon that stays, since hiding the one under the mouse between press
   and release cancels its click. A queued pick is put on only if
@@ -120,7 +133,7 @@ dropped when the module is turned off. Nothing existing is changed.
 
 ## Limitations
 
-- Two copies of the same trinket show once; `EquipItemByName` picks which copy.
+- Two copies of the same trinket show once; the first in bag order goes on.
 - A swap the client refuses (for example while casting) is not retried; the
   bar shows what is actually worn.
 - A pick made in combat whose item left your bags before combat ended is
@@ -135,7 +148,7 @@ New files: restart the client once after updating.
 | T1 Turn on | `/ptg` → sidebar **Trinket Swap** | Turn on the page header switch | Out of combat | A small bar appears below and left of the screen centre with your two trinkets' own icons, numbered 1 and 2 |
 | T2 Use | The bar | Left-click a slot whose trinket has a Use effect | Trinket off cooldown | The effect fires; the slot shows the cooldown swipe and time left counting down |
 | T3 Use in combat | The bar | Enter combat, then left-click the other slot | A Use trinket worn there | It is used in combat; no error |
-| T4 Swap | The bar | Point at Trinket 1, point at an icon in the menu, then click it | Out of combat; another trinket in your bags | A column of your bag trinkets' icons opens above Trinket 1. The icon you point at lights up and shows its item tooltip beside it with the comparison to your worn trinkets. The one you click goes into Trinket 1 and the slot shows a 30-second wait |
+| T4 Swap | The bar | Point at Trinket 1, point at an icon in the menu, then click it | Out of combat; another trinket in your bags | A column of your bag trinkets' icons opens above Trinket 1. The icon you point at lights up and shows its item tooltip beside it with the comparison to your worn trinkets. The one you click goes into Trinket 1 with the same pick-up and put-down sounds as dragging it from your bags onto the character sheet's trinket slot, and the slot shows a 30-second wait |
 | T5 Swap in combat | The bar | In combat, point at Trinket 2 and click an icon; then leave combat | **Swap after combat** on | The pick shows as a small gold-edged icon in the slot's corner and gets a gold edge in the menu; when combat ends it goes into Trinket 2 |
 | T6 Cancel | The bar | In combat, pick a trinket for a slot, then right-click that slot | As T5 | The corner icon goes away; nothing is swapped after combat |
 | T7 Use effect filter | Sidebar **Trinket Swap** → **Swap menu** | Tick **Only trinkets with a Use effect**, then point at a slot | A passive trinket in your bags | The passive trinket is no longer in the menu |

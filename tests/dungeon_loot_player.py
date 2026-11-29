@@ -1,5 +1,5 @@
 """Player eligibility, per-card quest-log progress and visible-only event refresh."""
-from smoke import load
+from harness import load
 
 lua,_=load()
 lua.execute(r'''

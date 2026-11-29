@@ -13,6 +13,17 @@ sources and manual checks: [Buff Reminders](BUFF_REMINDERS.md#making-one).
 `tests/buff_reminders.py` covers it. Native confirmation is pending; new TOC
 file: restart the client once.
 
+Test suite speed (branch `t3/test-suite-speed`, 2026-11-29): `tests/harness.py`
+holds `load()` (moved verbatim from `tests/smoke.py`, which imports it) and reads
+and validates `build_release.payload()` once per process. Shared mocks moved out
+of test bodies, as `tests/weapon_fixture.py` did: `tests/camp_fixture.py`
+(`FIXTURE`, `EXTRA`) and `tests/experience_fixture.py` (`SETUP`). Importing a
+test file used to run that whole test again (every file re-ran smoke, ZIP
+included); now each test runs once. `python tools/run_tests.py` runs every file in
+its own process in parallel and prints full output for failures. New shared setup
+goes in a `*_fixture.py` module (the runner skips those and `harness.py`), never
+in a test file that others import.
+
 Trinket Swap (branch `t3/trinket-swap-ui`, 2026-11-28): new opt-in module
 `trinketSwap` (Quality of Life), designed in the PTG v2 design artifact. Three
 new TOC entries: `Modules\TrinketSwap.lua` (settings, slot and bag reads,

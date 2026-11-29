@@ -3,7 +3,7 @@ deaths, resources, totems, text mode, group watcher, secure click layer,
 Layout Style card groups, retired Rogue Tools adoption and profile validation.
 Mock only: native aura secrecy, secure casting and rendering need in-game checks."""
 from weapon_fixture import SETUP
-from smoke import load
+from harness import load
 
 BR = r'''
 testClass='MAGE';testAurasSecret=false;testNoMana=false;testPet=false;testGroup=false

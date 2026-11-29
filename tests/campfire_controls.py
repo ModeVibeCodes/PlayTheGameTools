@@ -1,6 +1,6 @@
-from camp_contributions import EXTRA
-from campfire_monitor import FIXTURE
-from smoke import load
+from camp_fixture import EXTRA
+from camp_fixture import FIXTURE
+from harness import load
 
 NATIVE_GEOMETRY=r'''
 local create=CreateFrame

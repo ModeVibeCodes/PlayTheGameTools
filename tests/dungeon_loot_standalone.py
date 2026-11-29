@@ -1,5 +1,5 @@
 """Standalone data, native coordinate conversion and redistribution contract."""
-from smoke import load
+from harness import load
 from build_release import payload
 
 lua,_=load()

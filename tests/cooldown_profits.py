@@ -2,7 +2,7 @@
 
 Mock UI and mock C_TradeSkillUI/Auctionator only; not in-game acceptance.
 """
-from smoke import load
+from harness import load
 
 SETUP = r'''
 testServerTime=1000000

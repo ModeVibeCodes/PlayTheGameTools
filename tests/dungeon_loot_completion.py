@@ -1,5 +1,5 @@
 """Completion history, deduplicated chain tasks, card alignment and bracket jumps."""
-from smoke import load
+from harness import load
 
 lua,_=load()
 lua.execute(r'''
