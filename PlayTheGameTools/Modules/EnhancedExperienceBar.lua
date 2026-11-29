@@ -27,7 +27,14 @@ M.ranges = { width = {180, 1600, 10}, height = {12, 80, 1}, scale = {50, 200, 5}
     opacity = {10, 100, 5}, overlayOpacity = {10, 100, 5}, fontSize = {8, 28, 1},
     sessionFontSize = {8, 24, 1}, textOffset = {-100, 100, 1}, sessionGap = {0, 80, 1},
     restedOpacity = {10, 100, 5}, questOpacity = {10, 100, 5}, textOpacity = {10, 100, 5},
-    sessionOpacity = {10, 100, 5}, sessionWidth = {180, 1600, 10}, sessionX = {-500, 500, 1} }
+    sessionOpacity = {10, 100, 5}, sessionWidth = {180, 1600, 10}, sessionX = {-500, 500, 1},
+    textX = {-500, 500, 1}, sessionY = {-100, 100, 1}, levelX = {-500, 500, 1}, levelY = {-100, 100, 1},
+    levelFontSize = {8, 24, 1}, levelOpacity = {10, 100, 5} }
+-- Where each text sits: inside the bar, above it or below it, at its left,
+-- centre or right edge. Offsets move it from there.
+M.POSITIONS = {insideLeft = {"inside", "LEFT"}, insideCenter = {"inside", "CENTER"}, insideRight = {"inside", "RIGHT"},
+    aboveLeft = {"above", "LEFT"}, aboveCenter = {"above", "CENTER"}, aboveRight = {"above", "RIGHT"},
+    belowLeft = {"below", "LEFT"}, belowCenter = {"below", "CENTER"}, belowRight = {"below", "RIGHT"}}
 local defaults = { width = 600, height = 24, scale = 100, opacity = 100, overlayOpacity = 75,
     font = "game", fontMedia = "", fontSize = 12, sessionFontSize = 11, outline = true,
     textOffset = 0, sessionGap = 6, sessionAbove = false, align = "CENTER", blizzardStyle = false,
@@ -40,7 +47,23 @@ local defaults = { width = 600, height = 24, scale = 100, opacity = 100, overlay
     restedOpacity = 45, questOpacity = 35, textOpacity = 100, sessionOpacity = 100,
     sessionFont = "game", sessionFontMedia = "", sessionOutline = true, sessionAlign = "CENTER",
     sessionTextColor = {0.95, 0.96, 1}, sessionWidth = 600, sessionX = 0,
-    barChoice = "ptg", hideBlizzardXP = false, hideEllesmereXP = false, barLook = "ptg" }
+    barChoice = "ptg", hideBlizzardXP = false, hideEllesmereXP = false, barLook = "ptg",
+    -- Text places (Layout Style card). They replace align, sessionAlign,
+    -- sessionAbove, sessionGap and sessionWidth, which stay saved but unread;
+    -- textOffset is the bar text's Y offset and sessionX the session text's X.
+    textPosition = "insideLeft", textX = 0, sessionPosition = "belowLeft", sessionY = 0,
+    levelPosition = "belowRight", levelX = 0, levelY = 0, nativeText = true,
+    levelFont = "game", levelFontMedia = "", levelFontSize = 11, levelOutline = true,
+    levelTextColor = {0.95, 0.96, 1}, levelOpacity = 100 }
+M.defaults = defaults
+-- Settings the Layout Style card edits; its Reset returns them to defaults.
+M.STYLE_KEYS = {"width", "height", "barTexture", "nativeColors", "normalColor", "restedColor", "restedOverlayColor",
+    "restedOpacity", "questColor", "questOpacity", "backgroundColor", "borderColor",
+    "textPosition", "textX", "textOffset", "font", "fontMedia", "fontSize", "outline", "textColor", "textOpacity", "nativeText",
+    "sessionPosition", "sessionX", "sessionY", "sessionFont", "sessionFontMedia", "sessionFontSize", "sessionOutline",
+    "sessionTextColor", "sessionOpacity",
+    "levelPosition", "levelX", "levelY", "levelFont", "levelFontMedia", "levelFontSize", "levelOutline",
+    "levelTextColor", "levelOpacity"}
 function M.Initialize(db)
     if db.restedOverlayColor == nil and db.nativeColors == false and type(db.restedColor) == "table" then
         db.restedOverlayColor = {unpack(db.restedColor)}
@@ -49,6 +72,13 @@ function M.Initialize(db)
     if db.barTexture == nil then db.barTexture = db.blizzardStyle and "blizzardXP" or "default" end
     for target, source in pairs({sessionFont = "font", sessionFontMedia = "fontMedia", sessionOutline = "outline",
         sessionAlign = "align", sessionTextColor = "textColor", sessionWidth = "width"}) do
+        if db[target] == nil and db[source] ~= nil then
+            db[target] = type(db[source]) == "table" and {unpack(db[source])} or db[source]
+        end
+    end
+    -- Time this level got its own text: it starts with the session text's look.
+    for target, source in pairs({levelFont = "sessionFont", levelFontMedia = "sessionFontMedia", levelFontSize = "sessionFontSize",
+        levelOutline = "sessionOutline", levelTextColor = "sessionTextColor", levelOpacity = "sessionOpacity"}) do
         if db[target] == nil and db[source] ~= nil then
             db[target] = type(db[source]) == "table" and {unpack(db[source])} or db[source]
         end
@@ -69,6 +99,11 @@ function M.Initialize(db)
     assert(db.sessionFont == "game" or db.sessionFont == "chat", "Invalid session font")
     assert(#db.sessionFontMedia <= 160, "Invalid session font media")
     assert(db.sessionAlign == "LEFT" or db.sessionAlign == "CENTER" or db.sessionAlign == "RIGHT", "Invalid session alignment")
+    assert(db.levelFont == "game" or db.levelFont == "chat", "Invalid level time font")
+    assert(#db.levelFontMedia <= 160, "Invalid level time font media")
+    for _, key in ipairs({"textPosition", "sessionPosition", "levelPosition"}) do
+        assert(M.POSITIONS[db[key]], "Invalid experience text position: " .. key)
+    end
     assert(db.questFormat == "percent" or db.questFormat == "value" or db.questFormat == "both", "Invalid quest XP format")
     assert(db.separator == "dash" or db.separator == "dot", "Invalid experience separator")
     assert(db.sessionSeparator == "dash" or db.sessionSeparator == "dot", "Invalid session separator")
@@ -80,18 +115,36 @@ function M.Initialize(db)
 end
 function M:CanConfigure() return not InCombatLockdown() and not UnitAffectingCombat("player") end
 function M:GetFonts() return addon.Media:GetFonts() end
-function M:SetOption(key, value)
-    if not self:CanConfigure() or defaults[key] == nil then return false end
-    local copy = addon.ProfileCodec.Copy(self.db); copy[key] = value
+-- A font choice clears its shared-media font; SetOptions sets both at once.
+local MEDIA = {font = "fontMedia", sessionFont = "sessionFontMedia", levelFont = "levelFontMedia"}
+-- Validates every change together and applies all of them or none.
+function M:SetOptions(changes)
+    if not self:CanConfigure() or type(changes) ~= "table" then return false end
+    for key in pairs(changes) do if defaults[key] == nil then return false end end
+    local copy = addon.ProfileCodec.Copy(self.db)
+    for key, value in pairs(changes) do copy[key] = value end
     if not pcall(self.Initialize, copy) then return false end
-    self.db[key] = copy[key]
-    if key == "font" then self.db.fontMedia = "" end
-    if key == "sessionFont" then self.db.sessionFontMedia = "" end
-    if key == "barChoice" or key == "hideBlizzardXP" or key == "hideEllesmereXP" then
+    for key in pairs(changes) do self.db[key] = copy[key] end
+    if changes.barChoice ~= nil or changes.hideBlizzardXP ~= nil or changes.hideEllesmereXP ~= nil then
         self:SyncOtherBars(); addon.EditMode:RefreshElements()
     end
-    if key == "showSession" or key == "showRate" or key == "showLevelTime" then self:SyncSessionTicker() end
-    if key == "showLevelTime" then self:AskLevelTime() end
+    if changes.showSession ~= nil or changes.showRate ~= nil or changes.showLevelTime ~= nil then self:SyncSessionTicker() end
+    if changes.showLevelTime ~= nil then self:AskLevelTime() end
+    self:ApplyAppearance(); if self.page then self.page:Refresh() end
+    return true
+end
+function M:SetOption(key, value)
+    local changes = {[key] = value}
+    if MEDIA[key] then changes[MEDIA[key]] = "" end
+    return self:SetOptions(changes)
+end
+-- Reset on the Layout Style card: the bar's size, look and every text.
+function M:ResetStyle()
+    if not self:CanConfigure() then return false end
+    for _, key in ipairs(M.STYLE_KEYS) do
+        local value = defaults[key]
+        self.db[key] = type(value) == "table" and {unpack(value)} or value
+    end
     self:ApplyAppearance(); if self.page then self.page:Refresh() end
     return true
 end

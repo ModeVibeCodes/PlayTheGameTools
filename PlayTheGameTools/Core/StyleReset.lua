@@ -36,7 +36,9 @@ R.lists={
     -- questFormat, separator, sessionSeparator, showSession, showRate, showLevelTime,
     -- sessionAbove, showRestedOverlay, showQuestOverlay, textOffset,
     -- sessionGap, sessionX (offsets), barChoice, hide*XP, blizzardStyle,
-    -- barLook (a page choice, added after v2).
+    -- barLook (a page choice, added after v2), and the text places and
+    -- time-this-level text added after v2 (*Position, textX, sessionY,
+    -- level*, nativeText).
     {module="enhancedExperienceBar",keys={"barTexture","width","height","scale","opacity","restedOpacity","questOpacity",
         "outline","font","fontMedia","fontSize","textOpacity","textColor","align",
         "sessionFontSize","sessionWidth","sessionOpacity","sessionOutline","sessionFont","sessionFontMedia",

@@ -67,11 +67,12 @@ no release publication or SavedVariables changes are part of this merge.
   logged out is not counted, and XP gained since the save is added with the
   rollover rules above. Older saves start a new session. Turning the bar off
   removes the saved session. Each character has its own.
-- Session text has two lines (2026-11-28). Line 1, **Show time this level**:
-  the class icon (`|A:classicon-<class>|a`, else `UI-Classes-Circles` with
+- Session information is two texts (2026-11-28; placed separately since
+  2026-11-29). **Show time this level**: the class icon
+  (`|A:classicon-<class>|a`, else `UI-Classes-Circles` with
   `CLASS_ICON_TCOORDS`, else none) and `Time this level: 02:14:05`
-  (`1d 03:12:44` past a day; `--:--:--` until known). Line 2, **Show session
-  progress** / **Show XP per hour**: `Session: 00:42:10 - 6000 XP/hr`. A line
+  (`1d 03:12:44` past a day; `--:--:--` until known). **Show session
+  progress** / **Show XP per hour**: `Session: 00:42:10 - 6000 XP/hr`. A text
   hides when its switches are off; the ticker stops when all three are off.
 - Time this level comes only from `TIME_PLAYED_MSG` (`timePlayedThisLevel`),
   from any requester: the player's `/played`, Class Training's ding timer or
@@ -108,18 +109,46 @@ no release publication or SavedVariables changes are part of this merge.
     forecast's end, shown only between 1% and 99% of the bar, like Blizzard's
     `hideAtBarEdge`, and only with **Rested overlay** on;
   - bar text in `TextStatusBarText`'s font (Friz Quadrata 10, outlined, white),
-    centred 1 px up, scaled by Layout's Text size. Text stays always shown with
-    the same switches (Blizzard shows its text on mouseover). Session text keeps
-    its own style.
+    1 px up, scaled by Layout's Text size, while the Style card's **Bar text →
+    Blizzard text** is on (default); off, the bar text uses its own font, size,
+    outline and colour. Its place still follows **Bar text → Position**. Text
+    stays always shown with the same switches (Blizzard shows its text on
+    mouseover). Texts above or below the bar keep clear of the frame art (they
+    start past half the art's extra height).
   - Each atlas is checked with `C_Texture.GetAtlasInfo`; a missing one falls back
     to the flat texture (dividers become dark 75% lines). No gain flare or
     level-up animation. Atlas names, sizes, segments and font are from source;
     how the frame art looks at other widths needs native confirmation.
-- **Bar Text** and **Session Text** have independent fonts, sizes, outlines,
-  colors, opacity, alignment and dash/dot separators. Session text also has its
-  own width/horizontal offset, above/below placement and gap. Changing bar opacity
-  does not fade either text element. Existing shared text preferences are copied
-  into separate session defaults once, preserving the prior appearance.
+- Text places and styling (2026-11-29), on the bar's **Layout** Style card
+  (settings page **Bar** → **Size, Look & Text** → **Customize Bar** opens it).
+  Groups, only the first open at first:
+  - **Bar:** **Look**, **Width**, **Height** (Play The Game look; Blizzard
+    stays 17 px), **Texture** (Play The Game Tools Default, Flat, Blizzard
+    experience bar, Blizzard status bar, SharedMedia bars).
+  - **Bar colours:** **Blizzard colours**, **XP colour**, **Rested colour**,
+    **Rested overlay**, **Rested opacity**, **Quest overlay**, **Quest
+    opacity**, **Background colour**, **Border colour**.
+  - **Bar text**, **Session text**, **Time this level**, each with
+    **Position** (Inside / Above / Below, each left, centre or right), **X
+    offset**, **Y offset**, **Font**, **Size**, **Outline**, **Colour**,
+    **Opacity**; **Bar text** also has **Blizzard text**.
+  - Defaults: bar text inside at the left; session text under the bar at the
+    left; time this level on the same line at the right. Inside texts are as
+    wide as the bar (4 px in from its edge) and justified to their side;
+    outside texts size to their content, 3 px from the bar's edge.
+  - Session text and time this level at the same Above or Below place stack:
+    time this level nearer the bar, session beyond it.
+  - The card's **Reset** returns all of these to their defaults (with Scale,
+    Opacity, Text size, Background and position). The page's switches are not
+    part of it, and neither is the look (**Look** on the card and **Bar Look**
+    on the page edit the same choice).
+  - Saved as `textPosition`/`textX`/`textOffset` (bar text Y),
+    `sessionPosition`/`sessionX`/`sessionY`, `levelPosition`/`levelX`/`levelY`
+    and the `level*` font keys, which start as a copy of the session text's
+    font, size, outline, colour and opacity. The earlier `align`,
+    `sessionAlign`, `sessionAbove`, `sessionGap` and `sessionWidth` stay saved,
+    unread. Bar and session dash/dot separators stay saved with no control.
+  - Changing bar opacity does not fade any text.
 - Width/height/scale, opacity, text offset, label visibility, colors and managed anchors/offsets are editable
   OOC. Normal play is position-locked; Edit Mode permits movement. Max-level hiding
   defaults on, with explicitly marked sample data in Preview/Edit Mode.
@@ -183,11 +212,11 @@ if `/reload` does not discover them. This does not publish a release.
 > amounts**, **Show rested XP**, **Show quest log XP**, **Rested overlay**,
 > **Quest log overlay**. **Session Text:** **Show time this level**, **Show
 > session progress**, **Show XP per hour**, **Session Tracking** → **Reset
-> Session**. Texture, fonts, colors
-> and sizes are gone from this page; the bar is styled in the header's
-> **Layout** → click the bar → **Scale**, **Opacity**, **Text size**,
-> **Background**. Separators, offsets, the quest XP format and the session
-> text's place stay saved with no control. Manual checks for v2:
+> Session**. **Bar** → **Size, Look & Text** → **Customize Bar** opens
+> **Layout** with the bar's Style card: **Scale**, **Opacity**, **Text size**,
+> **Background**, then the **Bar**, **Bar colours**, **Bar text**, **Session
+> text** and **Time this level** groups. Separators and the quest XP format
+> stay saved with no control. Manual checks for v2:
 >
 > - **Navigation:** `/ptg` → **Questing & Leveling** → **Experience Bar** →
 >   **Bar** → **Show XP percent** / **Show XP amounts** / **Show rested XP** /
@@ -206,10 +235,11 @@ if `/reload` does not discover them. This does not publish a release.
 >   your previous bar exactly; the choice persists after `/reload`.
 > - **Navigation:** same page → **Session Text** → **Show time this level**;
 >   **Action:** turn it off and on, type `/played`, then level up once;
->   **Required state:** OOC, module on, below max level; **Confirmation:** line 1
->   shows your class icon and `Time this level:` matching the `/played` "Time
->   played this level" line, counts up each second, restarts at `00:00:00` on
->   level-up, and hides with the switch while line 2 stays.
+>   **Required state:** OOC, module on, below max level; **Confirmation:** your
+>   class icon and `Time this level:` (under the bar at the right by default)
+>   match the `/played` "Time played this level" line, count up each second,
+>   restart at `00:00:00` on level-up, and hide with the switch while the
+>   session text stays.
 > - **Navigation:** none (the bar on screen); **Action:** earn XP for a few
 >   minutes, `/reload`; then log out, wait under 30 minutes, log back in on the
 >   same character; **Required state:** module on, below max level, **Show
@@ -224,6 +254,33 @@ if `/reload` does not discover them. This does not publish a release.
 >   **Scale** / **Opacity** / **Text size** / **Background**; **Action:** change
 >   each, close Layout, `/reload`; **Required state:** OOC, module on;
 >   **Confirmation:** the bar follows each value and keeps it after reload.
+> - **Navigation:** same page → **Bar** → **Size, Look & Text** → **Customize
+>   Bar**; **Action:** click it; **Required state:** OOC, module on;
+>   **Confirmation:** Layout opens with the Experience Bar's Style card,
+>   **Bar** group open.
+> - **Navigation:** Style card → **Bar** → **Width** / **Height** / **Texture**,
+>   then **Bar colours** → each colour and opacity; **Action:** change each;
+>   **Required state:** OOC, **Look** Play The Game; **Confirmation:** the bar
+>   resizes and recolours live and keeps it after `/reload`.
+> - **Navigation:** none (the bar on screen); **Action:** look; **Required
+>   state:** module on, all session switches on, text places never changed on
+>   the card; **Confirmation:** bar text inside at the left; `Session: … - …
+>   XP/hr` under the bar at the left; class icon and `Time this level:` on the
+>   same line at the right.
+> - **Navigation:** Style card → **Bar text** / **Session text** / **Time this
+>   level** → **Position**, **X offset**, **Y offset**, **Font**, **Size**,
+>   **Outline**, **Colour**, **Opacity**; **Action:** change each; then set
+>   **Session text** and **Time this level** both to **Below, left**;
+>   **Required state:** OOC, module on; **Confirmation:** only that text
+>   changes; the two at one place stack (time this level nearer the bar).
+> - **Navigation:** Style card → **Bar** → **Look** → **Blizzard**, then **Bar
+>   text** → **Blizzard text** off and on; **Action:** toggle; **Required
+>   state:** OOC; **Confirmation:** on, Blizzard's small outlined white text;
+>   off, the bar text's own font, size and colour. Texts under the bar sit
+>   clear of the frame art.
+> - **Navigation:** Style card → **Reset**; **Action:** click; **Required
+>   state:** OOC; **Confirmation:** size, texture, colours and all three texts
+>   return to the defaults above; page switches and the look are unchanged.
 >
 > The numbered checks below describe the earlier layout; their Bar Appearance,
 > Bar Texture, font and Colors paths no longer exist.

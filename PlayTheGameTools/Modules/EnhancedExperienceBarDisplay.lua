@@ -42,20 +42,124 @@ function M:CreateDisplay()
     self.pip = f:CreateTexture(nil, "ARTWORK", nil, 6); self.pip:Hide()
     self.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     self.sessionText = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    self.levelText = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     -- Establish native geometry before registering an owned frame.
     f:Show()
-    local ok, reason = addon.PositionManager:RegisterElement(self.id, f, {moduleId = self.id,
+    local PM = addon.PositionManager
+    local ok, reason = PM:RegisterElement(self.id, f, {moduleId = self.id,
         defaultPosition = {target = "screen", placement = "center", x = 0, y = -300},
         canDrag = function() return self.active == true end,
         onStyleChanged = function() self:ApplyAppearance() end})
     assert(ok, "Play The Game Tools: experience position registration failed: " .. tostring(reason))
+    -- The bar's size, look and texts are edited on its Layout Style card.
+    local element = PM.elements[self.id]
+    element.styleGroups = self:StyleGroups()
+    element.onLayoutReset = function() self:ResetStyle() end
     self:ApplyAppearance(); f:Hide()
+end
+
+-- Layout Style card groups. Only the first starts open.
+local TEXTURES = {{id = "default", label = "Play The Game Tools Default"}, {id = "flat", label = "Flat"},
+    {id = "blizzardXP", label = "Blizzard experience bar"}, {id = "blizzardStatus", label = "Blizzard status bar"}}
+local LOOKS = {{id = "ptg", label = "Play The Game"}, {id = "blizzard", label = "Blizzard"}}
+local POSITION_CHOICES = {
+    {id = "insideLeft", label = "Inside, left"}, {id = "insideCenter", label = "Inside, centre"}, {id = "insideRight", label = "Inside, right"},
+    {id = "aboveLeft", label = "Above, left"}, {id = "aboveCenter", label = "Above, centre"}, {id = "aboveRight", label = "Above, right"},
+    {id = "belowLeft", label = "Below, left"}, {id = "belowCenter", label = "Below, centre"}, {id = "belowRight", label = "Below, right"}}
+M.POSITION_CHOICES = POSITION_CHOICES
+-- The three texts and the settings each one reads.
+local TEXTS = {
+    {field = "text", title = "Bar text", font = "font", media = "fontMedia", size = "fontSize", outline = "outline",
+        color = "textColor", opacity = "textOpacity", position = "textPosition", x = "textX", y = "textOffset"},
+    {field = "sessionText", title = "Session text", font = "sessionFont", media = "sessionFontMedia", size = "sessionFontSize",
+        outline = "sessionOutline", color = "sessionTextColor", opacity = "sessionOpacity", position = "sessionPosition",
+        x = "sessionX", y = "sessionY"},
+    {field = "levelText", title = "Time this level", font = "levelFont", media = "levelFontMedia", size = "levelFontSize",
+        outline = "levelOutline", color = "levelTextColor", opacity = "levelOpacity", position = "levelPosition",
+        x = "levelX", y = "levelY"}}
+M.TEXTS = TEXTS
+function M:StyleGroups()
+    local function Get(key) return function() return self.db[key] end end
+    local function Set(key) return function(value) self:SetOption(key, value) end end
+    local function Slider(key, label, suffix)
+        local r = M.ranges[key]
+        return {kind = "slider", label = label, min = r[1], max = r[2], step = r[3], suffix = suffix, get = Get(key), set = Set(key)}
+    end
+    local function Select(key, label, choices) return {kind = "select", label = label, choices = choices, get = Get(key), set = Set(key)} end
+    local function Color(key, label) return {kind = "color", label = label, get = Get(key), set = Set(key)} end
+    local function Toggle(key, label) return {kind = "toggle", label = label, get = Get(key), set = Set(key)} end
+    local function Textures()
+        local out = {}
+        for _, choice in ipairs(TEXTURES) do out[#out + 1] = choice end
+        for _, bar in ipairs(addon.Media:GetStatusBars()) do
+            if bar.key ~= "default" then out[#out + 1] = {id = bar.key, label = bar.label} end
+        end
+        return out
+    end
+    local function Fonts()
+        local out = {}
+        for _, font in ipairs(addon.Media:GetFonts()) do out[#out + 1] = {id = font.key, label = font.label} end
+        return out
+    end
+    -- A font is saved as font ("game"/"chat") plus its shared-media name.
+    local function FontRow(spec)
+        return {kind = "select", label = "Font", choices = Fonts,
+            get = function()
+                local media = self.db[spec.media]
+                return media ~= "" and ("media:" .. media) or self.db[spec.font]
+            end,
+            set = function(id)
+                if type(id) ~= "string" then return end
+                if id:sub(1, 6) == "media:" then self:SetOptions({[spec.font] = "game", [spec.media] = id:sub(7)})
+                else self:SetOptions({[spec.font] = id, [spec.media] = ""}) end
+            end}
+    end
+    local groups = {{title = "Bar", rows = {
+        Select("barLook", "Look", LOOKS),
+        Slider("width", "Width"), Slider("height", "Height"),
+        Select("barTexture", "Texture", Textures)}},
+        -- Colours fold separately so the open Bar group stays short.
+        {title = "Bar colours", rows = {
+        Toggle("nativeColors", "Blizzard colours"),
+        Color("normalColor", "XP colour"), Color("restedColor", "Rested colour"),
+        Color("restedOverlayColor", "Rested overlay"), Slider("restedOpacity", "Rested opacity", "%"),
+        Color("questColor", "Quest overlay"), Slider("questOpacity", "Quest opacity", "%"),
+        Color("backgroundColor", "Background colour"), Color("borderColor", "Border colour")}}}
+    for _, spec in ipairs(TEXTS) do
+        local rows = {Select(spec.position, "Position", POSITION_CHOICES), Slider(spec.x, "X offset"), Slider(spec.y, "Y offset"),
+            FontRow(spec), Slider(spec.size, "Size"), Toggle(spec.outline, "Outline"), Color(spec.color, "Colour"),
+            Slider(spec.opacity, "Opacity", "%")}
+        -- In the Blizzard look the bar text can keep Blizzard's own font.
+        if spec.field == "text" then rows[#rows + 1] = Toggle("nativeText", "Blizzard text") end
+        groups[#groups + 1] = {title = spec.title, rows = rows}
+    end
+    return groups
+end
+
+-- Puts one text at its place: inside the bar (as wide as the bar, justified
+-- to its side) or outside it (its own width, GAP px from the edge). `stack`
+-- is a text at the same outside place to sit beyond instead of the bar;
+-- `overhang` is how far frame art reaches past the bar's edges.
+local PAD, GAP = 4, 3
+local function PlaceText(text, frame, place, x, y, width, stack, overhang)
+    local where, side = place[1], place[2]
+    local suffix = side == "CENTER" and "" or side
+    text:ClearAllPoints(); text:SetJustifyH(side)
+    if where == "inside" then
+        text:SetWidth(math.max(1, width - PAD * 2))
+        text:SetPoint(side, frame, side, (side == "LEFT" and PAD or side == "RIGHT" and -PAD or 0) + x, y)
+        return
+    end
+    text:SetWidth(0)
+    local above = where == "above"
+    text:SetPoint((above and "BOTTOM" or "TOP") .. suffix, stack or frame, (above and "TOP" or "BOTTOM") .. suffix,
+        x, (above and 1 or -1) * (GAP + (stack and 0 or overhang or 0)) + y)
 end
 -- Frame art, background and dividers for the Blizzard look; hidden otherwise.
 function M:ApplyBlizzardLook(db, background)
     local f, native = self.frame, self:IsBlizzardLook()
     local alpha = db.opacity / 100
-    self.frameArt:SetShown(false); self.pip:Hide()
+    self.frameArt:SetShown(false); self.pip:Hide(); self.artOverhang = 0
     for _, divider in ipairs(self.dividers) do divider:SetShown(false) end
     self.background:ClearAllPoints()
     if not native then
@@ -75,6 +179,7 @@ function M:ApplyBlizzardLook(db, background)
         if M.Number(info.width, 1, 8192) and M.Number(info.height, 1, 1024) then
             self.frameArt:SetPoint("CENTER", f, "CENTER", 0, 0)
             self.frameArt:SetSize(width * info.width / NATIVE.containerWidth, info.height)
+            if background then self.artOverhang = math.max(0, (info.height - NATIVE.height) / 2) end
         else self.frameArt:SetAllPoints() end
         self.frameArt:SetVertexColor(1, 1, 1, alpha); self.frameArt:SetShown(background)
     end
@@ -92,7 +197,7 @@ function M:ApplyAppearance()
     if not self.frame or not self:CanConfigure() then return end
     addon.PositionManager:StopDragging(self.id)
     -- Layout's Style card: Text size scales both texts; Background hides the fill behind the bar and its border.
-    local db, f = addon.PositionManager:StyleView(self.id, self.db, {text = {"fontSize", "sessionFontSize"}}), self.frame
+    local db, f = addon.PositionManager:StyleView(self.id, self.db, {text = {"fontSize", "sessionFontSize", "levelFontSize"}}), self.frame
     local background, native = db.layoutBackground ~= false, self:IsBlizzardLook()
     -- The Blizzard look keeps Blizzard's height so its frame art is not stretched.
     f:SetSize(db.width, native and NATIVE.height or db.height); f:SetScale(db.scale / 100); f:SetAlpha(1)
@@ -100,32 +205,33 @@ function M:ApplyAppearance()
     f:SetBackdropBorderColor(db.borderColor[1], db.borderColor[2], db.borderColor[3], background and not native and db.opacity / 100 or 0)
     self:ApplyBlizzardLook(db, background)
     self.background:SetShown(background)
-    for _, spec in ipairs({{self.text, db.fontSize, db.font, db.fontMedia, db.outline, db.textColor, db.align, db.width, db.textOpacity},
-        {self.sessionText, db.sessionFontSize, db.sessionFont, db.sessionFontMedia, db.sessionOutline,
-            db.sessionTextColor, db.sessionAlign, db.sessionWidth, db.sessionOpacity}}) do
-        local text, size = spec[1], spec[2]
-        local font = addon.Media:GetDisplayFont({font = spec[3], fontMedia = spec[4]}, false, self.id)
-        if not text:SetFont(font, size, spec[5] and "OUTLINE" or "") then
-            text:SetFont(GameFontHighlight:GetFont(), size, spec[5] and "OUTLINE" or "")
-        end
-        text:SetTextColor(unpack(spec[6])); text:SetJustifyH(spec[7]); text:SetWidth(spec[8] - 12); text:SetAlpha(spec[9] / 100)
+    for _, spec in ipairs(TEXTS) do
+        local text, size, flags = self[spec.field], db[spec.size], db[spec.outline] and "OUTLINE" or ""
+        local font = addon.Media:GetDisplayFont({font = db[spec.font], fontMedia = db[spec.media]}, false, self.id)
+        if not text:SetFont(font, size, flags) then text:SetFont(GameFontHighlight:GetFont(), size, flags) end
+        text:SetTextColor(unpack(db[spec.color])); text:SetAlpha(db[spec.opacity] / 100)
     end
-    self.text:ClearAllPoints()
-    if native then
+    if native and db.nativeText then
         -- Blizzard's bar text: TextStatusBarText (Friz Quadrata 10, outlined,
-        -- white), centred 1 px up. Layout's Text size still scales it.
+        -- white), 1 px up. Layout's Text size still scales it.
         local object = _G.TextStatusBarText or _G.SystemFont_Outline_Small
         local path = object and M.Read(object.GetFont, object)
         local size = addon.PositionManager:StyleFontSize(self.id, NATIVE.fontSize)
         if type(path) ~= "string" or not self.text:SetFont(path, size, "OUTLINE") then
             self.text:SetFont(GameFontHighlight:GetFont(), size, "OUTLINE")
         end
-        self.text:SetTextColor(1, 1, 1); self.text:SetJustifyH("CENTER")
-        self.text:SetPoint("CENTER", f, "CENTER", 0, 1)
-    else self.text:SetPoint("CENTER", f, "CENTER", 0, db.textOffset) end
-    self.sessionText:ClearAllPoints()
-    self.sessionText:SetPoint(db.sessionAbove and "BOTTOM" or "TOP", f, db.sessionAbove and "TOP" or "BOTTOM",
-        db.sessionX, (db.sessionAbove and 1 or -1) * db.sessionGap)
+        self.text:SetTextColor(1, 1, 1)
+    end
+    -- Session and time this level at the same outside place sit one beyond
+    -- the other, time this level nearer the bar (it was the first line).
+    local P = M.POSITIONS
+    local stack = db.sessionPosition == db.levelPosition and P[db.sessionPosition][1] ~= "inside"
+        and db.showLevelTime and self.levelText or nil
+    PlaceText(self.text, f, P[db.textPosition], db.textX, db.textOffset + (native and 1 or 0), db.width)
+    local overhang = native and self.artOverhang or 0
+    PlaceText(self.levelText, f, P[db.levelPosition], db.levelX, db.levelY, db.width, nil, overhang)
+    PlaceText(self.sessionText, f, P[db.sessionPosition], db.sessionX, db.sessionY, db.width, stack, overhang)
+    self.levelIconSize = db.levelFontSize + 2
     addon.PositionManager:ApplyPosition(self.id); self:Render()
 end
 local function Segment(texture, frame, start, length, y, height, color, alpha, atlas, tint, path, desaturate)
@@ -175,23 +281,22 @@ function M:ClassIcon(size)
     if markup ~= "" then self.classIcons[size] = markup end
     return markup
 end
--- Line 1: time played at this level. Line 2: session time and XP per hour.
--- Each line hides when its switches are off.
+-- Two texts, each placed on its own: time played at this level, and session
+-- time with XP per hour. Each hides when its switches are off.
 function M:RenderSession()
     if not self.sessionText then return end
-    local parts, lines, db = {}, {}, self.db
-    if db.showLevelTime then
-        local level = self:LevelSeconds()
-        lines[#lines + 1] = self:ClassIcon(db.sessionFontSize + 2) .. "Time this level: " .. (level and Clock(level) or "--:--:--")
-    end
+    local parts, db = {}, self.db
+    local level = db.showLevelTime and self:LevelSeconds()
+    self.levelText:SetText(db.showLevelTime and (self:ClassIcon(self.levelIconSize or db.levelFontSize + 2)
+        .. "Time this level: " .. (level and Clock(level) or "--:--:--")) or "")
+    self.levelText:SetShown(self.active and db.showLevelTime)
     local seconds = math.max(0, GetTime() - (self.sessionStart or GetTime()))
     if db.showSession then
         parts[#parts + 1] = string.format("Session: %02d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, math.floor(seconds) % 60)
     end
     if db.showRate then parts[#parts + 1] = string.format("%s%.0f XP/hr", self.sessionIncomplete and "~" or "", seconds > 0 and self.sessionXP * 3600 / seconds or 0) end
-    if #parts > 0 then lines[#lines + 1] = table.concat(parts, db.sessionSeparator == "dot" and "  ·  " or "  -  ") end
-    self.sessionText:SetText(table.concat(lines, "\n"))
-    self.sessionText:SetShown(self.active and #lines > 0)
+    self.sessionText:SetText(table.concat(parts, db.sessionSeparator == "dot" and "  ·  " or "  -  "))
+    self.sessionText:SetShown(self.active and #parts > 0)
 end
 function M:Render()
     if not self.frame then return end

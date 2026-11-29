@@ -22,10 +22,10 @@ function M:CreateConfigPage(parent)
     page.searchEntries[#page.searchEntries].available = page.ellesmereRow.visibleWhen
     page.refreshers[#page.refreshers + 1] = function() page:Layout() end
     -- At maximum level the bar hides itself; there is no switch for it.
-    -- Texture, size, fonts and colors are styled in Layout (the Style card).
-    -- What the bar shows: each switch turns one piece of information on or off.
-    -- Separators, offsets, the quest XP format and the session text's place stay
-    -- saved, without a control.
+    -- Texture, size, colours and each text's place and font are styled in
+    -- Layout (the Style card). What the bar shows: each switch turns one piece
+    -- of information on or off. Separators and the quest XP format stay saved,
+    -- without a control.
     page:Section("Bar")
     -- Play The Game: the bar styled in Layout. Blizzard: Forever's own bar art
     -- (frame, 20 segments, rested marker) at Blizzard's height.
@@ -34,6 +34,13 @@ function M:CreateConfigPage(parent)
         function() return self.db.barLook end, function(value) self:SetOption("barLook", value) end)
     page.barLookButtons = lookButtons
     page.refreshers[#page.refreshers + 1] = refreshLook
+    -- Size, texture, colours and every text's place and font live on the
+    -- bar's Layout Style card; this opens Layout with that card.
+    local customize = W.Button(page:Row("Size, Look & Text", 48, {"width", "height", "texture", "colour", "color",
+        "font", "position", "align", "offset"}), "Customize Bar", 180, 28)
+    customize:SetPoint("LEFT")
+    customize:SetScript("OnClick", function() if self:CanConfigure() then addon:EditElementAppearance(self.id) end end)
+    page.customizeButton = customize
     Toggles({{"Show XP percent", "showXP"}, {"Show XP amounts", "showValues"}, {"Show rested XP", "showRested"},
         {"Show quest log XP", "showQuests"}, {"Rested overlay", "showRestedOverlay"}, {"Quest log overlay", "showQuestOverlay"}})
     page:Section("Session Text")

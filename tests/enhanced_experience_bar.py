@@ -62,9 +62,10 @@ assert(M.restedFill.vertexColor[1]==0.9 and M.xpFill.vertexColor[1]==0,'overlay 
 assert(M:SetOption('questColor',{0.2,0.8,0.4}) and M.questFill.vertexColor[2]==0.8)
 assert(M.restedFill.vertexColor[1]==0.9 and M.restedFill.vertexColor[4]==0.45,'quest picker preserves rested color/opacity')
 assert(not M.text:GetText():find('|',1,true),'no escape codes in bar text')
--- Session text: line 1 time this level (class icon markup is its only escape), line 2 session.
-assert(M.sessionText:GetText():find('^|A:classicon%-rogue:13:13|a Time this level: %-%-:%-%-:%-%-\nSession: 00:00:00'),M.sessionText:GetText())
-assert(not M.sessionText:GetText():gsub('|A:classicon%-rogue:13:13|a',''):find('|',1,true))
+-- Time this level and the session are two texts (class icon markup is the only escape).
+assert(M.levelText:GetText():find('^|A:classicon%-rogue:13:13|a Time this level: %-%-:%-%-:%-%-$'),M.levelText:GetText())
+assert(M.sessionText:GetText():find('^Session: 00:00:00'),M.sessionText:GetText())
+assert(not M.sessionText:GetText():find('|',1,true) and not M.levelText:GetText():gsub('|A:classicon%-rogue:13:13|a',''):find('|',1,true))
 testClock=testClock+60;xp=520;FireEvent('PLAYER_XP_UPDATE','player')
 assert(M.sessionXP==100 and M.sessionText:GetText():find('6000 XP/hr'))
 local oldReads=reads;M.tick.callback();assert(reads==oldReads,'timer never scans log')
@@ -169,10 +170,10 @@ for label,key in pairs({['Show XP percent']='showXP',['Show XP amounts']='showVa
  cell.button.scripts.OnClick();assert(M.db[key]==was)
 end
 cells['Show XP per hour'].button.scripts.OnClick();cells['Show session progress'].button.scripts.OnClick()
-assert(M.tick and M.sessionText:IsShown(),'the time this level line keeps the clock')
-assert(not M.sessionText:GetText():find('Session',1,true),'session line hides when both of its switches are off')
+assert(M.tick and M.levelText:IsShown(),'the time this level line keeps the clock')
+assert(not M.sessionText:IsShown(),'session text hides when both of its switches are off')
 cells['Show time this level'].button.scripts.OnClick()
-assert(not M.tick and not M.sessionText:IsShown(),'session ticker stops when every session switch is off')
+assert(not M.tick and not M.levelText:IsShown(),'session ticker stops when every session switch is off')
 cells['Show time this level'].button.scripts.OnClick()
 cells['Show XP per hour'].button.scripts.OnClick();cells['Show session progress'].button.scripts.OnClick()
 local look=M.page.barLookButtons
@@ -233,11 +234,11 @@ first.execute(r'''
 local M=addon.EnhancedExperienceBar
 addon:SetModuleEnabled(M.id,true)
 assert(requests==1,'asks /played once when nothing is known for this level')
-assert(M.sessionText:GetText():find('Time this level: %-%-:%-%-:%-%-'))
+assert(M.levelText:GetText():find('Time this level: %-%-:%-%-:%-%-'))
 FireEvent('TIME_PLAYED_MSG',90000,3600)
-assert(M.sessionText:GetText():find('Time this level: 01:00:00'),M.sessionText:GetText())
+assert(M.levelText:GetText():find('Time this level: 01:00:00'),M.levelText:GetText())
 Advance(600);xp=520;FireEvent('PLAYER_XP_UPDATE','player');M:RenderSession()
-assert(M.sessionXP==100 and M.sessionText:GetText():find('Time this level: 01:10:00'))
+assert(M.sessionXP==100 and M.levelText:GetText():find('Time this level: 01:10:00'))
 assert(M.sessionText:GetText():find('Session: 00:10:00'))
 FireEvent('PLAYER_LOGOUT')
 local saved=''' + CHARACTER + r'''
@@ -251,10 +252,10 @@ local M=addon.EnhancedExperienceBar
 assert(M.active and requests==0,'saved level time: no /played request after a reload')
 assert(M.sessionXP==140 and not M.sessionIncomplete,'XP gained across the reload is counted')
 M:RenderSession()
-assert(M.sessionText:GetText():find('Time this level: 01:10:00') and M.sessionText:GetText():find('Session: 00:10:00'))
+assert(M.levelText:GetText():find('Time this level: 01:10:00') and M.sessionText:GetText():find('Session: 00:10:00'))
 Advance(30);xp=10;level=21;maximum=1200;FireEvent('PLAYER_LEVEL_UP',21);FireEvent('PLAYER_XP_UPDATE','player')
 M:RenderSession()
-assert(M.sessionXP==590 and M.sessionText:GetText():find('Time this level: 00:00:00'),'a new level starts at zero')
+assert(M.sessionXP==590 and M.levelText:GetText():find('Time this level: 00:00:00'),'a new level starts at zero')
 assert(requests==0,'level-up needs no request')
 FireEvent('PLAYER_LOGOUT')
 ''')
@@ -272,7 +273,7 @@ late.execute(r'''
 local M=addon.EnhancedExperienceBar
 assert(M.sessionXP==0 and not M.sessionIncomplete,'over 30 minutes away starts a new session')
 M:RenderSession();assert(M.sessionText:GetText():find('Session: 00:00:00'))
-assert(requests==1 and M.sessionText:GetText():find('Time this level: %-%-:%-%-:%-%-'),'saved time for another level is not used')
+assert(requests==1 and M.levelText:GetText():find('Time this level: %-%-:%-%-:%-%-'),'saved time for another level is not used')
 addon:SetModuleEnabled(M.id,false)
 assert(''' + CHARACTER + r'''.session==nil,'turning the bar off ends its session')
 ''')
@@ -293,9 +294,9 @@ addon:SetModuleEnabled(M.id,true);assert(requests==1 and not M.playedAsked,'a re
 RequestTimePlayed();assert(requests==2 and M.playedAsked)
 loggedIn=true;FireEvent('PLAYER_ENTERING_WORLD');assert(requests==2,'another request answers for the bar')
 FireEvent('TIME_PLAYED_MSG',5000,125);M:RenderSession()
-assert(M.sessionText:GetText():find('Time this level: 00:02:05'))
+assert(M.levelText:GetText():find('Time this level: 00:02:05'))
 M.levelBase.seconds=2*86400+3*3600+4*60+5;M:RenderSession()
-assert(M.sessionText:GetText():find('Time this level: 2d 03:04:05'),'days past 24 hours')
+assert(M.levelText:GetText():find('Time this level: 2d 03:04:05'),'days past 24 hours')
 ''')
 # Bar Look: the Blizzard look follows Forever's native bar geometry and art.
 look, _ = load(before=SETUP)
@@ -329,11 +330,106 @@ assert(M.questFill:IsShown() and M.questFill.desaturated and M.questFill.vertexC
 assert(M:SetOption('showRestedOverlay',false) and not M.pip:IsShown());assert(M:SetOption('showRestedOverlay',true))
 assert(M.text.font[2]==10 and M.text.font[3]=='OUTLINE' and M.text.points[1][5]==1,'Blizzard status bar text')
 assert(M.text:GetText():find('XP 42.0%%'),'the same bar text switches')
+assert(M.sessionText.anchor[5]==-6.5 and M.levelText.anchor[5]==-6.5,'texts below clear the frame art (24 px art on a 17 px bar)')
 assert(M:SetOption('height',40) and M.frame.height==17,'height stays native in this look')
 assert(not M:SetOption('barLook','retail'))
 C_Texture=nil;assert(M:SetOption('scale',105))
 assert(not M.frameArt:IsShown() and M.dividers[1].color[4]==0.75 and M.background.texture,'missing art falls back to flat')
 assert(M:SetOption('barLook','ptg') and M.frame.height==40 and not M.dividers[1]:IsShown() and not M.pip:IsShown())
 assert(not M.questFill.desaturated and M.restedFill.height==38,'Play The Game look unchanged')
+''')
+# Text places and the Layout Style card: bar size and look, and every text.
+places, _ = load(before=SETUP)
+places.execute(r'''
+local M=addon.EnhancedExperienceBar
+addon:SetModuleEnabled(M.id,true)
+local f=M.frame
+local function A(t) return t.anchor[1],t.anchor[2],t.anchor[3],t.anchor[4],t.anchor[5] end
+-- Defaults: bar text inside at the left; session under the bar at the left,
+-- time this level on the same line at the right.
+assert(M.db.textPosition=='insideLeft' and M.db.sessionPosition=='belowLeft' and M.db.levelPosition=='belowRight')
+local p,r,rp,x,y=A(M.text);assert(p=='LEFT' and r==f and rp=='LEFT' and x==4 and y==0 and M.text.justifyH=='LEFT' and M.text.width==592)
+p,r,rp,x,y=A(M.sessionText);assert(p=='TOPLEFT' and r==f and rp=='BOTTOMLEFT' and x==0 and y==-3 and M.sessionText.justifyH=='LEFT')
+p,r,rp,x,y=A(M.levelText);assert(p=='TOPRIGHT' and r==f and rp=='BOTTOMRIGHT' and x==0 and y==-3 and M.levelText.justifyH=='RIGHT')
+assert(M.sessionText.width==0 and M.levelText.width==0,'outside texts size to their content')
+assert(M.levelText:IsShown() and M.sessionText:IsShown())
+-- Each text moves on its own.
+assert(M:SetOption('textPosition','insideRight') and M:SetOption('textX',-6) and M:SetOption('textOffset',2))
+p,r,rp,x,y=A(M.text);assert(p=='RIGHT' and rp=='RIGHT' and x==-10 and y==2 and M.text.justifyH=='RIGHT')
+assert(M:SetOption('sessionPosition','aboveCenter') and M:SetOption('sessionX',12) and M:SetOption('sessionY',5))
+p,r,rp,x,y=A(M.sessionText);assert(p=='BOTTOM' and r==f and rp=='TOP' and x==12 and y==8)
+assert(M:SetOption('levelPosition','aboveCenter') and M:SetOption('levelX',-3) and M:SetOption('levelY',1))
+p,r,rp,x,y=A(M.sessionText);assert(r==M.levelText and p=='BOTTOM' and rp=='TOP','same place: session sits beyond time this level')
+p,r,rp,x,y=A(M.levelText);assert(r==f and x==-3 and y==4)
+assert(M:SetOption('showLevelTime',false));p,r=A(M.sessionText);assert(r==f,'no stacking while time this level is hidden')
+assert(M:SetOption('showLevelTime',true))
+assert(not M:SetOption('levelPosition','middle') and not M:SetOption('levelX',501) and not M:SetOption('sessionY',101))
+-- Its own font, size, outline, colour and opacity.
+assert(M:SetOption('levelFont','chat') and M.levelText.font[1]==addon.Media.chatFont and M.sessionText.font[1]==addon.Media.gameFont)
+assert(M:SetOption('levelFontSize',15) and M.levelText.font[2]==15 and M.sessionText.font[2]==11)
+assert(M:SetOption('levelOutline',false) and M.levelText.font[3]=='' and M.sessionText.font[3]=='OUTLINE')
+assert(M:SetOption('levelTextColor',{0.1,0.2,0.3}) and M.levelText.color[1]==0.1)
+assert(M:SetOption('levelOpacity',50) and M.levelText.alpha==0.5 and M.sessionText.alpha==1)
+M:RenderSession();assert(M.levelText:GetText():find('^|A:classicon%-rogue:17:17|a'),'icon follows the text size')
+-- Style card: groups, rows that save, and Reset.
+assert(addon:SetEditMode(true))
+local PM=addon.PositionManager
+local card=addon.editWindow.styleCard
+assert(PM:SelectElement(M.id) and card:IsShown())
+local titles={};for _,g in ipairs(card.extras[M.id] or {}) do titles[#titles+1]=g.title end
+assert(table.concat(titles,'|')=='Bar|Bar colours|Bar text|Session text|Time this level','card groups: '..table.concat(titles,'|'))
+local rows={}
+for _,group in ipairs(PM.elements[M.id].styleGroups) do
+ for _,row in ipairs(group.rows) do rows[group.title..'/'..row.label]=row end
+end
+for _,label in ipairs({'Bar/Look','Bar/Width','Bar/Height','Bar/Texture','Bar colours/Blizzard colours','Bar colours/XP colour',
+ 'Bar colours/Rested colour','Bar colours/Rested overlay','Bar colours/Rested opacity','Bar colours/Quest overlay',
+ 'Bar colours/Quest opacity','Bar colours/Background colour','Bar colours/Border colour',
+ 'Bar text/Blizzard text'}) do assert(rows[label],'missing row '..label) end
+for _,title in ipairs({'Bar text','Session text','Time this level'}) do
+ for _,label in ipairs({'Position','X offset','Y offset','Font','Size','Outline','Colour','Opacity'}) do
+  assert(rows[title..'/'..label],'missing row '..title..'/'..label)
+ end
+end
+rows['Bar/Width'].set(900);rows['Bar/Height'].set(30)
+assert(M.db.width==900 and f.width==900 and f.height==30,'card sizes the bar')
+rows['Bar/Texture'].set('flat');assert(M.db.barTexture=='flat')
+local ids={};for _,c in ipairs(rows['Bar/Texture'].choices()) do ids[c.id]=true end
+assert(ids.default and ids.flat and ids.blizzardXP and ids.blizzardStatus,'texture choices')
+rows['Bar/Look'].set('blizzard');assert(M.db.barLook=='blizzard' and f.height==17);rows['Bar/Look'].set('ptg')
+rows['Session text/Position'].set('belowCenter');assert(M.db.sessionPosition=='belowCenter')
+rows['Bar colours/XP colour'].set({0.4,0.5,0.6});assert(M.db.normalColor[1]==0.4)
+-- Font rows save the font and its shared-media name together.
+local media=addon.Media;local oldFonts,oldFont=media.GetFonts,media.GetFont
+function media:GetFonts() local out=oldFonts(self);out[#out+1]={key='media:Fixture',label='Fixture',media='Fixture'};return out end
+assert(rows['Session text/Font'].get()=='game')
+rows['Session text/Font'].set('media:Fixture');assert(M.db.sessionFont=='game' and M.db.sessionFontMedia=='Fixture')
+assert(rows['Session text/Font'].get()=='media:Fixture')
+rows['Session text/Font'].set('chat');assert(M.db.sessionFont=='chat' and M.db.sessionFontMedia=='')
+media.GetFonts=oldFonts
+assert(PM:ResetLayout(M.id))
+assert(M.db.width==600 and M.db.height==24 and M.db.barTexture=='default' and M.db.normalColor[1]==0.58,'Reset restores the bar')
+assert(M.db.sessionPosition=='belowLeft' and M.db.levelPosition=='belowRight' and M.db.textPosition=='insideLeft' and M.db.textX==0)
+assert(M.db.levelFont=='game' and M.db.levelFontSize==11 and M.db.sessionFont=='game','Reset restores the texts')
+assert(M.db.showLevelTime and M.db.barLook=='ptg','Reset keeps the page switches')
+addon:SetEditMode(false)
+-- Blizzard look: Blizzard's text font unless Blizzard text is off.
+assert(M:SetOption('barLook','blizzard') and M.text.font[2]==10)
+assert(M:SetOption('nativeText',false) and M.text.font[2]==12 and M.text.font[1]==addon.Media.gameFont)
+assert(M:SetOption('nativeText',true) and M:SetOption('barLook','ptg'))
+-- Settings page: Customize Bar opens Layout with this card.
+SlashCmdList.PLAYTHEGAMETOOLS();addon:SelectConfigPage(M.id)
+assert(M.page.customizeButton.label:GetText()=='Customize Bar')
+M.page.customizeButton.scripts.OnClick()
+assert(addon.editMode and PM.selected==M.id,'Customize Bar opens its Style card')
+addon:SetEditMode(false)
+local found=false;for _,entry in ipairs(M.page.searchEntries) do found=found or entry.label=='Size, Look & Text' end
+assert(found,'searchable')
+-- Older profiles: time this level starts with the session text's look.
+local old={sessionFont='chat',sessionFontSize=14,sessionOutline=false,sessionTextColor={0.3,0.3,0.3},sessionOpacity=80}
+M.Initialize(old)
+assert(old.levelFont=='chat' and old.levelFontSize==14 and not old.levelOutline and old.levelTextColor[1]==0.3 and old.levelOpacity==80)
+old.levelTextColor[1]=0.9;assert(old.sessionTextColor[1]==0.3,'copied colour is independent')
+assert(old.align=='CENTER' and old.sessionAlign=='CENTER' and old.sessionGap==6,'retired keys stay saved')
 ''')
 print('PASS full-height overlays, all-log/hidden quest totals and restoration, texture choices, independent text, legacy migration, XP/session, modes/combat and profile reload')
