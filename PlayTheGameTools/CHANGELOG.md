@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Buff Reminders**: the food you pick in the food icon's menu now stays the
+  default. Eating other food (bread to heal, a mage's food) no longer replaces
+  it. A new **Food icon eats** setting (General section) switches back to
+  **Last food eaten** if you prefer.
 - New **Trinket Swap** module (off by default): a small bar with your two
   trinkets that stays on screen. Click one to use it, in combat too. Point at
   one to see the trinkets in your bags and click one to put it in that slot.

@@ -131,6 +131,8 @@ function M:CreateConfigPage(parent)
     local general={}
     for _,b in ipairs(D.buffs) do if b.class=="ALL" then general[#general+1]=Chip(b) end end
     page.generalChips=W.Chips(page,general)
+    Picker("Food icon eats","foodDefault",{{id="pick",label="Food picked in its menu"},{id="eaten",label="Last food eaten"}},{"food","well fed","default food"})
+    Visible(function() return self.db.buffs.food end)
 
     page:Section("Where to Show",nil,false)
     page.placeChips=W.Chips(page,{

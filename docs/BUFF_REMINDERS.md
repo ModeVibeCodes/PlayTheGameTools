@@ -101,7 +101,8 @@ food, Shaman imbue per hand, weapon oil, Firestone/Spellstone, blessing,
 Paladin aura, aspect, Mage armor, demon, totem per element):
 
 - **Click** applies what you used last for that icon: the poison family last put
-  on that hand (best rank carried), the food you last ate, the last oil.
+  on that hand (best rank carried), the food picked in its menu (see **Food
+  icon eats**), the last oil.
 - **Corner tab**: a plain button at the icon's bottom-right, above the click
   layer. It opens a menu of everything you could apply. Picking a row casts or
   uses it through a secure button and makes it the new default.
@@ -127,6 +128,13 @@ Paladin aura, aspect, Mage armor, demon, totem per element):
   applying a poison yourself also updates it (best effort: a food whose count
   dropped right after you started eating, or a poison whose count dropped as a
   hand gained a new poison).
+- **Food icon eats** (General section, shown while the Food buff reminder is
+  on): **Food picked in its menu** (default) or **Last food eaten**. Food keeps
+  two values per character: `lastUsed[guid].foodPick` (the menu pick) and
+  `lastUsed[guid].food` (the last food eaten, learned from your bags). With the
+  default, eating other food (bread to heal, conjured food) never replaces the
+  pick; before any menu pick (including saves from older versions) the last
+  food eaten is used. **Last food eaten** is the earlier behaviour.
 - **Food groups**: Well Fed foods first, from the item tooltip ("Well Fed" or
   "experience"); when the tooltip can't be read, all food is one list.
 - **Which bag items are food**: Food & Drink items (class 0, subclass 5) whose
@@ -275,7 +283,7 @@ and `python tools/build_release.py`.
 | B16 Poison menu | (display on screen) | As a Rogue with two poison families in your bags, click the round arrow button at the **MH** icon's bottom-right corner; pick a different poison | Out of combat | A menu opens above the whole display (not over any icon) listing each poison with its count on the icon and a check beside the last used; hovering a row shows the poison's tooltip; the pick is applied and the next plain click on **MH** applies the same poison |
 | B17 Remembered | (display on screen) | After B16, type `/reload`; log out and back in; check another character | Out of combat | The **MH** click still applies your pick after each; another character keeps its own |
 | B18 Food menu | (display on screen) | With no food eaten yet, click the food icon; pick a food; later click the icon again | Out of combat, food in bags | First click opens the food menu with a note; the pick is eaten; the next click eats the same food |
-| B19 Learn food | (display on screen) | Eat a different food straight from your bags, then let the food buff run out | Out of combat | The food icon now shows and eats that food |
+| B19 Learn food | (display on screen) | Pick food A from the food icon's corner tab menu; eat a different food B straight from your bags; then click the food icon. In **Buff Reminders** > **General**, set **Food icon eats** to **Last food eaten** and click the food icon again | Out of combat, both foods in bags | The first click eats A and A stays checked in the menu; after the setting change the icon shows and eats B |
 | B20 Icon and text options | Window header **Layout** → click **Buff Reminders** | Open **Icons**: set Width 52, Height 30, Border size 2, change **Missing**; open **Timer text**: pick a font, **Thick** outline, **Inside, centre**; open **Hand labels**: **Main Hand / Off Hand** | Out of combat | Icons resize (art stays square), borders thicken and recolour, timers change font and position, labels read Main Hand / Off Hand; icons stay on one line; **Reset** restores everything |
 | B21 Menus in combat | (display on screen) | Open a menu, then pull a mob | Enter combat | The menu and the corner tabs disappear at once; tabs return when combat ends |
 | B22 Group watcher look | Window header **Layout** → click **Buff Reminders: Group** | In a party as a Paladin (or Priest, Mage, Druid): open **Icons**, set Width 40, Height 26, change **Missing**; open **Timer text**, set **Below icon** and **Thick**; open **Names**, set **Below icon** | Out of combat | Tiles resize (art stays square) and recolour; timers sit under each tile with the name under the timer; the main display is unchanged; **Reset** restores the group look |

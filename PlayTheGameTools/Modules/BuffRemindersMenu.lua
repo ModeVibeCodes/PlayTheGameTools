@@ -73,9 +73,16 @@ function M:ItemFamily(b)
     end
     return self.db.choices[b.choice]
 end
--- Last food eaten; carriedOnly limits it to food still in your bags.
+-- The food a plain click eats; carriedOnly limits it to food still in your bags.
+-- Food icon eats (db.foodDefault) "pick", the default: the food picked in the menu, so eating
+-- other food never replaces it; before any pick, the last food eaten.
+-- "eaten": always the last food eaten (a menu pick counts as eaten).
 function M:LastFood(carriedOnly)
     local v=self:GetLastUsed("food")
+    if self.db.foodDefault~="eaten" then
+        local pick=self:GetLastUsed("foodPick")
+        if Number(pick,1,2147483647) then v=pick end
+    end
     if not Number(v,1,2147483647) then return end
     if carriedOnly and self:ItemCount(v)<=0 then return end
     return v
@@ -174,6 +181,7 @@ function M:PickOption(b,opt)
     if not b or not opt then return end
     if b.poison or b.key=="weaponStone" or b.key=="weaponOil" or b.kind=="food" or b.key=="imbueMain" or b.key=="imbueOff" then
         self:SetLastUsed(b.key,opt.id)
+        if b.kind=="food" then self:SetLastUsed("foodPick",opt.id) end
         if addon.RefreshConfig then addon:RefreshConfig() end
     elseif b.kind=="totem" then
         self:SetGroupOption("totems",b.element,opt.id)

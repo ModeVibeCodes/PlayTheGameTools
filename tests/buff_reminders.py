@@ -534,10 +534,21 @@ assert(menu:IsShown() and menu.message:GetText():find('Nothing used yet',1,true)
 assert(Row('Shiny Red Apple') and Row('Tough Hunk of Bread'),'every food in your bags')
 Pick(Row('Shiny Red Apple'))
 assert(B:GetLastUsed('food')==4536 and Button('food'):GetAttribute('item1')=='item:4536','apple is the default food')
--- Eating bread from your bags yourself teaches the default.
+assert(B.db.foodDefault=='pick' and B:GetLastUsed('foodPick')==4536,'menu pick saved on its own')
+-- Eating bread from your bags yourself is learned as the last food eaten, but the
+-- menu pick stays the default: click, icon and menu check keep the apple.
 FireEvent('UNIT_SPELLCAST_SUCCEEDED','player','eat',433)
 Count(4540).stackCount=2;FireEvent('BAG_UPDATE_DELAYED')
 assert(B:GetLastUsed('food')==4540,'learned the food you ate yourself')
+assert(B:LastFood(false)==4536 and Button('food'):GetAttribute('item1')=='item:4536','eating other food keeps the menu pick')
+assert(B:ItemIcon(4536)~=B:ItemIcon(4540) and Icon('food').icon.texture==B:ItemIcon(4536),'icon keeps the menu pick')
+Tab('food').scripts.OnClick(Tab('food'))
+assert(Row('Shiny Red Apple').check:IsShown() and not Row('Tough Hunk of Bread').check:IsShown(),'menu checks the pick')
+B:CloseMenu()
+-- Food icon eats: Last food eaten follows what you ate; switching back restores the pick.
+assert(B:SetOption('foodDefault','eaten') and Button('food'):GetAttribute('item1')=='item:4540','last eaten mode eats the bread')
+assert(not B:SetOption('foodDefault','sometimes') and B.db.foodDefault=='eaten','unknown food default rejected')
+assert(B:SetOption('foodDefault','pick') and Button('food'):GetAttribute('item1')=='item:4536','pick mode eats the apple again')
 -- Labels follow the text choice; text mode too.
 assert(B:SetGroupOption('look','labelStyle','long') and Icon('poisonMain').label:GetText()=='Main Hand')
 assert(B:SetGroupOption('look','timerOutline','thick') and select(3,Icon('poisonMain').timer:GetFont())=='THICKOUTLINE')
@@ -555,8 +566,8 @@ lua, _ = load(state, before=SETUP + BR + REV + "testClass='ROGUE'")
 lua.execute(r"""
 local B=addon.BuffReminders
 addon:SetModuleEnabled('buffReminders',true)
-assert(B:GetLastUsed('poisonMain')=='deadly' and B:GetLastUsed('food')==4540,'last used survives a reload')
-assert(Button('poisonMain'):GetAttribute('item1')=='item:2892' and Button('food'):GetAttribute('item1')=='item:4540')
+assert(B:GetLastUsed('poisonMain')=='deadly' and B:GetLastUsed('food')==4540 and B:GetLastUsed('foodPick')==4536,'last used survives a reload')
+assert(Button('poisonMain'):GetAttribute('item1')=='item:2892' and Button('food'):GetAttribute('item1')=='item:4536','menu pick survives a reload')
 playerGUID='Rogue-B';B:Update(true)
 assert(B:GetLastUsed('poisonMain')==nil,'another character has its own memory')
 """)
@@ -608,6 +619,12 @@ assert(B:SetChoice('poisonMain','wound') and B:GetLastUsed('poisonMain')=='wound
 Tab('poisonMain').scripts.OnClick(Tab('poisonMain'));Pick(Row('Deadly Poison'))
 page:Refresh()
 assert(B:ChoiceValue('poisonMain')=='deadly' and page.buffControls['Main-hand poison'].label:GetText()=='Deadly Poison','menu pick shows on the settings page')
+-- Food icon eats: on the page while the food reminder is on.
+local fd=page.buffControls['Food icon eats']
+assert(fd and fd.label:GetText()=='Food picked in its menu','food default picker shows the menu pick choice')
+assert(B:SetOption('foodDefault','eaten'));page:Refresh()
+assert(fd.label:GetText()=='Last food eaten','picker follows the setting')
+assert(B:SetOption('foodDefault','pick'))
 -- Poison warning sliders: down to 1 minute; the unit sits after the number box.
 local pw,pc=page.buffControls['Poison time warning'],page.buffControls['Poison charge warning']
 assert(pw.unitLabel and pw.unitLabel:GetText()=='min' and pc.unitLabel:GetText()=='charges','units shown after the number box')
@@ -626,6 +643,7 @@ Combat(false)
 Count(4536).stackCount=4;FireEvent('BAG_UPDATE_DELAYED')
 FireEvent('UNIT_SPELLCAST_SUCCEEDED','player','eat2',433)
 assert(B:GetLastUsed('food')==4536,'learned in either order')
+assert(B:GetLastUsed('foodPick')==nil and B:LastFood(false)==4536,'with no menu pick yet (older saves too), the last food eaten is the default')
 -- GUID hidden later: last used still works from the cached value.
 local guid=UnitGUID;function UnitGUID() return {secret=true} end
 assert(B:GetLastUsed('food')==4536,'cached GUID keeps last used')
