@@ -105,11 +105,12 @@ no release publication or SavedVariables changes are part of this merge.
   - rested forecast on `UI-HUD-ExperienceBar-Fill-Prediction`, 11 px tall from
     the bar's bottom, untinted; the quest forecast is the same art desaturated
     and tinted with the quest colour and opacity;
-  - `UI-HUD-ExperienceBar-Frame` centred, as wide as the bar and at least as
-    tall as the container (taller only by the atlas's own extra height), so it
-    wraps the bar at any width and height; hidden with Layout's **Background**.
-    (2026-11-29: it was width x atlas width / 1192, which Forever's narrower
-    reported atlas width left short of the bar's ends);
+  - `UI-HUD-ExperienceBar-Frame` behind the bar rectangle, reaching 2 px past
+    it on every side, so a slim border wraps the whole bar at any width and
+    height (the bar covers the art's middle); hidden with Layout's
+    **Background**. (2026-11-29: it was width x atlas width / 1192, which
+    Forever's narrower reported atlas width left short of the bar's ends;
+    stretched over the 17 px container it drew a thick rim);
   - 19 `ui-hud-experiencebar-divider` dividers (3x10) at width / 20 steps,
     rounded to whole pixels (Blizzard uses `PixelUtil.SetPoint`);
   - rested marker `UI-HUD-ExperienceBar-Frame-Pip` (10x14) centred on the
@@ -121,7 +122,7 @@ no release publication or SavedVariables changes are part of this merge.
     outline and colour. Its place still follows **Bar text → Position**. Text
     stays always shown with the same switches (Blizzard shows its text on
     mouseover). Texts above or below the bar keep clear of the frame art (they
-    start past half the art's extra height).
+    start past the part of it that reaches beyond the container).
   - Each atlas is checked with `C_Texture.GetAtlasInfo`; a missing one falls back
     to the flat texture (dividers become dark 75% lines). No gain flare or
     level-up animation. Atlas names, sizes, segments and font are from source;
