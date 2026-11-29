@@ -150,7 +150,7 @@ function W.Page(parent, minimumWidth)
         end
     end
     -- Only collapsible sections fold: the Developer page and the Quick Action
-    -- Keyring page's Customize Look and Fine-Tune Motion. Other pages do not.
+    -- Keyring page's Customize Look and Fine-Tune Animations. Other pages do not.
     function page:SetSectionExpanded(section, expanded)
         section.expanded = expanded
         if section.button then section.button.label:SetText(expanded and "Collapse" or "Expand") end

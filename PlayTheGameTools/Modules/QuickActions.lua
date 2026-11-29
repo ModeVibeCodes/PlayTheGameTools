@@ -54,6 +54,8 @@ Q.CHOICES={
     connectorColor={{"obsidian","Obsidian"},{"steel","Steel"},{"gunmetal","Gunmetal"},{"mint","Mint"},{"gold","Gold"}},
     subRingOpen={{"hover","On Hover"},{"click","On Click"}},
     subRingStyle={{"fan","Fan Out"},{"replace","Replace"}},
+    subRingOpenAnim={{"fan","Fan Out From the Slot"},{"fade","Fade In"},{"off","Off"}},
+    subRingCloseAnim={{"collapse","Collapse Into the Slot"},{"fade","Fade Out"},{"off","Off"}},
     launcherIcon={{"keyring","Key Ring"},{"gear","Gear"},{"key","Key"},{"bag","Satchel"}},
     animation={{"cascade","Cascade"},{"spin","Spin Open"},{"bloom","Bloom"},{"fade","Fade"},{"off","Off"}},
 }
@@ -67,7 +69,8 @@ local DEFAULTS={keyMode="toggle",numberKeys=true,closeOnUse=true,closeEscape=tru
     shape="smart",iconSize=40,launcherSize=48,spacing=28,labels="hover",
     border="double",borderColor="steel",borderWidth=1,iconShape="round",glow="soft",active="pip",
     backdrop="none",ringLine="segments",connectorColor="obsidian",launcherIcon="keyring",
-    animation="cascade",duration=320,stagger=26,spin=95,subRingOpen="hover",subRingStyle="fan"}
+    animation="cascade",duration=320,stagger=26,spin=95,subRingOpen="hover",subRingStyle="fan",
+    subRingOpenAnim="fan",subRingCloseAnim="collapse"}
 Q.DEFAULTS=DEFAULTS
 -- Style presets on the page: each sets these look keys at once.
 Q.PRESET_KEYS={"shape","iconSize","launcherSize","spacing","labels","border","borderColor","borderWidth","iconShape","glow","active","backdrop","ringLine","connectorColor","launcherIcon"}
@@ -641,7 +644,7 @@ function Q:Sync()
         end
         self:UpdateRingEntries()
     end
-    if self.sub then self:CloseSub() end
+    if self.sub or self.closingSub then self:CloseSub(true) end
     local shown={}
     for _,entry in ipairs(list) do shown[entry.button]=true end
     for _,button in ipairs(self:AllButtons()) do button:SetShown(shown[button]==true) end
@@ -854,7 +857,7 @@ function Q:Close(instant)
         return
     end
     self.open=false;self.byKey=false
-    self:CloseSub()
+    self:CloseSub(true)
     self:ClearNumberKeys()
     self.escapeProxy:Hide()
     if self.events and self.events:IsEventRegistered("GLOBAL_MOUSE_DOWN") then self.events:UnregisterEvent("GLOBAL_MOUSE_DOWN") end

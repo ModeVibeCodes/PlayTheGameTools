@@ -80,7 +80,7 @@ lua.execute(r'''
     assert(db.glow=='soft' and db.active=='pip' and db.backdrop=='none' and db.ringLine=='segments' and db.connectorColor=='obsidian' and db.launcherIcon=='keyring')
     assert(db.shape=='smart' and db.iconSize==40 and db.launcherSize==48 and db.spacing==28 and db.labels=='hover')
     assert(db.animation=='cascade' and db.duration==320 and db.stagger==26 and db.spin==95)
-    assert(db.subRingOpen=='hover' and db.subRingStyle=='fan')
+    assert(db.subRingOpen=='hover' and db.subRingStyle=='fan' and db.subRingOpenAnim=='fan' and db.subRingCloseAnim=='collapse')
     assert(db.keyMode=='toggle' and db.numberKeys and db.closeOnUse and db.closeEscape and db.closeOutside and not db.openInCombat)
     assert(Q:CurrentPreset()=='obsidian')
     -- The keyring: built-ins, then the Professions keyring.
@@ -256,6 +256,27 @@ lua.execute(r'''
     spell.mouseOver=nil;spell.scripts.OnLeave(spell);assert(not Q.sub,'leaving both closes it')
     assert(Q:IsOpen() and Q:SetOption('subRingOpen','click'));rb.scripts.OnEnter(rb);assert(not Q.sub,'click only');rb.scripts.OnLeave(rb)
     Click(rb);assert(Q.sub);Click(rb);assert(not Q.sub,'second click closes it');Click(b);Advance(1);assert(Q:SetOption('subRingOpen','hover'))
+    -- Sub-Keyring Close: collapse into its slot (default), fade out in place, or off.
+    Click(b);Advance(1);Click(rb);Advance(1)
+    local sx0,sy0=Offset(spell)
+    Click(rb);assert(not Q.sub and Q.closingSub and spell:IsShown(),'closing plays')
+    Advance(0.04);local cx,cy=Offset(spell)
+    assert(spell.alpha<1 and math.sqrt((cx-px)^2+(cy-py)^2)<math.sqrt((sx0-px)^2+(sy0-py)^2),'collapsing toward its slot')
+    Advance(1);assert(not Q.closingSub and not spell:IsShown() and spell.alpha==1)
+    assert(Q:IsOpen() and Q:SetOption('subRingCloseAnim','fade'));Click(rb);Advance(1);Click(rb);Advance(0.04)
+    cx,cy=Offset(spell);assert(spell.alpha<1 and Near(cx,sx0) and Near(cy,sy0),'fades in place')
+    Advance(1);assert(not spell:IsShown())
+    assert(Q:SetOption('subRingCloseAnim','off'));Click(rb);Advance(1);Click(rb);assert(not Q.closingSub and not spell:IsShown(),'off closes at once')
+    -- Opening another sub-ring or closing the ring ends a closing sub-ring at once.
+    assert(Q:SetOption('subRingCloseAnim','collapse'));Click(rb);Advance(1);Click(rb);assert(Q.closingSub)
+    Click(b);assert(not Q.closingSub and not spell:IsShown());Advance(1)
+    -- Sub-Keyring Open: Fade In appears in place.
+    assert(Q:SetOption('subRingOpenAnim','fade'));Click(b);Advance(1);Click(rb);Advance(0.01)
+    cx,cy=Offset(spell);assert(spell.alpha<1 and Near(cx,sx0) and Near(cy,sy0),'fade in at its spot')
+    Advance(1);Click(b);Advance(1)
+    assert(Q:SetOption('subRingOpenAnim','off'));Click(b);Advance(1);Click(rb);assert(spell.alpha==1,'off opens at once')
+    Click(b);Advance(1);assert(Q:SetOption('subRingOpenAnim','fan'))
+    assert(not Q:SetOption('subRingCloseAnim','explode'))
     -- Escape backs out one level.
     Click(b);Advance(1);Click(rb);assert(Q.sub)
     addon.Dialogs:CloseTop();assert(not Q.sub and Q:IsOpen(),'Escape closes the sub-ring first')
@@ -287,10 +308,14 @@ lua.execute(r'''
     assert(addon.configWindow:IsShown() and Q.page and Q.page:IsShown(),'right-click opens the page')
     local page=Q.page
     local titles={};for _,section in ipairs(page.sections) do titles[#titles+1]=section.title end
-    assert(table.concat(titles,'|')=='Keyring|Keybind & Behavior|Look|Customize Look|Motion|Fine-Tune Motion')
+    assert(table.concat(titles,'|')=='Keyring|Keybind & Behavior|Look|Customize Look|Animations|Fine-Tune Animations')
     assert(not page.customizeSection.expanded and not page.fineSection.expanded,'detail sections start collapsed')
     page:Refresh()
     local ed=page.editor
+    local editorRow=ed:GetParent().row
+    assert(editorRow:GetHeight()==232+8,'idle editor: the ring sets the height, no dead space')
+    local field=page.bindingControl.field
+    assert(field:GetWidth()==112 and field.justifyH=='CENTER','short, centred keybind field')
     assert(#ed.list==6 and ed.slots[1].tip=='Class Training' and ed.slots[6].count:GetText()=='5' and ed.plus:IsShown())
     Click(ed.slots[2]);assert(ed.sel==2 and ed.title:GetText()=='Dungeon Loot' and ed.buttons.Remove:IsShown())
     Click(ed.buttons.Earlier);assert(db.rings.main.slots[1].key=='dungeonLoot' and ed.sel==1)
@@ -299,6 +324,7 @@ lua.execute(r'''
     ed.name:SetText('Travel Kit');ed.name.scripts.OnEnterPressed(ed.name);assert(db.rings.ring1.title=='Travel Kit')
     Click(ed.center);assert(ed.key=='main','centre goes back')
     Click(ed.plus);assert(ed.picking and ed.picks[1]:IsShown())
+    assert(ed.picks[1].label.justifyH=='LEFT','list text lines up on the left')
     local labels={};for _,p in ipairs(ed.picks) do if p:IsShown() then labels[#labels+1]=p.label:GetText() end end
     assert(table.concat(labels,'|')=='New Keyring','built-ins are all placed; a new keyring is offered')
     Click(ed.picks[1]);assert(ed.key=='ring2' and db.rings.ring2 and ed.picking)
@@ -327,6 +353,7 @@ lua.execute(r'''
     Tab('toys');Click(ed.picks[1]);assert(db.rings.ring2.slots[#db.rings.ring2.slots].kind=='toy')
     Tab('items');assert(ed.picks[1].label:GetText():find('Hearthstone',1,true));Click(ed.picks[1])
     Tab('macros');assert(ed.picks[1].label:GetText():find('Pull',1,true) and ed.picks[2].label:GetText():find('Sell Junk',1,true))
+    assert(editorRow:GetHeight()>232+8 or ed.content<232,'the row grows only as far as the list needs')
     -- Long lists page.
     local ids={};for i=1,10 do ids[i]=100+i end
     local getIDs=C_MountJournal.GetMountIDs;local getInfo=C_MountJournal.GetMountInfoByID

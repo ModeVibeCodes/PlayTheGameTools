@@ -12,7 +12,6 @@ local MEDIA="Interface\\AddOns\\PlayTheGameTools\\Media\\Textures\\QuickActions\
 local DISC,ARROW=MEDIA.."Disc.tga",MEDIA.."Arrow.tga"
 local AREA,SLOT,RADIUS=232,34,88
 local PICKS=7
-local INSPECTOR=380
 
 local function Options(key)
     local list={}
@@ -123,6 +122,8 @@ local function BuildEditor(self,page,host,row)
     ed.picks={}
     for i=1,PICKS do
         local b=W.Button(ins,"",260,24,"tab")
+        b.label:ClearAllPoints();b.label:SetPoint("LEFT",b,"LEFT",8,0);b.label:SetPoint("RIGHT",b,"RIGHT",-8,0)
+        b.label:SetJustifyH("LEFT");b.label:SetWordWrap(false)
         b:SetScript("OnClick",function()
             local item=b.item;if not item then return end
             local target=ed.key=="main" and "the main keyring" or self:RingTitle(ed.key)
@@ -149,11 +150,20 @@ local function BuildEditor(self,page,host,row)
     end)
     ed.note=W.Label(ins,"",nil,0,0,300,T.muted);ed.note:SetWordWrap(true)
 
+    -- The row is as tall as the ring or the inspector's content, whichever is
+    -- taller, so a short list leaves no dead space under the editor.
+    ed.content=120
+    local function RowHeight(width)
+        if width>=AREA+300 then return math.max(AREA+8,ed.content+12) end
+        return AREA+12+ed.content+8
+    end
+    ed.RowHeight=RowHeight
     function row:layoutChildren(width)
         local side=width>=AREA+300
         ins:ClearAllPoints()
-        if side then ins:SetPoint("TOPLEFT",ed,"TOPLEFT",AREA+16,-6);ins:SetSize(width-AREA-16,INSPECTOR);self:SetHeight(INSPECTOR+12)
-        else ins:SetPoint("TOPLEFT",ed,"TOPLEFT",0,-AREA-12);ins:SetSize(width,INSPECTOR);self:SetHeight(AREA+INSPECTOR+20) end
+        if side then ins:SetPoint("TOPLEFT",ed,"TOPLEFT",AREA+16,-6);ins:SetSize(width-AREA-16,ed.content)
+        else ins:SetPoint("TOPLEFT",ed,"TOPLEFT",0,-AREA-12);ins:SetSize(width,ed.content) end
+        self:SetHeight(RowHeight(width))
         local w=math.max(120,ins:GetWidth())
         for _,label in ipairs({ed.crumb,ed.title,ed.meta,ed.note}) do label:SetWidth(w) end
     end
@@ -232,10 +242,13 @@ local function BuildEditor(self,page,host,row)
         -- Picker: category tabs and a page of choices.
         if auto then self.category="actions" end
         local items={}
+        local width=math.max(200,ins:GetWidth() or 0)
+        local tabWidth=math.max(48,math.floor((width-4*(#self.cats-1))/#self.cats))
+        local rowWidth=math.min(width,340)
         for i,b in ipairs(self.cats) do
             local shown=self.picking and (not auto or b.category=="actions")
             b:SetShown(shown==true)
-            if shown then b:ClearAllPoints();b:SetPoint("TOPLEFT",(i-1)*68,y);b:SetSelected(b.category==self.category) end
+            if shown then b:SetWidth(tabWidth);b:ClearAllPoints();b:SetPoint("TOPLEFT",(i-1)*(tabWidth+4),y);b:SetSelected(b.category==self.category) end
         end
         if self.picking then
             y=y-32
@@ -245,7 +258,7 @@ local function BuildEditor(self,page,host,row)
         for i,b in ipairs(self.picks) do
             local item=self.picking and items[self.offset+i] or nil
             b.item=item
-            if item then b:ClearAllPoints();b:SetPoint("TOPLEFT",0,y-(i-1)*27);b.label:SetText(item.label);b:Show() else b:Hide() end
+            if item then b:SetWidth(rowWidth);b:ClearAllPoints();b:SetPoint("TOPLEFT",0,y-(i-1)*27);b.label:SetText(item.label);b:Show() else b:Hide() end
         end
         local paged=self.picking and #items>PICKS
         self.prev:SetShown(paged==true);self.next:SetShown(paged==true);self.pageLabel:SetShown(paged==true)
@@ -264,7 +277,15 @@ local function BuildEditor(self,page,host,row)
             for _,c in ipairs(Q.QUICK_ADD) do if c.id==self.category then empty=c.empty end end
         end
         self.note:ClearAllPoints();self.note:SetPoint("TOPLEFT",0,y-6)
-        self.note:SetText(self.status or empty or "")
+        local note=self.status or empty or ""
+        self.note:SetText(note)
+        -- Fit the row to what is shown now.
+        local content=-y+(note~="" and 30 or 8)
+        if content~=self.content then
+            self.content=content
+            local w=row:GetWidth()
+            if row.layoutChildren and w and w>1 then row:layoutChildren(w);page:Layout() end
+        end
     end
     page.refreshers[#page.refreshers+1]=function() ed:Refresh() end
 end
@@ -316,7 +337,7 @@ function Q:CreateConfigPage(parent)
     local function Toggle(label,key) return {label=label,get=function() return self.db[key] end,set=function(v) self:SetOption(key,v) end} end
 
     page:Section("Keyring","Your main keyring and the keyrings on it. Hover or click a keyring's slot in game to open it.")
-    local editorHost,editorRow=FullRow(INSPECTOR+12)
+    local editorHost,editorRow=FullRow(AREA+8)
     BuildEditor(self,page,editorHost,editorRow)
     Exclusive("Sub-Rings Open","subRingOpen",110)
     Exclusive("Sub-Ring Style","subRingStyle",110)
@@ -325,11 +346,12 @@ function Q:CreateConfigPage(parent)
     local binding=page:Row("Keybinding",62,{"bind","key","hotkey","clear"})
     local host={set=W.Button(binding,"Set Keybinding",128,28)}
     host.set:SetPoint("TOPLEFT",0,-2)
-    host.clear=W.Button(binding,"Clear",64,28,"secondary");host.clear:SetPoint("TOPRIGHT",0,-2)
     host.field=CreateFrame("EditBox",nil,binding)
-    host.field:SetPoint("LEFT",host.set,"RIGHT",8,0);host.field:SetPoint("RIGHT",host.clear,"LEFT",-8,0);host.field:SetHeight(28)
+    host.field:SetPoint("LEFT",host.set,"RIGHT",8,0);host.field:SetSize(112,28)
     host.field:SetAutoFocus(false);host.field:EnableMouse(false);host.field:EnableKeyboard(false)
-    host.field:SetFontObject(GameFontHighlight);host.field:SetTextInsets(8,8,0,0)
+    host.field:SetFontObject(GameFontHighlight);host.field:SetTextInsets(6,6,0,0);host.field:SetMaxLetters(10)
+    host.field:SetJustifyH("CENTER")
+    host.clear=W.Button(binding,"Clear",64,28,"secondary");host.clear:SetPoint("LEFT",host.field,"RIGHT",8,0)
     addon.Media:BindInterfaceFont(host.field,GameFontHighlight)
     W.Texture(host.field,"InputField")
     host.status=W.Label(binding,"",nil,0,-34,320,T.muted);host.status:SetWordWrap(true)
@@ -345,7 +367,10 @@ function Q:CreateConfigPage(parent)
     page.clearBinding=host.clear
     page.refreshers[#page.refreshers+1]=function()
         local on=self.active==true
-        host.field:SetText(self.binder:Label())
+        -- Ten characters fit the field; longer key lists show their first key.
+        local label=self.binder:Label()
+        if #label>10 then label=(self.binder:FirstKey() or label):sub(1,10) end
+        host.field:SetText(label)
         host.set:SetEnabled(on);host.clear:SetEnabled(on)
         host.status:SetText(self.bindingStatus or "Also in WoW's Key Bindings under AddOns.")
     end
@@ -383,11 +408,13 @@ function Q:CreateConfigPage(parent)
     Select("Backdrop","backdrop",{"vignette","dial","disc","background","shadow"})
     Select("Launcher Icon","launcherIcon",{"keyring","gear","key","bag"})
 
-    page:Section("Motion")
-    Select("Open and Close","animation",{"motion","spin","cascade","bloom","fade"})
-    Exclusive("Speed","duration",nil,{{value=200,label="Fast",width=96},{value=320,label="Normal",width=96},{value=400,label="Relaxed",width=96}})
+    page:Section("Animations")
+    Select("Keyring Open and Close","animation",{"motion","spin","cascade","bloom","fade","animation"})
+    Exclusive("Keyring Speed","duration",nil,{{value=200,label="Fast",width=96},{value=320,label="Normal",width=96},{value=400,label="Relaxed",width=96}})
+    Select("Sub-Keyring Open","subRingOpenAnim",{"sub","fan","fade","animation"})
+    Select("Sub-Keyring Close","subRingCloseAnim",{"sub","collapse","fade","animation"})
 
-    page.fineSection=page:Section("Fine-Tune Motion",nil,true)
+    page.fineSection=page:Section("Fine-Tune Animations",nil,true)
     Slider("Duration","duration","ms")
     Slider("Stagger","stagger","ms")
     Slider("Spin Amount","spin","deg")

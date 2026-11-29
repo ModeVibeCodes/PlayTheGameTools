@@ -58,6 +58,11 @@ Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_
   Sub-Ring Style "Fan Out" blooms the keyring outward from its slot while the
   main ring stays; "Replace" puts it in the main ring's place and the launcher
   shows a gold back arrow (click to go back). Escape backs out one level.
+  Sub-Keyring Open: Fan Out From the Slot (default), Fade In or Off.
+  Sub-Keyring Close: Collapse Into the Slot (default; icons draw back into the
+  slot that opened them while fading), Fade Out (in place) or Off, over half
+  the keyring speed. Closing the ring, opening another sub-ring or a rebuild
+  ends a closing sub-ring at once.
 - **Custom actions.** Drop a spell, item, macro, mount or toy on the editor's
   + slot (`GetCursorInfo`; the cursor is cleared when accepted). They become
   `InsecureActionButtonTemplate` buttons armed out of combat: `type=spell`,
@@ -84,8 +89,11 @@ Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_
   five switches); Look (Style, Connector, Connector Color); **Customize Look**
   (collapsed: Shape, Ring Icon Size, Launcher Size, Ring Spacing, Icon Names,
   Border, Border Color, Border Width, Icon Shape, Hover, Open Window Marker,
-  Backdrop, Launcher Icon); Motion (Open and Close, Speed Fast/Normal/Relaxed);
-  **Fine-Tune Motion** (collapsed: Duration, Stagger, Spin Amount). The page
+  Backdrop, Launcher Icon); **Animations** (Keyring Open and Close, Keyring
+  Speed Fast/Normal/Relaxed, Sub-Keyring Open, Sub-Keyring Close); **Fine-Tune
+  Animations** (collapsed: Duration, Stagger, Spin Amount). The keyring
+  editor's row is as tall as the ring or the inspector's content, whichever
+  is taller. The Keybinding field is 10 characters wide and centred. The page
   header's **Preview Keyring** opens or closes the ring. Search opens a
   collapsed section when a row in it is found.
 - **The keyring editor.** Click a slot to select it; Earlier, Later, Remove,
@@ -118,7 +126,8 @@ values are reported, never reset): `enabled`, `keyMode`, `numberKeys`,
 `borderColor`, `borderWidth` (1-4, ring icons), `iconShape`, `glow`, `active`,
 `backdrop`, `ringLine` (connector), `connectorColor`, `launcherIcon`,
 `animation`, `duration` (100-400 ms), `stagger` (0-50 ms), `spin` (0-120),
-`subRingOpen`, `subRingStyle`, and:
+`subRingOpen`, `subRingStyle`, `subRingOpenAnim` (`fan`, `fade`, `off`),
+`subRingCloseAnim` (`collapse`, `fade`, `off`), and:
 
 - `rings`: `main = {slots = {...}}`, `professions = {title, auto="professions",
   hidden = {[key]=true}}`, and `ring1`..`ring8 = {title, slots}`. A slot is
@@ -209,6 +218,12 @@ edits need `/reload`. Existing profiles keep their look: first pick
    **Action:** try each connector and color with the page header's **Preview
    Keyring**. **Confirmation:** each draws as named; None shows no line;
    **Style** reads Custom after a change and Obsidian again when chosen.
+8a. **Navigation:** page -> **Animations** -> **Sub-Keyring Close**.
+   **Action:** with Collapse Into the Slot, open the ring, hover Professions,
+   move away; repeat with Fade Out and Off; then try **Sub-Keyring Open** Fade
+   In. **Confirmation:** the professions draw back into the Professions slot
+   while fading; Fade Out fades them where they are; Off removes them at once;
+   Fade In shows them appearing in place.
 9. **Navigation:** page -> **Customize Look** (click Expand) -> **Backdrop**.
    **Action:** choose Soft Vignette, then None. **Confirmation:** a soft dark
    vignette appears behind the ring, then goes.

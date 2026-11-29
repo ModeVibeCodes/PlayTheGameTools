@@ -310,7 +310,7 @@ function Q:OpenSub(key,byKey)
     if not self.open or not self.db.rings[key] then return false end
     local entries=self:Resolve(key)
     if #entries==0 then return false end
-    self:CloseSub()
+    self:CloseSub(true)
     if self.db.subRingStyle=="replace" then
         self.replaced=key
         self:Sync()
@@ -337,7 +337,7 @@ function Q:OpenSub(key,byKey)
     for _,entry in ipairs(entries) do entry.button:Show() end
     Q.DrawConnector(self.subPool,{cx=px,cy=py,r=rc,full=false,from=outward+span/2,to=outward-span/2,angles=angles,
         icon=I,hub=I/2+3,style=db.ringLine,color=db.connectorColor,unit=Q.PixelUnit(b)})
-    if db.animation=="off" then self:PlaceSub(1)
+    if db.subRingOpenAnim=="off" then self:PlaceSub(1)
     else
         self:PlaceSub(0)
         self.subHolder:SetScript("OnUpdate",function(_,dt) self:StepSub(dt) end)
@@ -354,7 +354,8 @@ function Q:PlaceSub(progress)
     for k,entry in ipairs(sub.entries) do
         local t=progress>=1 and 1 or math.max(0,math.min(1,(sub.elapsed-(k-1)*stagger)/duration))
         local e=EaseOut(t)
-        local r=sub.rc*(.35+.65*e)
+        -- Fan Out grows from the slot; Fade In appears in place.
+        local r=db.subRingOpenAnim=="fade" and sub.rc or sub.rc*(.35+.65*e)
         local a=sub.angles[k]
         local button=entry.button
         button:ClearAllPoints()
@@ -375,14 +376,62 @@ function Q:StepSub(dt)
     end
 end
 
-function Q:CloseSub()
+-- instant: the ring closing, a new sub-ring or a rebuild. Otherwise the
+-- Sub-Keyring Close choice plays: collapse back into the slot that opened it,
+-- or fade out in place.
+function Q:CloseSub(instant)
     local sub=self.sub
-    if not sub then return end
+    if not sub then
+        if instant then self:FinishSubClose() end
+        return
+    end
     self.sub=nil
     if self.subHolder then self.subHolder:SetScript("OnUpdate",nil) end
     if self.subPool then Q.ClearConnector(self.subPool) end
-    for _,entry in ipairs(sub.entries) do entry.button:Hide();self:SetNumber(entry.button,nil) end
+    for _,entry in ipairs(sub.entries) do self:SetNumber(entry.button,nil) end
+    local style=self.db and self.db.subRingCloseAnim
+    if instant or style=="off" or not self.open then
+        for _,entry in ipairs(sub.entries) do entry.button:Hide() end
+        self:FinishSubClose()
+    else
+        self:FinishSubClose()
+        sub.elapsed=0;sub.closeStyle=style
+        self.closingSub=sub
+        self.subHolder:SetScript("OnUpdate",function(_,dt) self:StepSubClose(dt) end)
+    end
     if self.open then self:ApplyNumbers() end
+end
+
+function Q:StepSubClose(dt)
+    local sub=self.closingSub
+    if not sub then self.subHolder:SetScript("OnUpdate",nil);return end
+    sub.elapsed=sub.elapsed+(type(dt)=="number" and dt or 0)
+    local duration=math.max(.06,self.db.duration/1000*.5)
+    local t=math.min(1,sub.elapsed/duration)
+    local k=1-t*t*t
+    for i,entry in ipairs(sub.entries) do
+        local button=entry.button
+        local r=sub.closeStyle=="collapse" and sub.rc*k or sub.rc
+        local a=sub.angles[i]
+        button:ClearAllPoints()
+        button:SetPoint("CENTER",self.ring,"CENTER",Q.Snap(sub.px+r*math.cos(a),button),Q.Snap(sub.py+r*math.sin(a),button))
+        button:SetAlpha(k*(entry.opacity or 1)*(button.dim or 1))
+    end
+    if t>=1 then self:FinishSubClose() end
+end
+
+-- Ends a closing animation: hides its icons and restores their alpha.
+function Q:FinishSubClose()
+    local sub=self.closingSub
+    if not sub then return end
+    self.closingSub=nil
+    if self.subHolder then self.subHolder:SetScript("OnUpdate",nil) end
+    local current={}
+    for _,entry in ipairs(self.visible or {}) do current[entry]=true end
+    for _,entry in ipairs(sub.entries) do
+        if not current[entry] then entry.button:Hide() end
+        entry.button:SetAlpha((entry.opacity or 1)*(entry.button.dim or 1))
+    end
 end
 
 -- Replace style: the launcher (or Escape) goes back to the main ring.
