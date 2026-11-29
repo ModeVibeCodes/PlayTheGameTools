@@ -41,7 +41,9 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
   each, position (inside, above or below; left, centre or right), X/Y offset,
   font, size, outline, colour and opacity. New defaults: bar text inside at
   the left, session under the bar at the left, time this level on the same
-  line at the right. Reset on the card restores them.
+  line at the right. Reset on the card restores them. The Blizzard look has
+  its own **Height** (Blizzard's 17 px by default); taller, its art and bar
+  grow with it.
 - **Buff Reminders** (new, off by default): warns when your class buffs,
   poisons, imbues, totems, group buffs or food are missing or about to run
   out, for your class only. Timers are read out of combat and keep counting

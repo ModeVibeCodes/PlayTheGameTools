@@ -15,6 +15,11 @@ local NATIVE = {height = 17, barX = 1, barY = 2, inset = 3, barHeight = 14, fore
     forecast = "UI-HUD-ExperienceBar-Fill-Prediction"}
 M.NATIVE = NATIVE
 function M:IsBlizzardLook() return self.db.barLook == "blizzard" end
+-- The Blizzard look's height over Blizzard's 17 px: its art and bar
+-- rectangle grow by this much vertically; widths are unchanged.
+function M:NativeScale(db) return (db or self.db).blizzardHeight / NATIVE.height end
+-- The height key the Height control edits for the current look.
+function M:HeightKey() return self:IsBlizzardLook() and "blizzardHeight" or "height" end
 local function AtlasInfo(atlas)
     if not C_Texture then return end
     local info = M.Read(C_Texture.GetAtlasInfo, atlas)
@@ -116,7 +121,11 @@ function M:StyleGroups()
     end
     local groups = {{title = "Bar", rows = {
         Select("barLook", "Look", LOOKS),
-        Slider("width", "Width"), Slider("height", "Height"),
+        Slider("width", "Width"),
+        -- Each look keeps its own height; the row edits the current one.
+        {kind = "slider", label = "Height", min = M.ranges.height[1], max = M.ranges.height[2], step = 1,
+            get = function() return self.db[self:HeightKey()] end,
+            set = function(value) self:SetOption(self:HeightKey(), value) end},
         Select("barTexture", "Texture", Textures)}},
         -- Colours fold separately so the open Bar group stays short.
         {title = "Bar colours", rows = {
@@ -166,20 +175,21 @@ function M:ApplyBlizzardLook(db, background)
         self.background:SetAllPoints(); addon.Media:PaintSurface(self.background, db.backgroundColor, alpha, self.id)
         return
     end
-    local width = db.width
-    self.background:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", NATIVE.barX, NATIVE.barY)
-    self.background:SetSize(width - NATIVE.inset, NATIVE.barHeight)
+    local width, k = db.width, self:NativeScale(db)
+    self.background:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", NATIVE.barX, NATIVE.barY * k)
+    self.background:SetSize(width - NATIVE.inset, NATIVE.barHeight * k)
     if Atlas(self.background, NATIVE.background) then self.background:SetVertexColor(1, 1, 1, alpha)
     else addon.Media:PaintSurface(self.background, db.backgroundColor, alpha, self.id) end
-    -- The frame art is drawn for the 1192 px container: keep its height and
-    -- scale its width with the bar, so the default width matches Blizzard's.
+    -- The frame art is drawn for the 1192 px container: its width scales with
+    -- the bar (the default width matches Blizzard's), its height with the
+    -- Blizzard look's height (17 px is Blizzard's own).
     if Atlas(self.frameArt, NATIVE.frame) then
         local info = AtlasInfo(NATIVE.frame)
         self.frameArt:ClearAllPoints()
         if M.Number(info.width, 1, 8192) and M.Number(info.height, 1, 1024) then
             self.frameArt:SetPoint("CENTER", f, "CENTER", 0, 0)
-            self.frameArt:SetSize(width * info.width / NATIVE.containerWidth, info.height)
-            if background then self.artOverhang = math.max(0, (info.height - NATIVE.height) / 2) end
+            self.frameArt:SetSize(width * info.width / NATIVE.containerWidth, info.height * k)
+            if background then self.artOverhang = math.max(0, (info.height - NATIVE.height) * k / 2) end
         else self.frameArt:SetAllPoints() end
         self.frameArt:SetVertexColor(1, 1, 1, alpha); self.frameArt:SetShown(background)
     end
@@ -190,7 +200,7 @@ function M:ApplyBlizzardLook(db, background)
         divider:ClearAllPoints()
         -- Whole pixels, like PixelUtil.SetPoint on Blizzard's dividers.
         divider:SetPoint("LEFT", f, "LEFT", math.floor(width / NATIVE.segments * i + 0.5), 0)
-        divider:SetSize(3, 10); divider:Show()
+        divider:SetSize(3, 10 * k); divider:Show()
     end
 end
 function M:ApplyAppearance()
@@ -199,8 +209,8 @@ function M:ApplyAppearance()
     -- Layout's Style card: Text size scales both texts; Background hides the fill behind the bar and its border.
     local db, f = addon.PositionManager:StyleView(self.id, self.db, {text = {"fontSize", "sessionFontSize", "levelFontSize"}}), self.frame
     local background, native = db.layoutBackground ~= false, self:IsBlizzardLook()
-    -- The Blizzard look keeps Blizzard's height so its frame art is not stretched.
-    f:SetSize(db.width, native and NATIVE.height or db.height); f:SetScale(db.scale / 100); f:SetAlpha(1)
+    -- Each look has its own height; the Blizzard look starts at Blizzard's 17 px.
+    f:SetSize(db.width, native and db.blizzardHeight or db.height); f:SetScale(db.scale / 100); f:SetAlpha(1)
     addon.Media:ApplyBackdrop(f,{edgeFile = FLAT, edgeSize = 1},"enhancedExperienceBar")
     f:SetBackdropBorderColor(db.borderColor[1], db.borderColor[2], db.borderColor[3], background and not native and db.opacity / 100 or 0)
     self:ApplyBlizzardLook(db, background)
@@ -317,10 +327,12 @@ function M:Render()
     local color = state == 1 and restedColor or normalColor
     local native = self:IsBlizzardLook()
     -- Bar area inside the frame: PTG fills inside its 1 px border; the Blizzard
-    -- look uses the native bar rectangle and an 11 px rested forecast.
+    -- look uses the native bar rectangle and an 11 px rested forecast, both
+    -- grown with its height.
+    local k = native and self:NativeScale(db) or 1
     local x, y, width, height = 1, 1, db.width - 2, db.height - 2
-    if native then x, y, width, height = NATIVE.barX, NATIVE.barY, db.width - NATIVE.inset, NATIVE.barHeight end
-    local forecastHeight = native and NATIVE.forecastHeight or height
+    if native then x, y, width, height = NATIVE.barX, NATIVE.barY * k, db.width - NATIVE.inset, NATIVE.barHeight * k end
+    local forecastHeight = native and NATIVE.forecastHeight * k or height
     local fraction = maxXP > 0 and math.min(1, data.xp / maxXP) or 0
     local current = fraction * width
     local quests, known = self.questXP or 0, self.questKnown
@@ -348,7 +360,7 @@ function M:Render()
     if native and restedLength > 0 and ratio >= 0.01 and ratio <= 0.99 and Atlas(self.pip, NATIVE.pip) then
         self.pip:ClearAllPoints()
         self.pip:SetPoint("CENTER", self.frame, "BOTTOMLEFT", x + current + restedLength, y + height / 2)
-        self.pip:SetSize(10, 14); self.pip:SetVertexColor(1, 1, 1, db.opacity / 100); self.pip:Show()
+        self.pip:SetSize(10, 14 * k); self.pip:SetVertexColor(1, 1, 1, db.opacity / 100); self.pip:Show()
     end
     local parts = {}
     if sample then parts[#parts + 1] = "PREVIEW" end

@@ -91,8 +91,13 @@ no release publication or SavedVariables changes are part of this merge.
   styled in Layout, unchanged) or **Blizzard**, which follows Forever's own
   experience bar (`Blizzard_StatusTrackingBar`, Camelot constants and Mainline
   templates, `forever` branch):
-  - height fixed at Blizzard's 17 px container so the frame art is not
-    stretched; your width and Layout's Scale/Opacity still apply;
+  - its own height (`blizzardHeight`, 12-80, default Blizzard's 17 px
+    container; 2026-11-29). Above 17 px the bar rectangle, rested forecast,
+    dividers, rested marker and frame art grow vertically by height / 17
+    (widths and the bar text's size are unchanged), so the art stretches
+    taller. Your width and Layout's Scale/Opacity still apply. The Style
+    card's **Height** row edits this height while the look is Blizzard and
+    the Play The Game height otherwise; each look keeps its own;
   - bar rectangle at (1, 2), width - 3 by 14 px, on
     `UI-HUD-ExperienceBar-Background`; fill `UI-HUD-ExperienceBar-Fill-Experience`
     / `-Fill-Rested` (by `GetRestState`), tinted only with **Use Native XP
@@ -122,8 +127,8 @@ no release publication or SavedVariables changes are part of this merge.
 - Text places and styling (2026-11-29), on the bar's **Layout** Style card
   (settings page **Bar** → **Size, Look & Text** → **Customize Bar** opens it).
   Groups, only the first open at first:
-  - **Bar:** **Look**, **Width**, **Height** (Play The Game look; Blizzard
-    stays 17 px), **Texture** (Play The Game Tools Default, Flat, Blizzard
+  - **Bar:** **Look**, **Width**, **Height** (the current look's own
+    height), **Texture** (Play The Game Tools Default, Flat, Blizzard
     experience bar, Blizzard status bar, SharedMedia bars).
   - **Bar colours:** **Blizzard colours**, **XP colour**, **Rested colour**,
     **Rested overlay**, **Rested opacity**, **Quest overlay**, **Quest
@@ -262,6 +267,13 @@ if `/reload` does not discover them. This does not publish a release.
 >   then **Bar colours** → each colour and opacity; **Action:** change each;
 >   **Required state:** OOC, **Look** Play The Game; **Confirmation:** the bar
 >   resizes and recolours live and keeps it after `/reload`.
+> - **Navigation:** Style card → **Bar** → **Look** → **Blizzard**, then
+>   **Height**; **Action:** drag it up to about 30, then back to 17;
+>   **Required state:** OOC, module on, below max level with rested XP;
+>   **Confirmation:** the bar, its frame art, dividers, rested forecast and
+>   marker grow taller together and return to Blizzard's size at 17; texts
+>   under the bar move down to stay clear; switching **Look** back to Play
+>   The Game shows that look's own height.
 > - **Navigation:** none (the bar on screen); **Action:** look; **Required
 >   state:** module on, all session switches on, text places never changed on
 >   the card; **Confirmation:** bar text inside at the left; `Session: … - …

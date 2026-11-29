@@ -29,7 +29,7 @@ M.ranges = { width = {180, 1600, 10}, height = {12, 80, 1}, scale = {50, 200, 5}
     restedOpacity = {10, 100, 5}, questOpacity = {10, 100, 5}, textOpacity = {10, 100, 5},
     sessionOpacity = {10, 100, 5}, sessionWidth = {180, 1600, 10}, sessionX = {-500, 500, 1},
     textX = {-500, 500, 1}, sessionY = {-100, 100, 1}, levelX = {-500, 500, 1}, levelY = {-100, 100, 1},
-    levelFontSize = {8, 24, 1}, levelOpacity = {10, 100, 5} }
+    levelFontSize = {8, 24, 1}, levelOpacity = {10, 100, 5}, blizzardHeight = {12, 80, 1} }
 -- Where each text sits: inside the bar, above it or below it, at its left,
 -- centre or right edge. Offsets move it from there.
 M.POSITIONS = {insideLeft = {"inside", "LEFT"}, insideCenter = {"inside", "CENTER"}, insideRight = {"inside", "RIGHT"},
@@ -54,10 +54,12 @@ local defaults = { width = 600, height = 24, scale = 100, opacity = 100, overlay
     textPosition = "insideLeft", textX = 0, sessionPosition = "belowLeft", sessionY = 0,
     levelPosition = "belowRight", levelX = 0, levelY = 0, nativeText = true,
     levelFont = "game", levelFontMedia = "", levelFontSize = 11, levelOutline = true,
-    levelTextColor = {0.95, 0.96, 1}, levelOpacity = 100 }
+    levelTextColor = {0.95, 0.96, 1}, levelOpacity = 100,
+    -- The Blizzard look's own height: Blizzard's 17 px until changed.
+    blizzardHeight = 17 }
 M.defaults = defaults
 -- Settings the Layout Style card edits; its Reset returns them to defaults.
-M.STYLE_KEYS = {"width", "height", "barTexture", "nativeColors", "normalColor", "restedColor", "restedOverlayColor",
+M.STYLE_KEYS = {"width", "height", "blizzardHeight", "barTexture", "nativeColors", "normalColor", "restedColor", "restedOverlayColor",
     "restedOpacity", "questColor", "questOpacity", "backgroundColor", "borderColor",
     "textPosition", "textX", "textOffset", "font", "fontMedia", "fontSize", "outline", "textColor", "textOpacity", "nativeText",
     "sessionPosition", "sessionX", "sessionY", "sessionFont", "sessionFontMedia", "sessionFontSize", "sessionOutline",
