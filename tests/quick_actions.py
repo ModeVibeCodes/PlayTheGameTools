@@ -55,6 +55,7 @@ lua.execute(r'''
     assert(s.edge.texture=='Interface\\CHARACTERFRAME\\TempPortraitAlphaMask' and s.backing.vertexColor[1]<0.05)
     assert(s.icon.texCoord[1]==.08 and s.icon.texCoord[2]==.92,'icon bevel cropped')
     assert(b:GetWidth()==48 and b.edge.vertexColor[1]<0.6,'closed launcher has a neutral edge')
+    assert(b.edge.width==48 and b.backing.width==46 and b.icon.width==44,'launcher: 1 px edge plus 1 px dark inline')
     assert(not b.icon.desaturated,'never greyed while usable')
 
     -- Hover: soft glow in the border color and the name below.
@@ -233,14 +234,12 @@ lua.execute(r'''
     for _,r in ipairs(border.rows) do if r.choice.id=='solid' then Click(r) end end
     assert(Q.db.border=='solid' and CT.shortcut.icon.width==36,'solid: no inline')
     assert(Q:SetOption('border','double'))
-    -- Forever's radial art falls back to the solid border when the atlas is missing.
-    assert(Q:SetOption('border','native') and Q:NativeAtlas()==nil and CT.shortcut.edge.texture:find('TempPortrait',1,true))
-    C_Texture={GetAtlasInfo=function(name) return name:find('gamepad-flyout',1,true) and {width=64,height=64} or nil end}
-    local atlas
-    local function Stub(button) button.edge.SetAtlas=function(self,name) self.atlas=name;if button==CT.shortcut then atlas=name end end end
-    Stub(b);for _,action in pairs(Q.actions) do Stub(action.button) end
-    Q:Refresh();assert(atlas=='gamepad-flyout-circular-slot-normal' and CT.shortcut.icon.width<34)
-    C_Texture=nil;assert(Q:SetOption('border','double'))
+    -- The experimental Forever radial border is gone.
+    assert(not Q:SetOption('border','native') and #border.rows>=2)
+    for _,r in ipairs(border.rows) do assert(r.choice.id~='native') end
+    -- Border Width sizes the ring icons; the launcher keeps its 1 px edge.
+    assert(Q:SetOption('borderWidth',3) and CT.shortcut.backing.width==34 and b.backing.width==46)
+    assert(Q:SetOption('borderWidth',2))
     -- Square icons: plain color layers, no mask.
     assert(Q:SetOption('iconShape','square') and CT.shortcut.edge.color and Q:SetOption('iconShape','round'))
     assert(Q:SetOption('borderColor','gold') and Near(CT.shortcut.edge.vertexColor[1],.84))
@@ -292,6 +291,9 @@ restored.execute(r'''
     local candidate=addon.ProfileCodec.Copy(addon.db)
     candidate.modules.quickActions.border='dotted'
     assert(not addon.ProfileValidation:Validate(candidate),'unknown border rejected')
+    -- A profile saved while testing the removed experimental border still loads.
+    candidate=addon.ProfileCodec.Copy(addon.db);candidate.modules.quickActions.border='native'
+    assert(addon.ProfileValidation:Validate(candidate),'removed experimental border reads as double')
     candidate=addon.ProfileCodec.Copy(addon.db);candidate.modules.quickActions.order={'a','a'}
     assert(not addon.ProfileValidation:Validate(candidate),'duplicate order entry rejected')
     candidate=addon.ProfileCodec.Copy(addon.db);candidate.modules.quickActions.duration=1000

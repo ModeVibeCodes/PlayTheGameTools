@@ -22,7 +22,6 @@ local ICON_CROP={.08,.92,.08,.92}
 local ICON_GAP=8
 local GOLD,STEEL,NEUTRAL,MINT={.84,.68,.33},{.62,.66,.72},{.47,.5,.56},{.5,.86,.59}
 local INLINE,BACKING={.02,.02,.03},{.05,.06,.08}
-local NATIVE={round={normal="gamepad-flyout-circular-slot-normal"},square={normal="gamepad-flyout-square-slot-normal"}}
 Q.BINDING="PTGTOOLS_QUICK_ACTIONS"
 
 -- Launcher art, first known file wins. The key ring is Forever's container
@@ -39,7 +38,7 @@ Q.CHOICES={
     keyMode={{"toggle","Toggle"},{"hold","While Held"}},
     shape={{"smart","Ring That Fans From Screen Edges"},{"circle","Full Ring"},{"drawer","Storage Drawer"}},
     labels={{"off","Off"},{"hover","On Hover"},{"always","Always"}},
-    border={{"double","Solid With Dark Inline"},{"solid","Solid"},{"native","Forever Radial (Experimental)"}},
+    border={{"double","Solid With Dark Inline"},{"solid","Solid"}},
     borderColor={{"module","Each Module's Color"},{"gold","Gold"},{"steel","Steel"},{"class","Class Color"}},
     iconShape={{"round","Round"},{"square","Square"}},
     glow={{"soft","Soft Glow"},{"lift","Soft Glow and Lift"},{"none","Brighten Only"}},
@@ -108,6 +107,8 @@ end
 -- Malformed data is reported, never reset.
 function Q.Initialize(db,modules)
     if db.iconSize==nil then db.iconSize=Q.AdoptIconSize(modules) end
+    -- The experimental Forever Radial border was removed before release.
+    if db.border=="native" then db.border="double" end
     for key,value in pairs(DEFAULTS) do if db[key]==nil then db[key]=value end end
     if db.order==nil then db.order={} end
     if db.hidden==nil then db.hidden={} end
@@ -154,17 +155,6 @@ local function KnownFile(path)
     local ok,known=pcall(C_UIFileAsset.IsKnownFile,path)
     return not ok or known~=false
 end
-local function AtlasReady(name)
-    if not (C_Texture and C_Texture.GetAtlasInfo) then return false end
-    local ok,info=pcall(C_Texture.GetAtlasInfo,name)
-    return ok and type(info)=="table"
-end
-function Q:NativeAtlas()
-    local db=self.db
-    if not db or db.border~="native" then return nil end
-    local name=NATIVE[db.iconShape=="square" and "square" or "round"].normal
-    return AtlasReady(name) and name or nil
-end
 
 function Q:LauncherArt()
     for _,entry in ipairs(Q.LAUNCHER_ICONS[self.db and self.db.launcherIcon or "keyring"] or Q.LAUNCHER_ICONS.gear) do
@@ -207,21 +197,15 @@ function Q:StyleButton(b)
     local extra=(b.hovered and db.glow=="lift" and not launcher) and Snap(2,b,1) or 0
     local face=size+extra
     local round=db.iconShape~="square"
-    local native=self:NativeAtlas()
-    local bw=Snap(db.borderWidth,b,1)
+    -- The launcher keeps a fine 1 px edge; ring icons use Border Width.
+    local bw=launcher and Snap(1,b,1) or Snap(db.borderWidth,b,1)
     local px=Snap(1,b,1)
     local color=launcher and ((self.open and (db.borderColor=="module" and GOLD or self:BorderColor())) or NEUTRAL) or self:BorderColor(spec)
     b.borderRGB=color
-    local inner
-    if native then
-        b.edge:SetAtlas(native);b.edge:SetVertexColor(1,1,1,1);b.edge:SetSize(face,face)
-        inner=Snap(face*.74,b,1)
-    else
-        Paint(b.edge,round,color);b.edge:SetSize(face,face)
-        inner=face-2*bw
-    end
-    Paint(b.backing,round,db.border=="double" and not native and INLINE or BACKING);b.backing:SetSize(inner,inner)
-    local art=(db.border=="double" and not native) and inner-2*px or inner
+    Paint(b.edge,round,color);b.edge:SetSize(face,face)
+    local inner=face-2*bw
+    Paint(b.backing,round,db.border=="double" and INLINE or BACKING);b.backing:SetSize(inner,inner)
+    local art=db.border=="double" and inner-2*px or inner
     b.icon:SetSize(art,art)
     if b.mask then
         if round and not b.masked then b.icon:AddMaskTexture(b.mask);b.masked=true

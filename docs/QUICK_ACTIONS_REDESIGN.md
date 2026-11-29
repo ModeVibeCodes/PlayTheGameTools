@@ -7,8 +7,9 @@ lab design; the owner's saved decisions chose: a Quick Actions page with the
 look on it, Spin/Cascade style motion (the saved design uses Cascade, 320 ms),
 toggle keybind with hold as an option, number keys, Escape and click-elsewhere
 closing, fanning from edges, the key ring launcher, Open During Combat as an
-option (off), Forever's radial art as an experimental look and one shared icon
-size. Keybind-only mode (hiding the launcher) is left for later.
+option (off) and one shared icon size. After testing, the owner had the
+experimental Forever radial border removed and the launcher set to a 1 px
+edge. Keybind-only mode (hiding the launcher) is left for later.
 
 The interactive design lab, the annotated screenshot and the full inventory are
 in the plan artifact: https://claude.ai/artifact/QA67jAmTBwuEKKSPrEziAM

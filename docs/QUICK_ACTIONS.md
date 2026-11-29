@@ -15,10 +15,9 @@ Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_
   masked round (or square). All sizes come from one pixel-snapped border width,
   so every edge matches. Hover shows a soft glow in the border color and,
   with Icon Names "On Hover", the name below. Interface icons are cropped to
-  hide their baked-in bevel. Closed, the launcher has a neutral edge; open, a
-  gold edge and glow. "Forever Radial (Experimental)" uses Forever's own
-  gamepad flyout slot atlas when `C_Texture.GetAtlasInfo` knows it, otherwise
-  the solid border.
+  hide their baked-in bevel. The launcher always has a fine 1 px edge
+  (Border Width sizes the ring icons): neutral when closed, gold with a glow
+  when open.
 - **Launcher art.** Key Ring uses `Interface\ContainerFrame\KeyRing-Bag-Icon`
   when `C_UIFileAsset.IsKnownFile` knows it, else `INV_Misc_Key_03`, else the
   gear. Dungeon Loot's icon is `Interface\Icons\INV_Misc_Dice_01`.
@@ -76,7 +75,9 @@ Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_
 `enabled`, `order` (array of action keys), `hidden` (key -> true), `keyMode`,
 `numberKeys`, `closeOnUse`, `closeEscape`, `closeOutside`, `openInCombat`,
 `shape`, `iconSize` (28-60), `launcherSize` (30-60), `spacing` (12-44),
-`labels`, `border`, `borderColor`, `borderWidth` (1-4), `iconShape`, `glow`,
+`labels`, `border` (`double` or `solid`; a saved `native` from the removed
+experimental border reads as `double`), `borderColor`, `borderWidth` (1-4, ring
+icons), `iconShape`, `glow`,
 `active`, `backdrop`, `ringLine`, `launcherIcon`, `animation`, `duration`
 (100-400 ms), `stagger` (0-50 ms), `spin` (0-120 degrees). Defaults are the
 owner's saved design from the plan artifact.
@@ -120,7 +121,7 @@ client restart; later edits need `/reload`.
 1. **Navigation:** on-screen Quick Actions launcher. **Action:** hover it,
    click it, click it again. **Required state:** Forever, out of combat, Class
    Training and Dungeon Loot on. **Confirmation:** a 48 px key ring button with
-   a solid grey edge (not dots) and a tooltip "Quick Actions / Click to open. /
+   a solid 1 px grey edge (not dots) and a tooltip "Quick Actions / Click to open. /
    Right-click for settings."; clicking cascades the book and dice in from the
    centre over about a third of a second onto a thin gold ring over a soft dark
    vignette, the launcher edge turns gold with a glow; the second click sends
@@ -178,9 +179,9 @@ client restart; later edits need `/reload`.
     **Action:** try each Border, Border Color, Icon Shape, Hover, Backdrop,
     Ring Line, Launcher Icon and Open and Close choice, using **Open the
     Ring** to preview. **Confirmation:** each choice changes the ring at once;
-    "Forever Radial (Experimental)" either shows Forever's round slot art or
-    keeps the solid border; Key Ring shows a key ring (or a key if the client
-    lacks that art).
+    Border offers Solid With Dark Inline and Solid; Border Width changes the
+    ring icons while the launcher keeps its 1 px edge; Key Ring shows a key
+    ring (or a key if the client lacks that art).
 12. **Navigation:** `/ptg` -> Edit Mode; click the launcher; Style card
     **Settings**. **Action:** click it. **Confirmation:** settings open on the
     Quick Actions page. Right-clicking the launcher outside Edit Mode does the
