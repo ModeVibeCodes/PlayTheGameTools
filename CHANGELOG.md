@@ -4,6 +4,46 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
+- **Quick Action Keyring (revision 2)**: renamed from Quick Actions; the Guild
+  icon shows your guild's crest. New Obsidian look by default: steel 1 px
+  borders, a segmented connector and no backdrop (Style presets and eight
+  connectors in five colours). Keyrings on the keyring: Professions become one
+  slot that fans out on hover (or click, or replaces the ring with a Back
+  button), and players build up to 8 keyrings of their own with spells, items,
+  macros, mounts and toys dropped onto a visual keyring editor, plus other
+  addons' minimap buttons (LibDataBroker launchers and Addon Compartment
+  entries) from the + picker's Addons tab. The settings
+  page is condensed (details in two collapsed sections) with a Preview Keyring
+  header button. Revision 1 order and hidden choices are adopted once.
+- **Quick Actions redesign**: the launcher and its ring get solid borders
+  with a soft hover glow instead of dotted edges, sharp pixel-snapped icons,
+  a real dice icon for Dungeon Loot, a key ring launcher, names on hover, a
+  dot on the icon whose window is open and a soft open/close animation.
+  Quick Actions now has its own page (on by default): show, hide and order
+  every icon, a keybind (toggle or hold, with number keys 1-9 while open),
+  Escape and click-elsewhere closing, an optional "Open During Combat", the
+  ring shape (fans away from screen edges, full ring or storage drawer) and
+  every look and animation choice. One ring icon size replaces the separate
+  Class Training and Dungeon Loot sizes (a changed size is adopted once; the
+  old saved values are kept). Right-click the launcher for its settings. See
+  docs/QUICK_ACTIONS.md.
+- **Experience Bar**: the session clock and XP/hr now survive `/reload` and
+  a logout of up to 30 minutes (time logged out is not counted); longer breaks
+  start a new session. New first session line, **Show time this level**: your
+  class icon and time played at this level, from `/played`, saved per
+  character and restarted on level-up. The session line now reads
+  `Session: 00:42:10 - 6000 XP/hr`. See docs/ENHANCED_EXPERIENCE_BAR.md.
+- **Experience Bar → Bar Look**: new **Blizzard** choice that draws Forever's
+  own experience bar art (frame, 20 segments, rested marker, status bar text)
+  at Blizzard's height. **Play The Game** stays the default and is unchanged.
+- **Experience Bar → Customize Bar** (Layout Style card): width, height,
+  texture, colours and, for the bar text, session text and time this level
+  each, position (inside, above or below; left, centre or right), X/Y offset,
+  font, size, outline, colour and opacity. New defaults: bar text inside at
+  the left, session under the bar at the left, time this level on the same
+  line at the right. Reset on the card restores them. The Blizzard look has
+  its own **Height** (Blizzard's 17 px by default); taller, its art and bar
+  grow with it.
 - **Buff Reminders** (new, off by default): warns when your class buffs,
   poisons, imbues, totems, group buffs or food are missing or about to run
   out, for your class only. Timers are read out of combat and keep counting

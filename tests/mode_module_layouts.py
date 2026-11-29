@@ -61,7 +61,7 @@ for _,id in ipairs(addon.moduleOrder) do
    local last=-1
    for _,section in ipairs(p.sections) do
     local header=section.header
-    if header:IsShown() then assert(header.offset>last,'sections run top to bottom '..id);last=header.offset;assert(id=='foundation' or not section.button,'plain group heading (Developer keeps its folds) '..id) end
+    if header:IsShown() then assert(header.offset>last,'sections run top to bottom '..id);last=header.offset;assert(id=='foundation' or not section.button or (id=='quickActions' and (section.title=='Customize Look' or section.title=='Fine-Tune Animations')),'plain group heading (Developer and the Quick Action Keyring detail sections fold) '..id) end
    end
   end
   assert(addon.ProfileCodec.Encode(PTGToolsDB)==saved,'layout must not edit saved settings '..id)
@@ -206,7 +206,7 @@ addon:SelectConfigPage('dungeonLoot')
 local d=D.settingsPage
 assert(d:IsShown() and d.bindingControl and d.reload and d.dataSource:GetText()~='','settings page has its original General content')
 assert(not d.sectionTabs and #d.sections==3 and d.sections[3].header:IsShown(),'one scroll: Quick Icon, Keybinding, Dungeon Data')
-d.iconSize.slider:SetValue(44);assert(D.db.shortcutSize==44,'settings slider keeps native setter')
+d.iconOpacity.slider:SetValue(60);assert(D.db.shortcutOpacity==60,'settings slider keeps native setter')
 assert(D:OpenDungeonLoot() and D.window:IsShown() and D.page:IsShown() and D.page:GetParent()==D.window.body)
 assert(D.page.general==nil and D.page.modeBrowser==nil,'no General tab in the window')
 D.window:Hide()

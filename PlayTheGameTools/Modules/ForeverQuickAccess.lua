@@ -236,6 +236,8 @@ function M:SyncQuickActions()
         if slot then
             slot.profession=p
             if p then slot.spec.title=p.name;slot.button.icon:SetTexture(p.icon) end
+            -- Hide and order on the Quick Actions page follow the profession, not the slot.
+            Q:UpdateAction(id,{key=p and ("profession:"..tostring(p.id)) or id})
             self:ArmButton(slot.button,p)
             Q:SetAvailable(id,p~=nil)
         end

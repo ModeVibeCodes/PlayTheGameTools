@@ -389,7 +389,7 @@ function M:SyncQuickAction()
     if not Q then return end
     if self.active and not self.shortcut and OutsideCombat() then
         self.shortcut=Q:AddAction(QUICK_ACTION,{order=40,texture="Interface\\Icons\\INV_Misc_Coin_02",color={.9,.74,.26},
-            title="Cooldown Profits",hint="Click to open.",onClick=function() if M.active then M:OpenWindow() end end})
+            title="Cooldown Profits",hint="Click to open.",combat=true,onClick=function() if M.active then M:OpenWindow() end end})
     end
     Q:SetAvailable(QUICK_ACTION,self.active==true)
 end

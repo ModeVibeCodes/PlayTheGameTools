@@ -48,17 +48,17 @@ BINDING_HEADER_PTGTOOLS="Play The Game Tools"
 BINDING_NAME_PTGTOOLS_DUNGEON_LOOT="Open Dungeon Loot"
 function PlayTheGameToolsOpenDungeonLoot() return M:OpenDungeonLoot() end
 local QUICK_ACTION="dungeonLoot"
-local LOOT_ICON="Interface\\Buttons\\UI-GroupLoot-Dice-Up"
+-- A full 64 px icon; the old loot-roll button art sat off-centre in the ring.
+local LOOT_ICON="Interface\\Icons\\INV_Misc_Dice_01"
+-- Size, border and order are set on the Quick Actions page. The saved
+-- shortcutSize stays validated in profiles but no longer sizes the icon.
 function M:ApplyShortcutAppearance()
-    local b=self.shortcut;if not b or not OutsideCombat() then return end
-    addon.QuickActions.SizeIcon(b,self.db.shortcutSize)
-    b:SetAlpha(self.db.shortcutOpacity/100)
-    addon.QuickActions:Layout()
+    if not self.shortcut or not OutsideCombat() then return end
+    addon.QuickActions:SetActionOpacity(QUICK_ACTION,self.db.shortcutOpacity/100)
 end
 function M:SetShortcutOption(key,value)
     if not OutsideCombat() then return false end
-    local valid=(key=="shortcutSize" and Number(value) and value>=24 and value<=72 and value%2==0)
-        or (key=="shortcutOpacity" and Number(value) and value>=25 and value<=100 and value%5==0)
+    local valid=key=="shortcutOpacity" and Number(value) and value>=25 and value<=100 and value%5==0
     if not valid then return false end
     self.db[key]=value;self:SyncShortcut();return true
 end
@@ -75,7 +75,7 @@ end
 function M:CreateDungeonShortcut()
     if self.shortcut or not OutsideCombat() then return end
     self.shortcut=addon.QuickActions:AddAction(QUICK_ACTION,{order=20,texture=LOOT_ICON,color={.38,.66,.96},
-        title="Dungeon Loot",hint="Click to open.",
+        title="Dungeon Loot",hint="Click to open.",combat=true,
         onClick=function() if self.active then self:OpenDungeonLoot() end end})
     self:ApplyShortcutAppearance()
 end
@@ -99,111 +99,27 @@ function M:InitializeShortcut()
     self.shortcutEvents=CreateFrame("Frame")
     self.shortcutEvents:SetScript("OnEvent",function(_,event)
         if event=="UPDATE_BINDINGS" then
-            if not self.bindingWriting and self.settingsPage and self.settingsPage:IsShown() then self.settingsPage:Refresh() end
+            if not self.binder.writing and self.settingsPage and self.settingsPage:IsShown() then self.settingsPage:Refresh() end
         elseif event=="PLAYER_REGEN_DISABLED" then self:CancelShortcutBinding()
         else self:SyncShortcut() end
     end)
 end
 
--- Hardware-driven binding editor. The selected key replaces its current action;
--- failed writes restore both that action and Dungeon Loot's previous keys.
+-- Hardware-driven binding editor (Core/KeyBindingCapture.lua). The selected
+-- key replaces its current action; failed writes restore both that action and
+-- Dungeon Loot's previous keys.
 local ACTION="PTGTOOLS_DUNGEON_LOOT"
-local function Read(fn,...)
-    if type(fn)~="function" then return nil end
-    local ok,value=pcall(fn,...)
-    if ok and not (issecretvalue and issecretvalue(value)) then return value end
-end
-function M:ShortcutBindingKeys()
-    if type(GetBindingKey)~="function" then return nil end
-    local values={pcall(GetBindingKey,ACTION)}
-    if not values[1] then return nil end
-    local keys={}
-    for i=2,#values do
-        local key=values[i]
-        if (issecretvalue and issecretvalue(key)) or type(key)~="string" then return nil end
-        keys[#keys+1]=key
-    end
-    return keys
-end
-function M:ShortcutBindingLabel()
-    local keys=self:ShortcutBindingKeys()
-    if not keys then return "Unavailable" end
-    return #keys>0 and table.concat(keys,", ") or "Not bound"
-end
-function M:SaveShortcutBinding(key)
-    if not OutsideCombat() then return false,"Change keybindings outside combat." end
-    if key~=nil and (type(key)~="string" or #key>80 or not key:match("^[A-Z0-9_%-]+$")) then return false,"Unsupported key." end
-    local keys=self:ShortcutBindingKeys()
-    local set=Read(GetCurrentBindingSet)
-    if not keys or (set~=1 and set~=2) or type(SetBinding)~="function" or type(SaveBindings)~="function" then
-        return false,"Keybinding APIs unavailable; use WoW Key Bindings."
-    end
-    local oldAction=""
-    if key then oldAction=Read(GetBindingAction,key) end
-    if key and type(oldAction)~="string" then return false,"Cannot read this key's binding." end
-    -- Verify ownership again before clearing existing keys.
-    for _,old in ipairs(keys) do if Read(GetBindingAction,old)~=ACTION then return false,"Bindings changed; try again." end end
-    local function Bind(k,action)
-        local ok,result=pcall(SetBinding,k,action)
-        return ok and result==true
-    end
-    local function Restore()
-        if key then Bind(key,oldAction~="" and oldAction or nil) end
-        for _,old in ipairs(keys) do Bind(old,ACTION) end
-    end
-    local function Finish(ok,message) self.bindingWriting=nil;return ok,message end
-    self.bindingWriting=true
-    if key and not Bind(key,ACTION) then Restore();return Finish(false,"This client rejected the keybinding.") end
-    for _,old in ipairs(keys) do
-        if old~=key and not Bind(old,nil) then Restore();return Finish(false,"Could not change the previous binding.") end
-    end
-    local ok,result=pcall(SaveBindings,set) -- native success may return nil
-    if not ok or result==false then
-        Restore();pcall(SaveBindings,set)
-        return Finish(false,"Could not save bindings; use WoW Key Bindings.")
-    end
-    return Finish(true,key and ("Bound to "..key..".") or "Dungeon Loot keybinding cleared.")
-end
-function M:CancelShortcutBinding()
-    local f=self.bindingCapture;if not f then return end
-    f:SetScript("OnKeyDown",nil);pcall(f.EnableKeyboard,f,false);pcall(f.SetPropagateKeyboardInput,f,true);f:Hide()
-end
+M.binder=addon.KeyBindingCapture.New({action=ACTION,name="Dungeon Loot",cleared="Dungeon Loot keybinding cleared.",
+    isActive=function() return M.active end,page=function() return M.settingsPage end})
+function M:ShortcutBindingKeys() return self.binder:Keys() end
+function M:ShortcutBindingLabel() return self.binder:Label() end
+function M:SaveShortcutBinding(key) return self.binder:Save(key) end
+function M:CancelShortcutBinding() self.binder:Cancel() end
 function M:CaptureShortcutBinding()
-    local page=self.settingsPage
-    if not self.active or not OutsideCombat() or not page or not page:IsShown() then return false end
-    if not self.bindingCapture then
-        local W=addon.ConfigWidgets
-        local f=CreateFrame("Frame",nil,page);f:SetSize(380,124);f:SetPoint("CENTER");f:SetFrameStrata("DIALOG")
-        f:SetFrameLevel(page:GetFrameLevel()+100);f:EnableMouse(true);W.Texture(f,"Window")
-        f.title=W.Label(f,"Press a key for Dungeon Loot",nil,14,-14,350)
-        f.hint=W.Label(f,"Modifiers allowed. Escape cancels.",nil,14,-42,350)
-        f.hint:SetWordWrap(true)
-        local cancel=W.Button(f,"Cancel",80,26);cancel:SetPoint("BOTTOMRIGHT",-12,12)
-        cancel:SetScript("OnClick",function() self:CancelShortcutBinding() end)
-        f:SetScript("OnHide",function()
-            f:SetScript("OnKeyDown",nil);pcall(f.EnableKeyboard,f,false);pcall(f.SetPropagateKeyboardInput,f,true)
-        end)
-        self.bindingCapture=f
-        addon.Dialogs:Register(f,{group="settings",close=function() self:CancelShortcutBinding() end})
-    end
-    local f=self.bindingCapture
-    f.hint:SetText("Modifiers allowed. Escape cancels.")
-    f:SetScript("OnKeyDown",function(_,key)
-        if not OutsideCombat() then self:CancelShortcutBinding();return end
-        if type(key)~="string" or (issecretvalue and issecretvalue(key)) then return end
-        if key=="ESCAPE" then self:CancelShortcutBinding();return end
-        if key=="LSHIFT" or key=="RSHIFT" or key=="LCTRL" or key=="RCTRL" or key=="LALT" or key=="RALT" then return end
-        key=key:upper()
-        if Read(IsShiftKeyDown)==true then key="SHIFT-"..key end
-        if Read(IsControlKeyDown)==true then key="CTRL-"..key end
-        if Read(IsAltKeyDown)==true then key="ALT-"..key end
-        local ok,message=self:SaveShortcutBinding(key)
+    local ok=self.binder:Capture(function(saved,message)
         self.bindingStatus=message
-        if ok then self:CancelShortcutBinding();page:Refresh()
-        else f.hint:SetText(message) end
+        if saved and self.settingsPage then self.settingsPage:Refresh() end
     end)
-    f:Show()
-    local ok=pcall(function() f:EnableKeyboard(true);f:SetPropagateKeyboardInput(false) end)
-    if not ok then self:CancelShortcutBinding();return false end
-    return true
+    self.bindingCapture=self.binder.frame
+    return ok
 end

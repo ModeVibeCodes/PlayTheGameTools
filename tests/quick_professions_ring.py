@@ -73,8 +73,25 @@ assert(#shown==2,'Alchemy and First Aid; Skinning has no window')
 assert(shown[1].button:GetParent()==Q.ring and shown[1].button.icon.texture==136240)
 assert(shown[1].order>30 and shown[2].order>shown[1].order,'after Class Training, Dungeon Loot and Guild')
 assert(shown[1].button:GetAttribute('macrotext1')=='/stopmacro [combat]\n/cast Alchemy')
-Q:SetExpanded(true);Click(shown[1].button)
+-- Hide and order on the Quick Actions page follow the profession, not the slot.
+assert(shown[1].key=='profession:171' and shown[2].key=='profession:129')
+assert(shown[1].button:GetName()=='PlayTheGameToolsQuickAction_profession1','named for keybind number keys')
+-- Professions sit in one Professions keyring on the main ring.
+local rb=Q.ringEntries.professions
+assert(rb and rb.button:IsShown() and rb.button.count:GetText()=='2' and not shown[1].button:IsShown(),'one Professions slot on the main ring')
+assert(rb.button.icon.texture==136240,'the keyring shows its first profession')
+assert(Q:ToggleRing());Advance(1);assert(Q:OpenSub('professions'));Advance(1)
+assert(shown[1].button:IsShown() and shown[2].button:IsShown())
+Click(shown[1].button);Advance(1)
 assert(casts[2]=='Alchemy' and not Q.ring:IsShown(),'ring click casts and closes the ring')
+-- Removed in the keyring editor: out of the keyring, still on the bar; + brings it back.
+local list=Q:EditorSlots('professions');assert(#list==2 and list[1].slot.key=='profession:171')
+assert(Q:RemoveSlot('professions',1) and Q.db.rings.professions.hidden['profession:171'] and rb.button.count:GetText()=='1' and M.bar.buttons[1]:IsShown())
+local items=Q:PickerItems('professions');assert(items[1].unhide=='profession:171')
+assert(Q:Unhide('professions','profession:171') and rb.button.count:GetText()=='2')
+-- A profession placed on the main ring leaves the Professions keyring.
+assert(Q:AddSlot('main',{kind='action',key='profession:129'}) and #Q:Resolve('professions')==1 and shown[2].button:IsShown())
+assert(Q:RemoveSlot('main',#Q.db.rings.main.slots) and #Q:Resolve('professions')==2)
 -- A hidden profession leaves the ring and the bar.
 assert(M:SetHidden(171,true))
 shown=Ring();assert(#shown==1 and shown[1].button:GetAttribute('macrotext1'):find('First Aid',1,true),'hidden profession leaves the ring')

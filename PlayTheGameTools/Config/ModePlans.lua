@@ -38,5 +38,12 @@ W.ModeLayoutPlans={
     -- Cooldown Profits window. A plan without a route only compacts the page.
     cooldownProfits={},
     trinketSwap={route=function(row) return row.settingsGroupTitle or row.settingsGroup or "Bar" end},
+    -- Quick Action Keyring: one feature per section. The collapsed Customize
+    -- Look and Fine-Tune Animations sections keep their own rows (unrouted).
+    quickActions={route=function(row)
+        local section=row.section
+        if section and section.button then return end
+        return section and section.title or "ring"
+    end},
     foundation={},
 }

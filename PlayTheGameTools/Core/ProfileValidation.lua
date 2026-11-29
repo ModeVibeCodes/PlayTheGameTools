@@ -1,9 +1,12 @@
 local _,addon=...
 local V,C={},addon.ProfileCodec
 addon.ProfileValidation=V
+-- Paths whose contents a module validates itself (variable-shape lists such as
+-- the Quick Action Keyring's slots); only their type is compared here.
+V.freeForm={}
 local function Check(value,template,path)
     assert(type(value)==type(template),"Invalid setting type: "..path)
-    if type(template)=="table" then
+    if type(template)=="table" and not V.freeForm[path] then
         for key,item in pairs(template) do Check(value[key],item,path.."."..tostring(key)) end
     end
 end
@@ -33,6 +36,7 @@ function V:Normalize(source)
         assert(type(db.enabled)=="boolean","Invalid module enable state: "..id)
     end
     if addon.DungeonLoot then addon.DungeonLoot.InitializeShortcutSettings(profile.modules.dungeonLoot) end
+    if addon.QuickActions then addon.QuickActions.Initialize(profile.modules.quickActions,profile.modules) end
     if addon.LootSparkles then addon.LootSparkles.Initialize(profile.modules.lootSparkles) end
     Colors(profile.modules)
     local display=addon.modules.battleRez and profile.modules.battleRez.display
