@@ -6,7 +6,7 @@ local FLAT = "Interface\\Buttons\\WHITE8X8"
 -- Camelot constants and Mainline templates). The container is 17 px tall; the
 -- bar sits at (1, 2) inside it, 3 px narrower and 14 px tall; the rested
 -- forecast is 11 px tall from the bar's bottom; 19 dividers (3x10) split the
--- container into 20 segments. The frame art shows ART_EDGE px around the bar.
+-- container into 20 segments. The frame art shows a slim edge around the bar.
 local NATIVE = {height = 17, barX = 1, barY = 2, inset = 3, barHeight = 14, forecastHeight = 11,
     segments = 20, fontSize = 10,
     frame = "UI-HUD-ExperienceBar-Frame", background = "UI-HUD-ExperienceBar-Background",
@@ -14,7 +14,9 @@ local NATIVE = {height = 17, barX = 1, barY = 2, inset = 3, barHeight = 14, fore
     fill = "UI-HUD-ExperienceBar-Fill-Experience", restedFill = "UI-HUD-ExperienceBar-Fill-Rested",
     forecast = "UI-HUD-ExperienceBar-Fill-Prediction"}
 M.NATIVE = NATIVE
-local ART_EDGE = 2
+-- How far the frame art reaches past the bar: 2 px at the ends for its
+-- rounded caps, 1 px above and below.
+local ART_EDGE_X, ART_EDGE_Y = 2, 1
 function M:IsBlizzardLook() return self.db.barLook == "blizzard" end
 -- The Blizzard look's height over Blizzard's 17 px: its art and bar
 -- rectangle grow by this much vertically; widths are unchanged.
@@ -182,16 +184,17 @@ function M:ApplyBlizzardLook(db, background)
     if Atlas(self.background, NATIVE.background) then self.background:SetVertexColor(1, 1, 1, alpha)
     else addon.Media:PaintSurface(self.background, db.backgroundColor, alpha, self.id) end
     -- The frame art sits behind the bar rectangle, which covers its middle,
-    -- so only the part reaching past the bar shows: ART_EDGE px on every side,
-    -- a slim border at any width and height. Sizing it from the atlas (its
-    -- reported width over the container, or its height stretched over the
-    -- container) left it short of the bar's ends or drew a thick rim.
+    -- so only the part reaching past the bar shows: ART_EDGE_X px at the ends
+    -- and ART_EDGE_Y px above and below, a slim border at any width and
+    -- height. Sizing it from the atlas (its reported width over the container,
+    -- or its height stretched over the container) left it short of the bar's
+    -- ends or drew a thick rim.
     if Atlas(self.frameArt, NATIVE.frame) then
         self.frameArt:ClearAllPoints()
-        self.frameArt:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", NATIVE.barX - ART_EDGE, NATIVE.barY * k - ART_EDGE)
-        self.frameArt:SetSize(width - NATIVE.inset + ART_EDGE * 2, NATIVE.barHeight * k + ART_EDGE * 2)
+        self.frameArt:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", NATIVE.barX - ART_EDGE_X, NATIVE.barY * k - ART_EDGE_Y)
+        self.frameArt:SetSize(width - NATIVE.inset + ART_EDGE_X * 2, NATIVE.barHeight * k + ART_EDGE_Y * 2)
         -- Past the container's top (the bar is k px below it); the bottom has 2k.
-        if background then self.artOverhang = math.max(0, ART_EDGE - (NATIVE.height - NATIVE.barY - NATIVE.barHeight) * k) end
+        if background then self.artOverhang = math.max(0, ART_EDGE_Y - (NATIVE.height - NATIVE.barY - NATIVE.barHeight) * k) end
         self.frameArt:SetVertexColor(1, 1, 1, alpha); self.frameArt:SetShown(background)
     end
     local dividerAtlas = AtlasInfo(NATIVE.divider) and NATIVE.divider

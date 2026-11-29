@@ -106,8 +106,8 @@ no release publication or SavedVariables changes are part of this merge.
     the bar's bottom, untinted; the quest forecast is the same art desaturated
     and tinted with the quest colour and opacity;
   - `UI-HUD-ExperienceBar-Frame` behind the bar rectangle, reaching 2 px past
-    it on every side, so a slim border wraps the whole bar at any width and
-    height (the bar covers the art's middle); hidden with Layout's
+    its ends (room for the rounded caps) and 1 px above and below, so a slim
+    border wraps the whole bar at any width and height (the bar covers the art's middle); hidden with Layout's
     **Background**. (2026-11-29: it was width x atlas width / 1192, which
     Forever's narrower reported atlas width left short of the bar's ends;
     stretched over the 17 px container it drew a thick rim);
