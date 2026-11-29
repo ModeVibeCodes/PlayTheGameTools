@@ -85,14 +85,15 @@ lives, default look and animation, keybind mode, number keys, close rules, edge
 fanning, launcher icon, keybind-only mode, opening in combat, Forever radial art
 and a shared ring icon size.
 
-## Revision 2 (proposals, 2026-11-28)
+## Revision 2 (built 2026-11-29)
 
 Built: the module is named **Quick Action Keyring** (IDs and saved data
 unchanged), and the Guild icon shows the player's guild crest
 (`C_GuildInfo.GetGuildTabardInfo`, as Forever's Guild micro button does) with
 the Guild Tabard icon as fallback.
 
-Mocked in the plan artifact, awaiting the owner's decisions:
+Decided in the plan artifact (connector Segmented Track in Obsidian, no
+backdrop by default, everything else as recommended) and built:
 
 - **Connector** replacing the gold hairline: split ring, chain links,
   segmented track, spokes, hanging jump rings or orbit, in steel, gunmetal,

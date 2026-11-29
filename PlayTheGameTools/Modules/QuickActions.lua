@@ -8,8 +8,8 @@ if not addon.Edition or addon.Edition.name~="Forever" then return end
 -- make secure (its click only runs out of combat), so the ring may move and
 -- animate at any time. Frames are still only created outside combat.
 local Q={title="Quick Action Keyring",category="qualityOfLife",defaultEnabled=true,
-    configDescription="One button opens your shortcuts in a ring. Choose which icons show and their order, the keybind, the look and the animation.",
-    actions={},count=0,visible={}}
+    configDescription="One button opens your shortcuts in a ring, with keyrings of their own. Arrange the keyring, set the keybind, the look and the motion.",
+    openLabel="Preview Keyring",actions={},count=0,visible={}}
 addon.QuickActions=Q
 addon:RegisterModule("quickActions",Q)
 
@@ -20,9 +20,10 @@ local MEDIA="Interface\\AddOns\\PlayTheGameTools\\Media\\Textures\\QuickActions\
 -- The stock portrait mask is low-resolution with a soft rim, which blurred
 -- and unevened a 1 px border once scaled up.
 local MASK=MEDIA.."Disc.tga"
-local GLOW,BACKDROP=MEDIA.."Glow.tga",MEDIA.."Backdrop.tga"
+local GLOW,BACKDROP,ARROW=MEDIA.."Glow.tga",MEDIA.."Backdrop.tga",MEDIA.."Arrow.tga"
 local ICON_CROP={.08,.92,.08,.92}
-local ICON_GAP=8
+-- Room between neighbouring icons; leaves space for a segmented connector.
+local ICON_GAP=12
 local GOLD,STEEL,NEUTRAL,MINT={.84,.68,.33},{.62,.66,.72},{.47,.5,.56},{.5,.86,.59}
 local INLINE,BACKING={.02,.02,.03},{.05,.06,.08}
 Q.BINDING="PTGTOOLS_QUICK_ACTIONS"
@@ -46,8 +47,13 @@ Q.CHOICES={
     iconShape={{"round","Round"},{"square","Square"}},
     glow={{"soft","Soft Glow"},{"lift","Soft Glow and Lift"},{"none","Brighten Only"}},
     active={{"pip","Dot on the Icon"},{"ring","Ring Around the Icon"},{"launcher","Glow on the Launcher"}},
-    backdrop={{"soft","Soft Vignette"},{"dark","Dark Disc"},{"none","None"}},
-    ringLine={{"line","Hairline"},{"ticks","Hairline With Slot Ticks"},{"none","None"}},
+    backdrop={{"none","None"},{"soft","Soft Vignette"},{"dark","Dark Disc"}},
+    -- The connector between icons (saved as ringLine since revision 1).
+    ringLine={{"segments","Segmented Track"},{"splitring","Split Ring"},{"chain","Chain Links"},{"spokes","Spokes From the Launcher"},
+        {"hangers","Hanging Jump Rings"},{"orbit","Orbit Track"},{"line","Hairline"},{"ticks","Hairline With Slot Ticks"},{"none","None"}},
+    connectorColor={{"obsidian","Obsidian"},{"steel","Steel"},{"gunmetal","Gunmetal"},{"mint","Mint"},{"gold","Gold"}},
+    subRingOpen={{"hover","On Hover"},{"click","On Click"}},
+    subRingStyle={{"fan","Fan Out"},{"replace","Replace"}},
     launcherIcon={{"keyring","Key Ring"},{"gear","Gear"},{"key","Key"},{"bag","Satchel"}},
     animation={{"cascade","Cascade"},{"spin","Spin Open"},{"bloom","Bloom"},{"fade","Fade"},{"off","Off"}},
 }
@@ -55,12 +61,30 @@ Q.CHOICES={
 Q.RANGES={iconSize={28,60,2},launcherSize={30,60,2},spacing={12,44,2},borderWidth={1,4,1},
     duration={100,400,10},stagger={0,50,2},spin={0,120,5}}
 Q.BOOLEANS={"numberKeys","closeOnUse","closeEscape","closeOutside","openInCombat"}
--- The owner's saved lab design (plan artifact) is the default look.
+-- The owner's saved designs (plan artifact, revisions 1 and 2) are the
+-- defaults: the Obsidian look with a segmented connector and no backdrop.
 local DEFAULTS={keyMode="toggle",numberKeys=true,closeOnUse=true,closeEscape=true,closeOutside=true,openInCombat=false,
     shape="smart",iconSize=40,launcherSize=48,spacing=28,labels="hover",
-    border="double",borderColor="module",borderWidth=2,iconShape="round",glow="soft",active="pip",
-    backdrop="soft",ringLine="line",launcherIcon="keyring",animation="cascade",duration=320,stagger=26,spin=95}
+    border="double",borderColor="steel",borderWidth=1,iconShape="round",glow="soft",active="pip",
+    backdrop="none",ringLine="segments",connectorColor="obsidian",launcherIcon="keyring",
+    animation="cascade",duration=320,stagger=26,spin=95,subRingOpen="hover",subRingStyle="fan"}
 Q.DEFAULTS=DEFAULTS
+-- Style presets on the page: each sets these look keys at once.
+Q.PRESET_KEYS={"shape","iconSize","launcherSize","spacing","labels","border","borderColor","borderWidth","iconShape","glow","active","backdrop","ringLine","connectorColor","launcherIcon"}
+local function Look(over)
+    local look={}
+    for _,key in ipairs(Q.PRESET_KEYS) do look[key]=DEFAULTS[key] end
+    for key,value in pairs(over or {}) do look[key]=value end
+    return look
+end
+Q.PRESETS={
+    {id="obsidian",label="Obsidian",look=Look()},
+    {id="steel",label="Steel Keyring",look=Look({ringLine="splitring",connectorColor="steel",borderColor="module",borderWidth=2})},
+    {id="classic",label="Gold Hairline (Revision 1)",look=Look({ringLine="line",connectorColor="gold",borderColor="module",borderWidth=2,backdrop="soft"})},
+    {id="slate",label="Slate Minimal",look=Look({ringLine="none",border="solid",launcherIcon="key",iconSize=38,spacing=20})},
+    {id="arcane",label="Arcane Segments",look=Look({connectorColor="mint",borderColor="module",borderWidth=2,glow="lift"})},
+    {id="storage",label="Storage Drawer",look=Look({shape="drawer",ringLine="none",borderColor="gold",iconShape="square",launcherIcon="bag",spacing=18,backdrop="dark"})},
+}
 -- Icons that exist only while their module is on, listed on the page with
 -- the reason they are unavailable.
 Q.KNOWN={
@@ -124,6 +148,7 @@ function Q.Initialize(db,modules)
     for key in pairs(db.order) do assert(type(key)=="number","Invalid Quick Actions order.") end
     assert(type(db.hidden)=="table","Invalid Quick Actions hidden list.")
     for key,value in pairs(db.hidden) do assert(ValidKey(key) and value==true,"Invalid Quick Actions hidden entry.") end
+    Q.InitializeRings(db)
 end
 
 function Q:OnInitialize()
@@ -163,6 +188,7 @@ local function PixelUnit(frame)
     local scale=frame:GetEffectiveScale()
     return Number(scale) and scale>0 and factor/scale or 1
 end
+Q.PixelUnit=PixelUnit
 -- Offset that puts a centered square of this size exactly on the pixel grid:
 -- an odd pixel size needs its centre mid-pixel, an even size on a pixel edge.
 -- Without it a fractional button centre rounds stacked discs differently, so
@@ -185,7 +211,7 @@ function Q:Align(b)
     if not b or not b.face then return end
     local dx,dy=Q.PixelOffset(b,b.face)
     b.alignX,b.alignY=dx,dy
-    for _,layer in ipairs({b.glow,b.mark,b.markGap,b.edge,b.backing,b.icon,b.emblem,b.hover}) do
+    for _,layer in ipairs({b.glow,b.mark,b.markGap,b.edge,b.backing,b.icon,b.emblem,b.hover,b.back}) do
         layer:ClearAllPoints();layer:SetPoint("CENTER",b,"CENTER",dx,dy)
     end
     if b.openGlow then b.openGlow:ClearAllPoints();b.openGlow:SetPoint("CENTER",b,"CENTER",dx,dy) end
@@ -293,6 +319,11 @@ function Q:StyleButton(b)
     b.pip:SetTexture(MASK);b.pip:SetVertexColor(MINT[1],MINT[2],MINT[3],1)
     b.pip:SetSize(pipSize,pipSize)
     b.pip:SetShown(pip==true);b.pipEdge:SetShown(pip==true)
+    if b.back then
+        local back=launcher and self.replaced~=nil
+        b.back:SetSize(Snap(art*.62,b,1),Snap(art*.62,b,1));b.back:SetVertexColor(GOLD[1],GOLD[2],GOLD[3],1);b.back:SetShown(back)
+        b.icon:SetAlpha(back and .35 or 1)
+    end
     b.face=face
     self:Align(b)
     -- Unavailable in combat: grey and faded.
@@ -345,11 +376,12 @@ local function CreateRoundButton(parent,spec,name)
         if Q:Blocked(b) then GameTooltip:AddLine("Unavailable in combat",1,.35,.3,true) end
         GameTooltip:Show()
     end
-    b:SetScript("OnEnter",function() b.hovered=true;Q:StyleButton(b);b.ShowTooltip() end)
-    b:SetScript("OnLeave",function() b.hovered=nil;Q:StyleButton(b);if GameTooltip then GameTooltip:Hide() end end)
+    b:SetScript("OnEnter",function() b.hovered=true;Q:StyleButton(b);b.ShowTooltip();if Q.OnButtonHover then Q:OnButtonHover(b,true) end end)
+    b:SetScript("OnLeave",function() b.hovered=nil;Q:StyleButton(b);if GameTooltip then GameTooltip:Hide() end;if Q.OnButtonHover then Q:OnButtonHover(b,false) end end)
     b:SetScript("OnHide",function() if b.hovered then b.hovered=nil;if GameTooltip then GameTooltip:Hide() end end end)
     return b
 end
+Q.CreateRoundButton=CreateRoundButton
 
 -- The number badge for keyboard picking (keybind-opened ring only).
 function Q:SetNumber(b,index)
@@ -368,7 +400,7 @@ function Q:StyleAll()
     local file,crop=self:LauncherArt()
     self.launcher.icon:SetTexture(file);self.launcher.crop=crop
     self:StyleButton(self.launcher)
-    for _,action in pairs(self.actions) do self:StyleButton(action.button) end
+    for _,button in ipairs(self:AllButtons()) do self:StyleButton(button) end
     self:ApplyLauncherStyle()
 end
 
@@ -420,6 +452,7 @@ end
 function Q:LauncherHint()
     local lines={}
     if addon.editMode then return "Drag to move. Click to style it in Layout." end
+    if self.replaced then return "Click to go back to the main keyring." end
     lines[#lines+1]=self:IsOpen() and "Click to close." or "Click to open."
     lines[#lines+1]="Right-click for settings."
     local key=self.binder and self.binder:FirstKey()
@@ -437,30 +470,40 @@ function Q:EnsureLauncher()
     -- Kept for the launcher-glow marker choice: a mint glow while a window is open.
     b.openGlow=b:CreateTexture(nil,"BACKGROUND",nil,-4);b.openGlow:SetPoint("CENTER")
     b.openGlow:SetTexture(GLOW);b.openGlow:SetBlendMode("ADD");b.openGlow:Hide()
+    -- Replace-style sub-rings turn the launcher into a Back button.
+    b.back=b:CreateTexture(nil,"OVERLAY",nil,4);b.back:SetPoint("CENTER");b.back:SetTexture(ARROW);b.back:Hide()
     -- The dial sits below the launcher so its backdrop never dims the main button.
     local dial=CreateFrame("Frame",nil,b);dial:SetSize(1,1);dial:SetPoint("CENTER");dial:SetFrameLevel(18);dial:Hide()
     dial.disc=dial:CreateTexture(nil,"BACKGROUND",nil,0);dial.disc:SetPoint("CENTER")
     dial.panel=dial:CreateTexture(nil,"BACKGROUND",nil,0);dial.panel:Hide()
     dial.edges={}
     for i=1,4 do dial.edges[i]=dial:CreateTexture(nil,"BORDER");dial.edges[i]:Hide() end
-    dial.lines={}
+    -- Connector pools: the main ring's and an open sub-ring's.
+    self.mainPool,self.subPool=Q.NewConnectorPool(dial),Q.NewConnectorPool(dial)
+    dial.lines=self.mainPool.lines
     -- Hiding this holder closes the ring; each icon's own shown flag means "available".
     local ring=CreateFrame("Frame",nil,b);ring:SetSize(1,1);ring:SetPoint("CENTER");ring:Hide()
     -- Escape closes the ring through the shared Escape owner; this stand-in
     -- shows only while the ring is open and Escape closing is on.
     local proxy=CreateFrame("Frame",nil,ring);proxy:Hide()
-    self.launcher,self.ring,self.dial,self.escapeProxy=b,ring,dial,proxy
-    addon.Dialogs:Register(proxy,{kind="layer",close=function() self:CloseRing(true) end})
+    -- Drives a fanned-out sub-ring's motion.
+    local subHolder=CreateFrame("Frame",nil,ring);subHolder:SetSize(1,1);subHolder:SetPoint("CENTER")
+    self.launcher,self.ring,self.dial,self.escapeProxy,self.subHolder=b,ring,dial,proxy,subHolder
+    -- Escape backs out one level: a sub-ring first, then the ring.
+    addon.Dialogs:Register(proxy,{kind="layer",close=function()
+        if self.sub then self:CloseSub() elseif self.replaced then self:Back() else self:CloseRing(true) end
+    end})
     b:SetScript("OnClick",function(_,button)
         if b.wasDragged then b.wasDragged=nil;return end
         if addon.editMode then
             if self.element then addon.PositionManager:SelectElement(ELEMENT) end
         elseif button=="RightButton" then self:OpenSettings()
+        elseif self.replaced then self:Back()
         else self:ToggleRing() end
     end)
     self.events=CreateFrame("Frame")
     self.events:RegisterEvent("PLAYER_REGEN_DISABLED");self.events:RegisterEvent("PLAYER_REGEN_ENABLED")
-    for _,event in ipairs({"UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do pcall(self.events.RegisterEvent,self.events,event) end
+    for _,event in ipairs({"UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED","GET_ITEM_INFO_RECEIVED"}) do pcall(self.events.RegisterEvent,self.events,event) end
     self.events:SetScript("OnEvent",function(_,event) self:OnEvent(event) end)
     self.keyOwner=CreateFrame("Frame")
     self:StyleAll()
@@ -477,6 +520,9 @@ function Q:OnEvent(event)
     elseif event=="UI_SCALE_CHANGED" or event=="DISPLAY_SIZE_CHANGED" then
         self:StyleAll()
         if self.open and not self.anim then self:PlaceAll(1) end
+    elseif event=="GET_ITEM_INFO_RECEIVED" then
+        -- Custom item names load late; refresh labels and tooltips.
+        for _,entry in pairs(self.customEntries) do self:RefreshCustom(entry) end
     elseif event=="GLOBAL_MOUSE_DOWN" then
         if self.open and not self:MouseOverRing() then self:CloseRing() end
     end
@@ -486,6 +532,7 @@ function Q:MouseOverRing()
     local function Over(frame) return frame and frame:IsShown() and frame.IsMouseOver and frame:IsMouseOver() end
     if Over(self.launcher) then return true end
     for _,action in ipairs(self.visible) do if Over(action.button) then return true end end
+    if self.sub then for _,entry in ipairs(self.sub.entries) do if Over(entry.button) then return true end end end
     return false
 end
 
@@ -579,80 +626,27 @@ function Q:RefreshActiveLauncher()
     self:StyleButton(b)
 end
 
-function Q:IsHidden(key) return self.db and self.db.hidden[key]==true end
-
--- Order: the player's list first, then any icon not in it by its default order.
-function Q:Rank(action)
-    for i,key in ipairs(self.db and self.db.order or {}) do if key==action.key then return i end end
-    return 1000+(action.order or 0)
-end
-
-function Q:Sorted(list)
-    table.sort(list,function(a,b)
-        local ra,rb=self:Rank(a),self:Rank(b)
-        if ra~=rb then return ra<rb end
-        return (a.order or 0)<(b.order or 0)
-    end)
-    return list
-end
-
--- Everything the Quick Actions page lists: every available icon, plus a row
--- per known module that is off. Each entry: key,title,available,reason,action.
-function Q:Entries()
-    local list,seen={},{}
-    for _,action in pairs(self.actions) do
-        if action.available then
-            list[#list+1]={key=action.key,order=action.order,title=action.button.spec.title,texture=action.button.icon:GetTexture(),
-                available=true,action=action}
-            seen[action.key]=true
-            if action.key:sub(1,11)=="profession:" then seen.professions=true end
-        end
-    end
-    for _,known in ipairs(Q.KNOWN) do
-        local module=addon.modules[known.module]
-        if not seen[known.key] and not (module and module.enabled) then
-            list[#list+1]={key=known.key,order=known.order,title=known.title,available=false,
-                reason="Turn on "..(module and module.title or known.title).." to use it."}
-        end
-    end
-    return self:Sorted(list)
-end
-
-function Q:SetHidden(key,hidden)
-    if not self.db or not ValidKey(key) or type(hidden)~="boolean" then return false end
-    self.db.hidden[key]=hidden or nil
-    self:Sync()
-    return true
-end
-
--- Moves one listed entry up (-1) or down (1) and saves the whole list order.
-function Q:Move(key,delta)
-    if not self.db or (delta~=1 and delta~=-1) then return false end
-    local entries=self:Entries()
-    local index
-    for i,entry in ipairs(entries) do if entry.key==key then index=i end end
-    local target=index and index+delta
-    if not target or target<1 or target>#entries then return false end
-    entries[index],entries[target]=entries[target],entries[index]
-    local order={}
-    for i,entry in ipairs(entries) do order[i]=entry.key end
-    -- Keep remembered positions of icons not listed right now (a module that is off).
-    for _,key2 in ipairs(self.db.order) do if not Listed(order,key2) and #order<64 then order[#order+1]=key2 end end
-    self.db.order=order
-    self:Sync()
-    return true
-end
-
+-- What the main ring shows comes from rings.main (Modules/QuickActionsRings.lua).
+-- A replace-style sub-ring takes the main ring's place while it is open.
 function Q:Sync()
     if not self.launcher then return end
-    local list={}
-    for _,action in pairs(self.actions) do
-        local shown=self.active==true and action.available and not self:IsHidden(action.key)
-        action.button:SetShown(shown==true)
-        if shown then list[#list+1]=action end
+    local main,list={},{}
+    if self.active and self.db then
+        self.placed=self:PlacedKeys()
+        main=self:Resolve("main")
+        list=main
+        if self.replaced then
+            list=self:Resolve(self.replaced)
+            if #list==0 then self.replaced=nil;list=main end
+        end
+        self:UpdateRingEntries()
     end
-    self.visible=self:Sorted(list)
-    self.count=#list
+    if self.sub then self:CloseSub() end
+    local shown={}
+    for _,entry in ipairs(list) do shown[entry.button]=true end
+    for _,button in ipairs(self:AllButtons()) do button:SetShown(shown[button]==true) end
+    self.visible=list
+    self.count=#main
     self:RegisterLauncher()
     if self.count==0 then self:CloseRing(true) end
     self.launcher:SetShown(self.count>0)
@@ -667,9 +661,9 @@ end
 -- Re-applies every saved choice (Quick Actions page).
 function Q:Refresh()
     if not self.launcher then return end
+    self:Sync()
     self:StyleAll()
     self:RefreshActiveLauncher()
-    self:Sync()
 end
 
 ---------------------------------------------------------------------------
@@ -763,7 +757,7 @@ function Q:BuildDial(I)
     local n=layout.n
     dial.disc:Hide();dial.panel:Hide()
     for _,edge in ipairs(dial.edges) do edge:Hide() end
-    for _,line in ipairs(dial.lines) do line:Hide() end
+    Q.ClearConnector(self.mainPool)
     if n==0 then return end
     if layout.drawer then
         if db.backdrop~="none" then
@@ -788,30 +782,10 @@ function Q:BuildDial(I)
         local size=(radius+I/2+10)*2
         dial.disc:SetTexture(MASK);dial.disc:SetVertexColor(.03,.04,.06,.62);dial.disc:SetSize(size,size);dial.disc:Show()
     end
-    if db.ringLine=="none" or not dial.CreateLine then return end
-    local from,to=layout.facing+layout.span/2,layout.facing-layout.span/2
-    if layout.full then from,to=0,-2*math.pi end
-    local segments=math.max(12,math.min(96,math.ceil(math.abs(from-to)*radius/10)))
-    local thickness=Snap(1.25,b,1)
-    local count=0
-    local function Line(x1,y1,x2,y2,alpha)
-        count=count+1
-        local line=dial.lines[count]
-        if not line then line=dial:CreateLine(nil,"BORDER");dial.lines[count]=line end
-        line:SetThickness(thickness);line:SetColorTexture(GOLD[1],GOLD[2],GOLD[3],alpha)
-        line:SetStartPoint("CENTER",dial,x1,y1);line:SetEndPoint("CENTER",dial,x2,y2);line:Show()
-    end
-    for i=1,segments do
-        local a1=from+(to-from)*(i-1)/segments
-        local a2=from+(to-from)*i/segments
-        Line(radius*math.cos(a1),radius*math.sin(a1),radius*math.cos(a2),radius*math.sin(a2),.55)
-    end
-    if db.ringLine=="ticks" then
-        for _,slot in ipairs(self.slots) do
-            local r1,r2=radius+I/2+3,radius+I/2+8
-            Line(r1*math.cos(slot.a),r1*math.sin(slot.a),r2*math.cos(slot.a),r2*math.sin(slot.a),.7)
-        end
-    end
+    local angles={}
+    for i,slot in ipairs(self.slots) do angles[i]=slot.a end
+    Q.DrawConnector(self.mainPool,{cx=0,cy=0,r=radius,full=layout.full,from=layout.facing+layout.span/2,to=layout.facing-layout.span/2,
+        angles=angles,icon=I,hub=Snap(db.launcherSize,b,1)/2+4,style=db.ringLine,color=db.connectorColor,unit=PixelUnit(b)})
 end
 
 ---------------------------------------------------------------------------
@@ -880,6 +854,7 @@ function Q:Close(instant)
         return
     end
     self.open=false;self.byKey=false
+    self:CloseSub()
     self:ClearNumberKeys()
     self.escapeProxy:Hide()
     if self.events and self.events:IsEventRegistered("GLOBAL_MOUSE_DOWN") then self.events:UnregisterEvent("GLOBAL_MOUSE_DOWN") end
@@ -901,7 +876,20 @@ function Q:Finish()
     for _,action in pairs(self.actions) do
         action.button:SetAlpha((action.opacity or 1)*(action.button.dim or 1))
     end
+    -- A ring closed while showing a replace-style sub-ring reopens on the main ring.
+    if self.replaced then self.replaced=nil;self:Sync();self:StyleAll() end
     if self.slots then self:PlaceAll(1) end
+end
+
+-- Plays the open motion again for what the ring now shows (sub-ring in or out).
+function Q:Restart()
+    if not self.open then return end
+    self:StyleAll()
+    self:ApplyNumbers()
+    if self.db.animation=="off" then self.anim=nil;self:PlaceAll(1);return end
+    self.anim={dir=1,elapsed=0}
+    self:PlaceAll(0)
+    self.ring:SetScript("OnUpdate",function(_,dt) self:Step(dt) end)
 end
 
 function Q:Step(dt)
@@ -963,7 +951,10 @@ function Q:ApplyNumbers()
     self:ClearNumberKeys()
     if not self.open or not self.byKey or not self.db.numberKeys or not OutsideCombat() then return end
     if type(SetOverrideBindingClick)~="function" then return end
-    for i,action in ipairs(self.visible) do
+    -- A fanned-out sub-ring opened from the keyboard takes 1-9 for its slots.
+    local list=(self.sub and self.sub.byKey) and self.sub.entries or self.visible
+    for _,entry in ipairs(self.visible) do self:SetNumber(entry.button,nil) end
+    for i,action in ipairs(list) do
         if i>9 then break end
         local name=action.button:GetName()
         if name and pcall(SetOverrideBindingClick,self.keyOwner,true,tostring(i),name,"LeftButton") then
@@ -982,6 +973,11 @@ end
 ---------------------------------------------------------------------------
 -- Position helpers used by owners
 ---------------------------------------------------------------------------
+-- Page header: Preview Keyring opens or closes the ring.
+function Q:OpenWindow()
+    if self.open then self:Close();return true end
+    return self:Open(false)
+end
 function Q:Center()
     if self.launcher then return self.launcher:GetCenter() end
 end
@@ -1009,9 +1005,31 @@ function Q:SetOption(key,value)
     else return false end
     if self.db[key]==value then return true end
     self.db[key]=value
-    if key=="closeEscape" or key=="closeOutside" or key=="numberKeys" or key=="keyMode" then
+    if key=="closeEscape" or key=="closeOutside" or key=="numberKeys" or key=="keyMode" or key=="subRingStyle" then
         if self.open then self:Close(true) end
     end
     self:Refresh()
     return true
+end
+
+-- Applies a Style preset's look keys at once.
+function Q:ApplyPreset(id)
+    if not self.db then return false end
+    for _,preset in ipairs(Q.PRESETS) do
+        if preset.id==id then
+            for key,value in pairs(preset.look) do self.db[key]=value end
+            self:Refresh()
+            return true
+        end
+    end
+    return false
+end
+-- The preset the current look matches, or nil (Custom).
+function Q:CurrentPreset()
+    if not self.db then return nil end
+    for _,preset in ipairs(Q.PRESETS) do
+        local same=true
+        for key,value in pairs(preset.look) do if self.db[key]~=value then same=false;break end end
+        if same then return preset.id end
+    end
 end

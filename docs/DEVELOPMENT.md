@@ -1,5 +1,16 @@
 # Standalone Forever development
 
+Quick Action Keyring revision 2 (same branch, 2026-11-29): two new TOC
+entries after `Modules\QuickActions.lua`: `Modules\QuickActionsConnectors.lua`
+(connector drawing) and `Modules\QuickActionsRings.lua` (rings, sub-rings,
+custom actions, editing API), 135 Lua chunks. New media `Ring.tga` and
+`Arrow.tga`. Saved `rings` and `knownActions` are validated by
+`QuickActions.InitializeRings`; `ProfileValidation.freeForm` lets a module mark
+variable-shape tables that the default-profile type check compares only by type.
+`Config/QuickActions.lua` is the condensed page with the keyring editor; the
+Customize Look and Fine-Tune Motion sections are collapsible (unrouted in
+`W.ModeLayoutPlans.quickActions`).
+
 Quick Actions redesign (branch `t3/quick-actions-keyring-redesign`, PR #53,
 2026-11-28): `quickActions` is now a registered module (Quality of Life, on by
 default) so it has a page; `addon.QuickActions` keeps its API (`AddAction`,

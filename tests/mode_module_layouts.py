@@ -61,7 +61,7 @@ for _,id in ipairs(addon.moduleOrder) do
    local last=-1
    for _,section in ipairs(p.sections) do
     local header=section.header
-    if header:IsShown() then assert(header.offset>last,'sections run top to bottom '..id);last=header.offset;assert(id=='foundation' or not section.button,'plain group heading (Developer keeps its folds) '..id) end
+    if header:IsShown() then assert(header.offset>last,'sections run top to bottom '..id);last=header.offset;assert(id=='foundation' or not section.button or (id=='quickActions' and (section.title=='Customize Look' or section.title=='Fine-Tune Motion')),'plain group heading (Developer and the Quick Action Keyring detail sections fold) '..id) end
    end
   end
   assert(addon.ProfileCodec.Encode(PTGToolsDB)==saved,'layout must not edit saved settings '..id)

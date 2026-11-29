@@ -39,6 +39,8 @@ Core\PositionHighlights.lua
 Config\Theme.lua
 Modules\Foundation.lua
 Modules\QuickActions.lua
+Modules\QuickActionsConnectors.lua
+Modules\QuickActionsRings.lua
 Modules\CombatTimerDisplay.lua
 Modules\CombatTimer.lua
 Modules\ForeverAutomation.lua

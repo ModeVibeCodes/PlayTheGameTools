@@ -1,9 +1,12 @@
 local _,addon=...
 local V,C={},addon.ProfileCodec
 addon.ProfileValidation=V
+-- Paths whose contents a module validates itself (variable-shape lists such as
+-- the Quick Action Keyring's slots); only their type is compared here.
+V.freeForm={}
 local function Check(value,template,path)
     assert(type(value)==type(template),"Invalid setting type: "..path)
-    if type(template)=="table" then
+    if type(template)=="table" and not V.freeForm[path] then
         for key,item in pairs(template) do Check(value[key],item,path.."."..tostring(key)) end
     end
 end

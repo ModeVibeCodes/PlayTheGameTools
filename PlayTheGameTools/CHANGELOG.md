@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Quick Action Keyring**: the new name for Quick Actions. A cleaner
+  default look (thin steel borders, short dark lines between icons, no dark
+  circle behind them), with style presets and several connector styles.
+  Professions now share one slot that fans out when you hover it, and you can
+  build keyrings of your own: drag spells, items, macros, mounts or toys onto
+  the keyring editor on the settings page. The Guild icon shows your guild's
+  crest. Existing setups keep their look; choose Style -> Obsidian for the new
+  one.
 - **Quick Actions** looks new: solid borders with a soft glow, sharper
   icons, a key ring button, names on hover and a smooth open and close.
   It now has its own page in the sidebar (**Quick Actions**) where you can

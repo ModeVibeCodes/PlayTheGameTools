@@ -4,6 +4,15 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
+- **Quick Action Keyring (revision 2)**: renamed from Quick Actions; the Guild
+  icon shows your guild's crest. New Obsidian look by default: steel 1 px
+  borders, a segmented connector and no backdrop (Style presets and eight
+  connectors in five colours). Keyrings on the keyring: Professions become one
+  slot that fans out on hover (or click, or replaces the ring with a Back
+  button), and players build up to 8 keyrings of their own with spells, items,
+  macros, mounts and toys dropped onto a visual keyring editor. The settings
+  page is condensed (details in two collapsed sections) with a Preview Keyring
+  header button. Revision 1 order and hidden choices are adopted once.
 - **Quick Actions redesign**: the launcher and its ring get solid borders
   with a soft hover glow instead of dotted edges, sharp pixel-snapped icons,
   a real dice icon for Dungeon Loot, a key ring launcher, names on hover, a
