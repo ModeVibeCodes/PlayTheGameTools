@@ -313,7 +313,7 @@ function M:CreateConfigPage(parent)
     end
     page:Section("Quick Icon")
     page.iconOpacity=Slider("Icon Opacity",25,100,5,"shortcutOpacity","%")
-    page.launcherStatus=W.Label(page:Row("Quick Actions",42),"",nil,0,-8,320,T.secondary)
+    page.launcherStatus=W.Label(page:Row("Quick Action Keyring",42),"",nil,0,-8,320,T.secondary)
     page.launcherStatus:SetWordWrap(true)
     page:Section("Keybinding")
     local binding=page:Row("Keybinding",44)
@@ -352,7 +352,7 @@ function M:CreateConfigPage(parent)
         host.field:SetText(M:ShortcutBindingLabel())
         host.set:SetEnabled(on);page.clearBinding:SetEnabled(on);page.reload:SetEnabled(on)
         local failure=addon.QuickActions.launcherFailure
-        page.launcherStatus:SetText(failure and ("Quick Actions button unavailable: "..failure) or "While Dungeon Loot is on, its icon is in the Quick Actions ring. Icon size, order and look are on the Quick Actions page.")
+        page.launcherStatus:SetText(failure and ("Quick Action Keyring unavailable: "..failure) or "While Dungeon Loot is on, its icon is on the Quick Action Keyring. Icon size, order and look are on the Quick Action Keyring page.")
         page.bindingStatus:SetText(M.bindingStatus or "")
         local data=on and (M.data or M:ReadData()) or nil
         page.dataSource:SetText(data and (data.providerSource or data.source) or "Turn Dungeon Loot on to read its dungeon data.")

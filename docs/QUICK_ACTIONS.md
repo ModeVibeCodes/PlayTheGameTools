@@ -1,9 +1,9 @@
-# Quick Actions
+# Quick Action Keyring (Quick Actions)
 
 One on-screen button (the launcher) opens Class Training, Dungeon Loot, Guild,
 Cooldown Profits and your professions in a ring around it. Only the launcher
-moves, through the shared Edit Mode, where it is listed as **Quick Actions**.
-Its options are on its own page: `/ptg` -> sidebar **Quick Actions** (on by
+moves, through the shared Edit Mode, where it is listed as **Quick Action Keyring**.
+Its options are on its own page: `/ptg` -> sidebar **Quick Action Keyring** (on by
 default; turning it off hides the launcher and ignores the keybind).
 
 Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_REDESIGN.md).
@@ -26,6 +26,12 @@ Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_
 - **Launcher art.** Key Ring uses `Interface\ContainerFrame\KeyRing-Bag-Icon`
   when `C_UIFileAsset.IsKnownFile` knows it, else `INV_Misc_Key_03`, else the
   gear. Dungeon Loot's icon is `Interface\Icons\INV_Misc_Dice_01`.
+- **Guild icon.** In a guild with a designed tabard, the Guild icon shows the
+  guild's crest: its background colour behind the emblem from
+  `Interface\GuildFrame\GuildEmblemsLG_01`, read from
+  `C_GuildInfo.GetGuildTabardInfo("player")` and refreshed on
+  `PLAYER_GUILD_UPDATE` (the same data Forever's Guild micro button uses).
+  Otherwise it shows the Guild Tabard icon `INV_Shirt_GuildTabard_01`.
 - **Layout.** Shape "Ring That Fans From Screen Edges" (default) places icons
   clockwise from the top; near one screen edge they fan into a half circle
   facing away from it, near a corner into a narrower arc. "Full Ring" always
@@ -52,7 +58,7 @@ Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_
   profession icons are greyed with "Unavailable in combat"; Dungeon Loot,
   Guild and Cooldown Profits still open their windows. Frames are created
   outside combat only.
-- **Keybind.** `PTGTOOLS_QUICK_ACTIONS` ("Open Quick Actions", WoW Key Bindings
+- **Keybind.** `PTGTOOLS_QUICK_ACTIONS` ("Open Quick Action Keyring", WoW Key Bindings
   -> AddOns, or Set Keybinding on the page) runs on key down and up
   (`runOnUp`). Keybind Opens "Toggle": press opens, press again closes. "While
   Held": opens on press, closes on release. A ring opened by the keybind binds
@@ -70,7 +76,7 @@ Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_
   Professions are keyed by profession (`profession:<skill line>`), not slot.
   A profession turned off on the Profession & Food Bars page also leaves the
   ring. With no icons left the launcher and its Edit Mode entry hide.
-- **Right-click** the launcher (out of combat) opens the Quick Actions page.
+- **Right-click** the launcher (out of combat) opens the Quick Action Keyring page.
   Layout's Style card **Settings** opens it too.
 
 ## Saved settings
@@ -126,7 +132,7 @@ client restart; later edits need `/reload`.
 1. **Navigation:** on-screen Quick Actions launcher. **Action:** hover it,
    click it, click it again. **Required state:** Forever, out of combat, Class
    Training and Dungeon Loot on. **Confirmation:** a 48 px key ring button with
-   a solid 1 px grey edge (not dots) and a tooltip "Quick Actions / Click to open. /
+   a solid 1 px grey edge (not dots) and a tooltip "Quick Action Keyring / Click to open. /
    Right-click for settings."; clicking cascades the book and dice in from the
    centre over about a third of a second onto a thin gold ring over a soft dark
    vignette, the launcher edge turns gold with a glow; the second click sends
@@ -135,14 +141,14 @@ client restart; later edits need `/reload`.
 2. **Navigation:** open ring -> hover each icon. **Action:** hover, move away.
    **Required state:** out of combat. **Confirmation:** a soft glow in the
    icon's border color and its name under it; both leave when the mouse leaves.
-3. **Navigation:** `/ptg` -> sidebar **Quick Actions** -> **Keybind &
+3. **Navigation:** `/ptg` -> sidebar **Quick Action Keyring** -> **Keybind &
    Behavior** -> **Set Keybinding**. **Action:** press a free key (for example
    `Q`), close settings, press it, press `1`, press the key twice more.
    **Required state:** out of combat, two or more icons. **Confirmation:** the
    field shows the key; the press opens the ring with a small number on each
    icon; `1` opens Class Training's popout and closes the ring; the next press
    opens it, the one after closes it; afterwards `1` is your action bar again.
-   The key is also listed in WoW Key Bindings -> AddOns as "Open Quick Actions".
+   The key is also listed in WoW Key Bindings -> AddOns as "Open Quick Action Keyring".
 4. **Navigation:** same page -> **Keybind Opens** -> **While Held**.
    **Action:** hold the key, release. **Required state:** out of combat.
    **Confirmation:** the ring stays open while held and closes on release.
@@ -151,7 +157,7 @@ client restart; later edits need `/reload`.
    Closes the Ring and Clicking Elsewhere Closes It on. **Confirmation:**
    Escape closes the ring without opening the game menu; the world click
    closes it; with the ring closed, Escape opens the game menu as usual.
-6. **Navigation:** Quick Actions page -> **Actions**. **Action:** untick Show
+6. **Navigation:** Quick Action Keyring page -> **Actions**. **Action:** untick Show
    on Dungeon Loot, open the ring; tick it again; click Up on Dungeon Loot,
    open the ring; `/reload` and open the ring. **Required state:** out of
    combat. **Confirmation:** hiding removes the dice while Dungeon Loot stays
@@ -164,7 +170,7 @@ client restart; later edits need `/reload`.
    Screen Edges". **Confirmation:** at the edge the icons fan into a half
    circle opening rightward; at the corner a narrower arc toward the screen
    centre; the button sits right at the edge (not pushed inward).
-8. **Navigation:** Quick Actions page -> **Layout** -> **Shape** -> **Storage
+8. **Navigation:** Quick Action Keyring page -> **Layout** -> **Shape** -> **Storage
    Drawer**, then **Full Ring**. **Action:** open the ring after each.
    **Confirmation:** the drawer shows rows of up to four icons on a dark panel
    with a thin gold edge beside the launcher; Full Ring is a circle.
@@ -180,7 +186,7 @@ client restart; later edits need `/reload`.
     launcher; nothing opens and there are no blocked-action errors. With Open
     During Combat on, the ring opens; the book and professions are grey with
     "Unavailable in combat"; the dice still opens Dungeon Loot.
-11. **Navigation:** Quick Actions page -> **Appearance** and **Animation**.
+11. **Navigation:** Quick Action Keyring page -> **Appearance** and **Animation**.
     **Action:** try each Border, Border Color, Icon Shape, Hover, Backdrop,
     Ring Line, Launcher Icon and Open and Close choice, using **Open the
     Ring** to preview. **Confirmation:** each choice changes the ring at once;
@@ -189,14 +195,14 @@ client restart; later edits need `/reload`.
     ring (or a key if the client lacks that art).
 12. **Navigation:** `/ptg` -> Edit Mode; click the launcher; Style card
     **Settings**. **Action:** click it. **Confirmation:** settings open on the
-    Quick Actions page. Right-clicking the launcher outside Edit Mode does the
+    Quick Action Keyring page. Right-clicking the launcher outside Edit Mode does the
     same.
 13. **Navigation:** `/ptg` -> **Quality of Life** -> **Profession & Food Bars**
     (header switch on), then the ring. **Action:** click each profession icon;
-    hide one on the Quick Actions page. **Required state:** out of combat, at
+    hide one on the Quick Action Keyring page. **Required state:** out of combat, at
     least one learned profession. **Confirmation:** each click opens that
     profession's window and closes the ring; the hidden one leaves the ring but
     stays on the profession bar.
-14. **Navigation:** sidebar **Quick Actions** header switch. **Action:** turn
+14. **Navigation:** sidebar **Quick Action Keyring** header switch. **Action:** turn
     it off, press the keybind, turn it on. **Confirmation:** the launcher
     disappears and the key does nothing; turning it on brings both back.

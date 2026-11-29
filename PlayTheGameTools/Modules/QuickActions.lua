@@ -7,7 +7,7 @@ if not addon.Edition or addon.Edition.name~="Forever" then return end
 -- profession icons use InsecureActionButtonTemplate, which Forever does not
 -- make secure (its click only runs out of combat), so the ring may move and
 -- animate at any time. Frames are still only created outside combat.
-local Q={title="Quick Actions",category="qualityOfLife",defaultEnabled=true,
+local Q={title="Quick Action Keyring",category="qualityOfLife",defaultEnabled=true,
     configDescription="One button opens your shortcuts in a ring. Choose which icons show and their order, the keybind, the look and the animation.",
     actions={},count=0,visible={}}
 addon.QuickActions=Q
@@ -185,7 +185,7 @@ function Q:Align(b)
     if not b or not b.face then return end
     local dx,dy=Q.PixelOffset(b,b.face)
     b.alignX,b.alignY=dx,dy
-    for _,layer in ipairs({b.glow,b.mark,b.markGap,b.edge,b.backing,b.icon,b.hover}) do
+    for _,layer in ipairs({b.glow,b.mark,b.markGap,b.edge,b.backing,b.icon,b.emblem,b.hover}) do
         layer:ClearAllPoints();layer:SetPoint("CENTER",b,"CENTER",dx,dy)
     end
     if b.openGlow then b.openGlow:ClearAllPoints();b.openGlow:SetPoint("CENTER",b,"CENTER",dx,dy) end
@@ -255,8 +255,24 @@ function Q:StyleButton(b)
         if round and not b.masked then b.icon:AddMaskTexture(b.mask);b.masked=true
         elseif not round and b.masked then b.icon:RemoveMaskTexture(b.mask);b.masked=false end
     end
-    local crop=b.crop or ICON_CROP
-    b.icon:SetTexCoord(crop[1],crop[2],crop[3],crop[4])
+    -- Owner art (the Guild crest): a colour field with an emblem over it.
+    local custom=b.art
+    if custom then
+        local c=custom.background
+        b.icon:SetColorTexture(c[1],c[2],c[3],1)
+        local e=custom.emblem
+        b.emblem:SetTexture(e.file);b.emblem:SetTexCoord(e.coords[1],e.coords[2],e.coords[3],e.coords[4])
+        b.emblem:SetVertexColor(e.color[1],e.color[2],e.color[3],1)
+        local h=Snap(art*.8,b,1);b.emblem:SetSize(Snap(h*7/8,b,1),h)
+        if b.mask and round and not b.emblemMasked then b.emblem:AddMaskTexture(b.mask);b.emblemMasked=true
+        elseif b.mask and not round and b.emblemMasked then b.emblem:RemoveMaskTexture(b.mask);b.emblemMasked=false end
+        b.emblem:Show();b.artShown=true
+    else
+        if b.artShown then b.icon:SetTexture(spec.texture);b.artShown=nil end
+        b.emblem:Hide()
+        local crop=b.crop or ICON_CROP
+        b.icon:SetTexCoord(crop[1],crop[2],crop[3],crop[4])
+    end
     Paint(b.hover,round,{1,1,1},.14);b.hover:SetSize(art,art)
     -- Glow: hover (soft or lift) or an open launcher.
     local glowColor=color
@@ -309,6 +325,7 @@ local function CreateRoundButton(parent,spec,name)
     -- The backing keeps the ring line from showing through transparent art.
     b.backing=Layer("BACKGROUND",1)
     b.icon=Layer("ARTWORK",0);b.icon:SetTexture(spec.texture)
+    b.emblem=Layer("ARTWORK",1);b.emblem:Hide()
     b.crop=spec.texCoord
     if b.icon.AddMaskTexture and b.CreateMaskTexture then
         b.mask=b:CreateMaskTexture();b.mask:SetAllPoints(b.icon)
@@ -385,7 +402,7 @@ function Q:RegisterLauncher()
     if not ok then self.launcherFailure=tostring(e);return end
     self.launcherFailure=nil
     self.element=e
-    e.label="Quick Actions"
+    e.label="Quick Action Keyring"
     e.defaults={target="screen",placement="center",x=DEFAULT_X,y=DEFAULT_Y}
     self:ApplyLauncherStyle()
     b:HookScript("OnDragStart",function() if e.dragging then b.wasDragged=true end end)
@@ -413,7 +430,7 @@ end
 function Q:EnsureLauncher()
     if self.launcher then return true end
     if not OutsideCombat() or not self.db then return false end
-    local b=CreateRoundButton(UIParent,{title="Quick Actions",hint=function() return self:LauncherHint() end},"PlayTheGameToolsQuickActionsLauncher")
+    local b=CreateRoundButton(UIParent,{title="Quick Action Keyring",hint=function() return self:LauncherHint() end},"PlayTheGameToolsQuickActionsLauncher")
     b:RegisterForClicks("LeftButtonUp","RightButtonUp")
     b:SetClampedToScreen(true);b:SetFrameLevel(20)
     local x,y=SeedPosition();b:SetPoint("CENTER",UIParent,"CENTER",x,y)
@@ -501,6 +518,15 @@ function Q:AddAction(id,spec)
     self:StyleButton(b)
     self:Sync()
     return b
+end
+
+-- Replaces an icon's picture with a colour field and an emblem (the Guild
+-- crest), or restores spec.texture with nil. art: {background={r,g,b},
+-- emblem={file=,coords={l,r,t,b},color={r,g,b}}}.
+function Q:SetActionArt(id,art)
+    local action=self.actions[id];if not action then return end
+    action.button.art=art
+    self:StyleButton(action.button)
 end
 
 -- Profession slots change profession; the stable key keeps hide/order with
@@ -822,7 +848,7 @@ function Q:Open(byKey)
     if not self.launcher or not self.active or self.count==0 or addon.editMode then return false end
     local combat=not OutsideCombat()
     if combat and not self.db.openInCombat then
-        if byKey and UIErrorsFrame and UIErrorsFrame.AddMessage then pcall(UIErrorsFrame.AddMessage,UIErrorsFrame,"Quick Actions open outside combat.",1,.3,.3) end
+        if byKey and UIErrorsFrame and UIErrorsFrame.AddMessage then pcall(UIErrorsFrame.AddMessage,UIErrorsFrame,"Quick Action Keyring opens outside combat.",1,.3,.3) end
         return false
     end
     if self.open then return true end
@@ -914,8 +940,8 @@ end
 ---------------------------------------------------------------------------
 -- Keybind
 ---------------------------------------------------------------------------
-BINDING_NAME_PTGTOOLS_QUICK_ACTIONS="Open Quick Actions"
-Q.binder=addon.KeyBindingCapture.New({action=Q.BINDING,name="Quick Actions",cleared="Quick Actions keybinding cleared.",
+BINDING_NAME_PTGTOOLS_QUICK_ACTIONS="Open Quick Action Keyring"
+Q.binder=addon.KeyBindingCapture.New({action=Q.BINDING,name="Quick Action Keyring",cleared="Quick Action Keyring keybinding cleared.",
     isActive=function() return Q.active end,page=function() return Q.page end})
 
 -- Bindings.xml runs this on key down and, with runOnUp, on key up.

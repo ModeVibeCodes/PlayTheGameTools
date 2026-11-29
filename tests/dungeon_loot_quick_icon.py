@@ -28,7 +28,7 @@ lua.execute(r'''
     local b=M.shortcut;local e=pm.elements.quickActionsLauncher;local launcher=addon.QuickActions.launcher
     assert(b and e and b.mouse and launcher.mouse and b.icon and b.edge and b.backing and b.ring==nil,'solid disc border, no dot ring')
     assert(b.icon.texture=='Interface\\Icons\\INV_Misc_Dice_01' and b.icon:GetWidth()>0,'a full 64 px dice icon, explicitly sized')
-    assert(e.label=='Quick Actions' and e.draggable and e.editMode and not e.supportsAnchoring)
+    assert(e.label=='Quick Action Keyring' and e.draggable and e.editMode and not e.supportsAnchoring)
     assert(not pm.elements.dungeonLootShortcut,'only the launcher is an Edit Mode element')
     local function Click(label)
         local button=({['Set Keybinding']=S.bindingControl.set,['Clear Keybinding']=S.clearBinding})[label]

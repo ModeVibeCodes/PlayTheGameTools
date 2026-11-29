@@ -38,14 +38,14 @@ lua.execute(r'''
     assert(db.shape=='smart' and db.iconSize==40 and db.launcherSize==48 and db.spacing==28 and db.labels=='hover')
     assert(db.animation=='cascade' and db.duration==320 and db.stagger==26 and db.spin==95)
     assert(db.keyMode=='toggle' and db.numberKeys and db.closeOnUse and db.closeEscape and db.closeOutside and not db.openInCombat)
-    assert(BINDING_NAME_PTGTOOLS_QUICK_ACTIONS=='Open Quick Actions')
+    assert(BINDING_NAME_PTGTOOLS_QUICK_ACTIONS=='Open Quick Action Keyring')
 
     ForceTraining()
     local b,ring,dial=Q.launcher,Q.ring,Q.dial
     assert(b and b:IsShown() and b.clamped and b:GetName()=='PlayTheGameToolsQuickActionsLauncher')
     assert(b.icon.texture=='Interface\\ContainerFrame\\KeyRing-Bag-Icon','key ring launcher art')
     assert(b.ring==nil and b.edge and b.backing,'solid disc border replaces the 48 dots')
-    assert(pm.elements.quickActionsLauncher.label=='Quick Actions')
+    assert(pm.elements.quickActionsLauncher.label=='Quick Action Keyring')
     assert(CT.shortcut:GetParent()==ring and CT.shortcut.icon.texture=='Interface\\Icons\\INV_Misc_Book_09')
     assert(not ring:IsShown() and not Q:IsOpen(),'starts closed')
 
@@ -265,7 +265,7 @@ lua.execute(r'''
     local e=pm.elements.quickActionsLauncher
     assert(pm.selected==nil and e.decoration.handle:IsShown(),'Layout starts with no Style card open')
     Click(b);assert(not ring:IsShown() and pm.selected==e.id)
-    assert(addon.editWindow.styleCard:IsShown() and addon.editWindow.styleCard.title:GetText()=='Quick Actions')
+    assert(addon.editWindow.styleCard:IsShown() and addon.editWindow.styleCard.title:GetText()=='Quick Action Keyring')
     assert(not addon.editWindow.styleCard.sliders.text.slider:IsEnabled(),'the launcher has no text to size')
     assert(pm:SetStyle(e.id,'background',false) and not b.backing:IsShown(),'Background hides the backing disc')
     assert(pm:SetStyle(e.id,'background',true) and b.backing:IsShown())
@@ -359,7 +359,22 @@ recruiter.execute(r'''
     local b,ring=Q.launcher,Q.ring
     addon:SetModuleEnabled('foreverRecruitment',true)
     assert(Q.count==3 and R.shortcut:GetParent()==ring and R.shortcut:IsShown())
-    assert(R.shortcut.icon.texture=='Interface\\Icons\\Ability_Warrior_BattleShout')
+    -- No guild crest: the Guild Tabard item icon.
+    assert(R.shortcut.icon.texture=='Interface\\Icons\\INV_Shirt_GuildTabard_01' and not R.shortcut.emblem:IsShown())
+    -- In a guild with a designed tabard: its colour field and emblem, updated on PLAYER_GUILD_UPDATE.
+    local function RGB(r,g,b) return {GetRGB=function() return r,g,b end} end
+    C_GuildInfo={GetGuildTabardInfo=function(unit)
+        assert(unit=='player');return {emblemFileID=123,emblemStyle=17,backgroundColor=RGB(.1,.2,.6),emblemColor=RGB(1,.9,.2)}
+    end}
+    FireEvent('PLAYER_GUILD_UPDATE')
+    local crest=R.shortcut
+    assert(crest.icon.color[3]==.6 and crest.emblem:IsShown() and crest.emblem.texture=='Interface\\GuildFrame\\GuildEmblemsLG_01')
+    assert(Near(crest.emblem.texCoord[1],1/16) and Near(crest.emblem.texCoord[3],1/16) and crest.emblem.vertexColor[2]==.9,'emblem 17 cut from the 16-column sheet')
+    assert(crest.emblem.height==Q.Snap(34*.8,crest,1) and crest.emblem.width<crest.emblem.height,'7:8 emblem inside the icon')
+    -- Leaving the guild restores the tabard icon.
+    C_GuildInfo={GetGuildTabardInfo=function() return nil end};FireEvent('PLAYER_GUILD_UPDATE')
+    assert(not crest.emblem:IsShown() and crest.icon.texture=='Interface\\Icons\\INV_Shirt_GuildTabard_01')
+    C_GuildInfo=nil
     -- Clockwise from the top: Class Training, Dungeon Loot, Guild.
     Click(b);Advance(1)
     local x1=Offset(CT.shortcut);local x2=Offset(DL.shortcut);local x3=Offset(R.shortcut)
