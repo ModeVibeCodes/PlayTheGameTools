@@ -20,6 +20,7 @@ Core\Categories.lua
 Core\Modules.lua
 Core\DisplayModes.lua
 Core\Dialogs.lua
+Core\KeyBindingCapture.lua
 Core\EditMode.lua
 Core\Positioning.lua
 Core\PositionManager.lua
@@ -127,6 +128,7 @@ Config\ForeverAutomation.lua
 Config\ForeverClassTraining.lua
 Config\ForeverAccess.lua
 Config\ForeverQuickAccess.lua
+Config\QuickActions.lua
 Config\ForeverFoodBar.lua
 Config\ForeverRecruitment.lua
 Config\ForeverGuildRoster.lua

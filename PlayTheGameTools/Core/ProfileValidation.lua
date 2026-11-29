@@ -33,6 +33,7 @@ function V:Normalize(source)
         assert(type(db.enabled)=="boolean","Invalid module enable state: "..id)
     end
     if addon.DungeonLoot then addon.DungeonLoot.InitializeShortcutSettings(profile.modules.dungeonLoot) end
+    if addon.QuickActions then addon.QuickActions.Initialize(profile.modules.quickActions,profile.modules) end
     if addon.LootSparkles then addon.LootSparkles.Initialize(profile.modules.lootSparkles) end
     Colors(profile.modules)
     local display=addon.modules.battleRez and profile.modules.battleRez.display

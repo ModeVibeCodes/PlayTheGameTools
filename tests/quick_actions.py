@@ -1,4 +1,7 @@
-"""The merged Quick Actions launcher: ring layout, closing rules, Edit Mode and Class Training's popout."""
+"""Quick Actions: the launcher and its ring (look, layout, motion, closing rules),
+the keybind and number keys, the Quick Actions page (show/hide, order, choices),
+saved settings, Edit Mode, position seeding and the owners' icons. Mock only:
+not native rendering, animation timing or binding acceptance."""
 from smoke import load
 
 SETUP = r'''
@@ -12,99 +15,245 @@ SETUP = r'''
         local p=button.points[#button.points]
         return p[4],p[5]
     end
-    function Click(frame) frame.scripts.OnClick(frame) end
+    function Click(frame,key) frame.scripts.OnClick(frame,key) end
+    function Near(a,b) return math.abs(a-b)<0.01 end
+    overrides={};cleared=0
+    function SetOverrideBindingClick(owner,priority,key,name,mouse)
+        assert(not testCombat,'no override bindings in combat')
+        overrides[key]={owner=owner,priority=priority,name=name,mouse=mouse};return true
+    end
+    function ClearOverrideBindings(owner) overrides={};cleared=cleared+1 end
 '''
 
 lua, _ = load()
 lua.execute(SETUP)
 lua.execute(r'''
-    assert(not addon.modules.quickActions,'no page or switch of its own')
+    -- Its own page and switch now, on by default so nothing changes for players.
+    local module=addon.modules.quickActions
+    assert(module==Q and module.enabled and module.category=='qualityOfLife' and module.CreateConfigPage)
+    -- The owner's saved lab design is the default look.
+    local db=Q.db
+    assert(db.border=='double' and db.borderColor=='module' and db.borderWidth==2 and db.iconShape=='round')
+    assert(db.glow=='soft' and db.active=='pip' and db.backdrop=='soft' and db.ringLine=='line' and db.launcherIcon=='keyring')
+    assert(db.shape=='smart' and db.iconSize==40 and db.launcherSize==48 and db.spacing==28 and db.labels=='hover')
+    assert(db.animation=='cascade' and db.duration==320 and db.stagger==26 and db.spin==95)
+    assert(db.keyMode=='toggle' and db.numberKeys and db.closeOnUse and db.closeEscape and db.closeOutside and not db.openInCombat)
+    assert(BINDING_NAME_PTGTOOLS_QUICK_ACTIONS=='Open Quick Actions')
+
     ForceTraining()
-    local b,ring=Q.launcher,Q.ring
-    assert(b and b:IsShown() and b.icon.texture=='Interface\\Icons\\INV_Misc_Gear_01' and b.clamped)
-    assert(pm.elements.quickActionsLauncher.label=='Quick Actions' and #b.ring==48)
+    local b,ring,dial=Q.launcher,Q.ring,Q.dial
+    assert(b and b:IsShown() and b.clamped and b:GetName()=='PlayTheGameToolsQuickActionsLauncher')
+    assert(b.icon.texture=='Interface\\ContainerFrame\\KeyRing-Bag-Icon','key ring launcher art')
+    assert(b.ring==nil and b.edge and b.backing,'solid disc border replaces the 48 dots')
+    assert(pm.elements.quickActionsLauncher.label=='Quick Actions')
     assert(CT.shortcut:GetParent()==ring and CT.shortcut.icon.texture=='Interface\\Icons\\INV_Misc_Book_09')
-    assert(not ring:IsShown(),'starts closed')
+    assert(not ring:IsShown() and not Q:IsOpen(),'starts closed')
 
-    -- A real ring on a dial, and a main button that shows which state it is in.
-    local dial=Q.dial
-    local function Lit() return b.expandedHalo:IsShown() and dial:IsShown() and b.ring[1].color[3]<0.5 end
-    assert(not dial:IsShown() and not b.expandedHalo:IsShown() and b.ring[1].color[3]>0.5,'closed reads neutral')
-    assert(b.icon.vertexColor[1]<0.8)
-    b.hovered=true;local tips={};GameTooltip={SetOwner=function() end,SetText=function() end,Show=function() end,Hide=function() end,
-        AddLine=function(_,text) tips[#tips+1]=text end}
-    Click(b);assert(ring:IsShown() and Lit() and b.icon.vertexColor[1]==1,'open is lit')
-    assert(tips[#tips]:find('close',1,true),'tooltip follows the state')
-    assert(ring.alpha==0);Advance(1);assert(ring.alpha==1 and dial.alpha==1 and ring.scripts.OnUpdate==nil,'fades in once')
-    local dots=#dial.track;assert(dots>=300,'dense enough to read as a line')
-    local dx,dy=dial.track[1].points[1][4],dial.track[1].points[1][5]
-    assert(math.abs(math.sqrt(dx*dx+dy*dy)-74)<0.001,'ring passes through the icon centers')
-    assert(dial.disc.width==2*(74+20+10) and dial.disc.texture==b.expandedHalo.texture)
-    assert(dial.frameLevel<b.frameLevel,'dial never dims the main button')
-    assert(CT.shortcut.backing.width==36,'icons hide the ring behind them')
-    Click(b);assert(not ring:IsShown() and not dial:IsShown() and not Lit() and b.icon.vertexColor[1]<0.8,'closed again')
-    GameTooltip=nil;b.hovered=nil
-    Click(b);testCombat=true;FireEvent('PLAYER_REGEN_DISABLED');assert(not dial:IsShown() and not b.expandedHalo:IsShown(),'combat resets the state')
-    testCombat=false;FireEvent('PLAYER_REGEN_ENABLED')
-    for _=1,3 do Q:Layout() end;assert(#dial.track==dots,'no dot growth on repeat layout')
+    -- Border construction: one snapped width sizes every layer.
+    local s=CT.shortcut
+    assert(s:GetWidth()==40 and s.edge.width==40 and s.backing.width==36 and s.icon.width==34,'2 px border plus 1 px dark inline')
+    assert(s.edge.texture=='Interface\\CHARACTERFRAME\\TempPortraitAlphaMask' and s.backing.vertexColor[1]<0.05)
+    assert(s.icon.texCoord[1]==.08 and s.icon.texCoord[2]==.92,'icon bevel cropped')
+    assert(b:GetWidth()==48 and b.edge.vertexColor[1]<0.6,'closed launcher has a neutral edge')
+    assert(not b.icon.desaturated,'never greyed while usable')
 
-    -- Only Class Training: one icon directly above.
-    assert(Q.count==1);Click(b);assert(ring:IsShown())
-    local x,y=Offset(CT.shortcut);assert(math.abs(x)<0.001 and y==74)
-    Click(b);assert(not ring:IsShown(),'main button toggles the ring shut')
+    -- Hover: soft glow in the border color and the name below.
+    s.scripts.OnEnter(s)
+    assert(s.glow:IsShown() and s.glow.blendMode=='ADD' and s.label:IsShown() and s.label:GetText()=='Class Training')
+    s.scripts.OnLeave(s);assert(not s.glow:IsShown() and not s.label:IsShown())
+    assert(Q:SetOption('glow','lift'));s.scripts.OnEnter(s);assert(s.edge.width==42 and s:GetWidth()==40,'lift grows the art, not the hit box')
+    s.scripts.OnLeave(s);assert(s.edge.width==40);assert(Q:SetOption('glow','soft'))
+    assert(Q:SetOption('labels','always') and s.label:IsShown());assert(Q:SetOption('labels','hover') and not s.label:IsShown())
+
+    -- Opening animates: icons travel in over the speed setting, then rest in their slot.
+    Click(b);assert(ring:IsShown() and dial:IsShown() and Q:IsOpen())
+    assert(b.edge.vertexColor[1]>0.8 and b.glow:IsShown(),'open launcher: gold edge and glow')
+    assert(ring.scripts.OnUpdate,'animating')
+    Advance(0.05)
+    local x,y=Offset(s);assert(s.alpha<1 and not (Near(x,0) and Near(y,72)),'mid-flight')
+    Advance(1)
+    x,y=Offset(s);assert(Near(x,0) and y==72 and s.alpha==1 and ring.scripts.OnUpdate==nil,'one icon directly above: 48/2+40/2+28')
+    assert(dial.alpha==1 and dial.disc:IsShown() and dial.disc.texture:find('QuickActions\\Backdrop.tga',1,true),'soft vignette backdrop')
+    assert(dial.disc.width==2*(72+20+26))
+    assert(#dial.lines>=12 and dial.lines[1].thickness==1 and dial.lines[1]:IsShown(),'hairline ring from Line regions')
+    -- Clicking the launcher again closes with motion; the ring hides when done.
+    Click(b);assert(not Q:IsOpen() and ring:IsShown(),'closing')
+    Advance(1);assert(not ring:IsShown() and not dial:IsShown() and s.alpha==1)
+    assert(b.edge.vertexColor[1]<0.6 and not b.glow:IsShown(),'closed again')
+
+    -- Off: no motion at all. Fade closes instantly, as before.
+    assert(Q:SetOption('animation','off'));Click(b);assert(ring.scripts.OnUpdate==nil and s.alpha==1)
+    Click(b);assert(not ring:IsShown())
+    assert(Q:SetOption('animation','fade'));Click(b);Advance(1);Click(b);assert(not ring:IsShown())
+    assert(Q:SetOption('animation','cascade'))
+    assert(not Q:SetOption('animation','wobble') and not Q:SetOption('duration',90) and not Q:SetOption('duration',325) and not Q:SetOption('nope',true))
 
     -- Two icons sit opposite each other in a stable order.
     addon:SetModuleEnabled('dungeonLoot',true)
-    assert(Q.count==2 and DL.shortcut:GetParent()==ring)
+    assert(Q.count==2 and DL.shortcut:GetParent()==ring and DL.shortcut.icon.texture=='Interface\\Icons\\INV_Misc_Dice_01')
+    Click(b);Advance(1)
     local x1,y1=Offset(CT.shortcut);local x2,y2=Offset(DL.shortcut)
-    assert(math.abs(x1)<0.001 and y1==74 and math.abs(x2)<0.001 and math.abs(y2+74)<0.001)
-    assert(b.clampInsets[1]==-84 and b.clampInsets[2]==84 and b.clampInsets[3]==84 and b.clampInsets[4]==-84,'dial stays on screen')
+    assert(Near(x1,0) and y1==72 and Near(x2,0) and y2==-72)
+    -- The ring fans away from screen edges; the button keeps its clamp.
+    assert(b.clampInsets[1]==0 and b.clampInsets[2]==0,'smart ring never pushes the button inward')
+    Click(b);Advance(1)
+    b.centerX=30;Click(b);Advance(1)
+    x1=Offset(CT.shortcut);x2=Offset(DL.shortcut)
+    assert(x1>=0 and x2>=0,'near the left edge every icon opens to the right')
+    Click(b);Advance(1);b.centerX=nil
+    -- A full ring extends the clamp so it stays on screen.
+    assert(Q:SetOption('shape','circle'))
+    assert(b.clampInsets[1]==-(72+20+26-24) and b.clampInsets[2]==72+20+26-24)
+    -- The storage drawer is a grid beside the launcher, toward the screen centre.
+    assert(Q:SetOption('shape','drawer'));Click(b);Advance(1)
+    x1,y1=Offset(CT.shortcut);x2,y2=Offset(DL.shortcut)
+    assert(x1>0 and x2>x1 and Near(y1,y2) and dial.panel:IsShown() and not dial.disc:IsShown(),'one row of slots on a panel')
+    Click(b);Advance(1);assert(Q:SetOption('shape','smart'))
 
-    -- Larger icons widen the ring and its screen margin.
-    DL:SetShortcutOption('shortcutSize',72)
-    local _,wide=Offset(CT.shortcut);assert(wide==20+36+34)
-    assert(b.clampInsets[2]==wide+36+10-20)
-    DL:SetShortcutOption('shortcutSize',40)
+    -- Bigger icons widen the ring.
+    assert(Q:SetOption('iconSize',56));Click(b);Advance(1)
+    local _,wide=Offset(CT.shortcut);assert(wide==24+28+28 and CT.shortcut:GetWidth()==56)
+    Click(b);Advance(1);assert(Q:SetOption('iconSize',40))
 
     -- Clicking an icon closes the ring and runs that icon's action.
-    Click(b);assert(ring:IsShown())
-    Click(DL.shortcut)
-    -- The ring icon opens the standalone Dungeon Loot window, not settings.
-    assert(not ring:IsShown() and DL.window:IsShown() and DL.page:IsShown() and not (addon.configWindow and addon.configWindow:IsShown()))
+    Click(b);Advance(1);Click(DL.shortcut);Advance(1)
+    assert(not ring:IsShown() and DL.window:IsShown() and not (addon.configWindow and addon.configWindow:IsShown()))
     DL.window:Hide()
+    -- Close After Using an Icon off: the ring stays open.
+    assert(Q:SetOption('closeOnUse',false));Click(b);Advance(1);Click(DL.shortcut)
+    assert(Q:IsOpen() and DL.window:IsShown());DL.window:Hide();Click(b);Advance(1);assert(Q:SetOption('closeOnUse',true))
 
-    -- Class Training's popout survives the ring closing and anchors to the launcher.
-    Click(b);Click(CT.shortcut)
+    -- Class Training's popout survives the ring and marks its icon (and the launcher) with a dot.
+    Click(b);Advance(1);Click(CT.shortcut);Advance(1)
     local f=CT.trainingFlyout
-    assert(not ring:IsShown() and f:IsShown() and b.openGlow:IsShown(),'popout stays open with the glow on the main button')
+    assert(not ring:IsShown() and f:IsShown() and CT.shortcut.pip:IsShown() and b.pip:IsShown(),'dot on the open window icon')
+    assert(not b.openGlow:IsShown(),'no launcher glow with the dot marker')
+    assert(Q:SetOption('active','launcher') and b.openGlow:IsShown() and not CT.shortcut.pip:IsShown())
+    assert(Q:SetOption('active','ring') and CT.shortcut.mark:IsShown() and not b.openGlow:IsShown())
+    assert(Q:SetOption('active','pip'))
     b.centerX=320;b.centerY=240
     assert(CT:PlaceTrainingFlyout() and f:IsShown())
-    Click(f.minimizeButton);assert(not f:IsShown() and not b.openGlow:IsShown())
-    Click(b);Click(CT.shortcut);assert(f:IsShown())
-    Click(b);Click(CT.shortcut);assert(not f:IsShown() and not ring:IsShown(),'reopening the ring and clicking again closes it')
+    Click(f.minimizeButton);assert(not f:IsShown() and not CT.shortcut.pip:IsShown() and not b.pip:IsShown())
+    b.centerX=nil;b.centerY=nil
 
-    -- No per-module ring switch: an old saved showShortcut=false is not read.
-    CT.db.showShortcut=false;CT:SyncTrainingDisplays()
-    assert(CT.shortcut:IsShown() and Q.count==2,'a module that is on is in the ring')
-    -- Turning a module off removes its icon, re-spreads the rest and closes its popout.
-    Click(b);Click(CT.shortcut);assert(f:IsShown())
+    -- Escape closes the ring through the shared Escape owner.
+    Click(b);assert(Q.escapeProxy:IsShown() and addon.Dialogs:Top().frame==Q.escapeProxy)
+    assert(addon.Dialogs:CloseTop() and not ring:IsShown() and not Q.escapeProxy:IsShown(),'Escape closes at once')
+    assert(Q:SetOption('closeEscape',false));Click(b);assert(not Q.escapeProxy:IsShown());Click(b);Advance(1)
+    assert(Q:SetOption('closeEscape',true))
+    -- Clicking elsewhere closes it; clicking the launcher or an icon does not count.
+    Click(b);assert(Q.events:IsEventRegistered('GLOBAL_MOUSE_DOWN'))
+    b.mouseOver=true;FireEvent('GLOBAL_MOUSE_DOWN');assert(Q:IsOpen());b.mouseOver=nil
+    CT.shortcut.mouseOver=true;FireEvent('GLOBAL_MOUSE_DOWN');assert(Q:IsOpen());CT.shortcut.mouseOver=nil
+    FireEvent('GLOBAL_MOUSE_DOWN');assert(not Q:IsOpen() and not Q.events:IsEventRegistered('GLOBAL_MOUSE_DOWN'));Advance(1)
+    assert(Q:SetOption('closeOutside',false));Click(b);assert(not Q.events:IsEventRegistered('GLOBAL_MOUSE_DOWN'))
+    Click(b);Advance(1);assert(Q:SetOption('closeOutside',true))
+
+    -- Keybind: toggle by default; a keybind-opened ring takes number keys 1-9.
+    PlayTheGameToolsQuickActionsBinding('down');assert(Q:IsOpen() and Q.byKey)
+    PlayTheGameToolsQuickActionsBinding('up');assert(Q:IsOpen(),'toggle ignores key release')
+    assert(overrides['1'].name=='PlayTheGameToolsQuickAction_classTraining' and overrides['1'].owner==Q.keyOwner and overrides['1'].priority)
+    assert(overrides['2'].name=='PlayTheGameToolsQuickAction_dungeonLoot' and CT.shortcut.number:IsShown() and CT.shortcut.number:GetText()=='1')
+    PlayTheGameToolsQuickActionsBinding('down');assert(not Q:IsOpen() and overrides['1']==nil and not CT.shortcut.number:IsShown(),'closing clears number keys')
+    Advance(1)
+    -- A mouse-opened ring leaves 1-9 alone.
+    Click(b);assert(overrides['1']==nil and not CT.shortcut.number:IsShown());Click(b);Advance(1)
+    assert(Q:SetOption('numberKeys',false));PlayTheGameToolsQuickActionsBinding('down');assert(overrides['1']==nil)
+    PlayTheGameToolsQuickActionsBinding('down');Advance(1);assert(Q:SetOption('numberKeys',true))
+    -- While Held: open on press, close on release.
+    assert(Q:SetOption('keyMode','hold'))
+    PlayTheGameToolsQuickActionsBinding('down');assert(Q:IsOpen())
+    PlayTheGameToolsQuickActionsBinding('up');assert(not Q:IsOpen());Advance(1)
+    assert(Q:SetOption('keyMode','toggle'))
+
+    -- Combat closes the ring at once, clears number keys and blocks reopening.
+    PlayTheGameToolsQuickActionsBinding('down');assert(overrides['1'])
+    testCombat=true;FireEvent('PLAYER_REGEN_DISABLED')
+    assert(not ring:IsShown() and overrides['1']==nil and b.icon.desaturated,'greyed launcher in combat')
+    Click(b);assert(not ring:IsShown(),'no ring in combat')
+    PlayTheGameToolsQuickActionsBinding('down');assert(not ring:IsShown())
+    testCombat=false;FireEvent('PLAYER_REGEN_ENABLED');assert(not b.icon.desaturated)
+    -- Open During Combat: the ring opens; Class Training waits, Dungeon Loot works.
+    assert(Q:SetOption('openInCombat',true))
+    testCombat=true;FireEvent('PLAYER_REGEN_DISABLED')
+    Click(b);Advance(1);assert(Q:IsOpen() and CT.shortcut.icon.desaturated and not DL.shortcut.icon.desaturated)
+    assert(CT.shortcut.alpha<1)
+    PlayTheGameToolsQuickActionsBinding('down');assert(not Q:IsOpen());Advance(1)
+    PlayTheGameToolsQuickActionsBinding('down');assert(overrides['1']==nil,'no override bindings in combat')
+    Click(CT.shortcut);assert(not (CT.trainingFlyout and CT.trainingFlyout:IsShown()),'blocked icon does nothing')
+    Click(DL.shortcut);Advance(1);assert(DL.window:IsShown() and not ring:IsShown());DL.window:Hide()
+    testCombat=false;FireEvent('PLAYER_REGEN_ENABLED');assert(Q:SetOption('openInCombat',false))
+
+    -- Show/hide and order on the Quick Actions page.
+    local entries=Q:Entries()
+    assert(entries[1].key=='classTraining' and entries[2].key=='dungeonLoot')
+    local guild,profs
+    for _,e in ipairs(entries) do if e.key=='recruitment' then guild=e elseif e.key=='professions' then profs=e end end
+    assert(guild and not guild.available and guild.reason=='Turn on Guild to use it.' and guild.title=='Guild')
+    assert(profs and not profs.available and profs.reason=='Turn on Profession & Food Bars to use it.')
+    assert(Q:SetHidden('dungeonLoot',true) and Q.count==1 and not DL.shortcut:IsShown() and DL.active,'hidden, module still on')
+    assert(Q:SetHidden('dungeonLoot',false) and Q.count==2)
+    assert(Q:Move('dungeonLoot',-1) and Q.db.order[1]=='dungeonLoot' and Q.db.order[2]=='classTraining')
+    assert(not Q:Move('dungeonLoot',-1),'already first')
+    Click(b);Advance(1)
+    local _,top=Offset(DL.shortcut);assert(top==72,'moved icon takes the first slot')
+    Click(b);Advance(1)
+    assert(Q:Move('dungeonLoot',1) and Q.db.order[1]=='classTraining')
+    -- Turning a module off removes its icon; with nothing left the launcher goes too.
     addon:SetModuleEnabled('foreverClassTraining',false)
-    assert(not f:IsShown() and not CT.shortcut:IsShown() and Q.count==1 and b:IsShown())
-    local _,top=Offset(DL.shortcut);assert(top==74,'remaining icon takes the first slot')
-    -- With nothing left the main button and its Edit Mode element go too.
+    assert(not CT.shortcut:IsShown() and Q.count==1 and b:IsShown())
     addon:SetModuleEnabled('dungeonLoot',false)
     assert(Q.count==0 and not b:IsShown() and not pm.elements.quickActionsLauncher.editMode)
-    addon:SetModuleEnabled('foreverClassTraining',true);assert(Q.count==1 and CT.shortcut:IsShown() and b:IsShown() and pm.elements.quickActionsLauncher.editMode)
+    addon:SetModuleEnabled('foreverClassTraining',true);addon:SetModuleEnabled('dungeonLoot',true)
+    assert(Q.count==2 and b:IsShown() and pm.elements.quickActionsLauncher.editMode)
+    -- Turning Quick Actions off hides the launcher and ignores the keybind.
+    addon:SetModuleEnabled('quickActions',false)
+    assert(not b:IsShown() and Q.count==0);PlayTheGameToolsQuickActionsBinding('down');assert(not ring:IsShown())
+    addon:SetModuleEnabled('quickActions',true);assert(b:IsShown() and Q.count==2)
 
-    -- Combat closes the ring and blocks reopening it.
-    Click(b);assert(ring:IsShown())
-    testCombat=true;FireEvent('PLAYER_REGEN_DISABLED');assert(not ring:IsShown())
-    Click(b);assert(not ring:IsShown(),'no ring in combat')
-    testCombat=false;FireEvent('PLAYER_REGEN_ENABLED')
+    -- The page: rows per icon with Show, Up and Down; the keybind row; every choice.
+    Click(b,'RightButton')
+    assert(addon.configWindow:IsShown() and Q.page and Q.page:IsShown(),'right-click opens the Quick Actions page')
+    local page=Q.page
+    local titles={};for _,section in ipairs(page.sections) do titles[#titles+1]=section.title end
+    assert(table.concat(titles,'|')=='Actions|Keybind & Behavior|Layout|Appearance|Animation')
+    page:Refresh()
+    local row=page.actionRows[1]
+    assert(row.title:GetText()=='Class Training' and row.status:GetText()=='Shown' and row.show.selected)
+    assert(page.actionRows[2].title:GetText()=='Dungeon Loot')
+    Click(row.show);assert(Q:IsHidden('classTraining') and row.status:GetText()=='Hidden' and Q.count==1)
+    Click(row.show);assert(not Q:IsHidden('classTraining') and Q.count==2)
+    Click(page.actionRows[2].up);assert(Q.db.order[1]=='dungeonLoot' and page.actionRows[1].title:GetText()=='Dungeon Loot')
+    Click(page.actionRows[1].down);assert(Q.db.order[1]=='classTraining')
+    local guildRow
+    for i,e in ipairs(page.entries) do if e.key=='recruitment' then guildRow=page.actionRows[i] end end
+    assert(guildRow and guildRow.status:GetText()=='Turn on Guild to use it.' and guildRow.show.enabled==false)
+    assert(page.bindingControl.field:GetText()=='Unavailable' or page.bindingControl.field:GetText()=='Not bound')
+    local border=page.quickControls['Border'];Click(border)
+    for _,r in ipairs(border.rows) do if r.choice.id=='solid' then Click(r) end end
+    assert(Q.db.border=='solid' and CT.shortcut.icon.width==36,'solid: no inline')
+    assert(Q:SetOption('border','double'))
+    -- Forever's radial art falls back to the solid border when the atlas is missing.
+    assert(Q:SetOption('border','native') and Q:NativeAtlas()==nil and CT.shortcut.edge.texture:find('TempPortrait',1,true))
+    C_Texture={GetAtlasInfo=function(name) return name:find('gamepad-flyout',1,true) and {width=64,height=64} or nil end}
+    local atlas
+    local function Stub(button) button.edge.SetAtlas=function(self,name) self.atlas=name;if button==CT.shortcut then atlas=name end end end
+    Stub(b);for _,action in pairs(Q.actions) do Stub(action.button) end
+    Q:Refresh();assert(atlas=='gamepad-flyout-circular-slot-normal' and CT.shortcut.icon.width<34)
+    C_Texture=nil;assert(Q:SetOption('border','double'))
+    -- Square icons: plain color layers, no mask.
+    assert(Q:SetOption('iconShape','square') and CT.shortcut.edge.color and Q:SetOption('iconShape','round'))
+    assert(Q:SetOption('borderColor','gold') and Near(CT.shortcut.edge.vertexColor[1],.84))
+    assert(Q:SetOption('borderColor','module'))
+    assert(Q:SetOption('ringLine','none'));Click(b);Advance(1);assert(not Q.dial.lines[1]:IsShown());Click(b);Advance(1)
+    assert(Q:SetOption('ringLine','line'))
+    assert(Q:SetOption('launcherIcon','gear') and b.icon.texture=='Interface\\Icons\\INV_Misc_Gear_01')
+    assert(Q:SetOption('launcherIcon','keyring'))
+    addon:ToggleConfig()
 
     -- Layout closes the ring; clicks select (opening the Style card) and drags do not open it.
     Click(b);assert(ring:IsShown())
-    assert(addon:SetEditMode(true) and not ring:IsShown())
+    assert(addon:SetEditMode(true) and not ring:IsShown(),'Layout closes at once')
     local e=pm.elements.quickActionsLauncher
     assert(pm.selected==nil and e.decoration.handle:IsShown(),'Layout starts with no Style card open')
     Click(b);assert(not ring:IsShown() and pm.selected==e.id)
@@ -120,14 +269,14 @@ lua.execute(r'''
     Click(b);assert(not ring:IsShown(),'release after a drag is not a click')
     for _,fn in ipairs(queued) do fn() end;C_Timer.After=timer
     assert(addon.db.positions.quickActionsLauncher.x==e.position.x)
-    Click(b);assert(ring:IsShown());Click(b)
-    -- The Style card's Settings button has no page to open for the launcher.
+    Click(b);assert(ring:IsShown());Click(b);Advance(1)
+    -- The Style card's Settings button opens the Quick Actions page.
     assert(addon:SetEditMode(true) and pm.selected==nil and pm:SelectElement(e.id))
     local settings=addon.editWindow.styleCard.settingsButton
-    assert(not settings:IsEnabled())
-    Click(settings);assert(addon.editMode,'stays in Layout instead of opening a missing page')
-    addon:SetEditMode(false)
+    Click(settings);assert(not addon.editMode and addon.configWindow:IsShown() and Q.page:IsShown())
+    addon:ToggleConfig()
     CT.db.shortcutPosition={x=11,y=22}
+    Q.db.hidden.recruitment=true;Q.db.order={'dungeonLoot','classTraining'}
 ''')
 state = lua.eval('addon.ProfileCodec.Encode(PTGToolsDB)')
 restored, _ = load(state)
@@ -138,10 +287,20 @@ restored.execute(r'''
     local p=pm:GetPosition('quickActionsLauncher')
     assert(p.x==before.x and p.y==before.y,'launcher position survives reload')
     assert(CT.db.shortcutPosition.x==11,'old icon position left in the profile')
+    assert(Q.db.hidden.recruitment and Q.db.order[1]=='dungeonLoot' and Q.db.border=='double','choices survive reload')
+    -- Malformed imports are reported, never reset.
+    local candidate=addon.ProfileCodec.Copy(addon.db)
+    candidate.modules.quickActions.border='dotted'
+    assert(not addon.ProfileValidation:Validate(candidate),'unknown border rejected')
+    candidate=addon.ProfileCodec.Copy(addon.db);candidate.modules.quickActions.order={'a','a'}
+    assert(not addon.ProfileValidation:Validate(candidate),'duplicate order entry rejected')
+    candidate=addon.ProfileCodec.Copy(addon.db);candidate.modules.quickActions.duration=1000
+    assert(not addon.ProfileValidation:Validate(candidate),'out-of-range speed rejected')
 ''')
-# First run after updating: the launcher takes over a moved Class Training icon.
+# First run after updating: the launcher takes over a moved Class Training icon,
+# and the ring's shared size adopts a size the player had changed.
 upgrade, _ = load(before='''
-    PTGToolsDB={modules={foreverClassTraining={enabled=true,shortcutPosition={x=250,y=-60}},
+    PTGToolsDB={modules={foreverClassTraining={enabled=true,shortcutPosition={x=250,y=-60},shortcutSize=56},
         dungeonLoot={enabled=true,shortcutPosition={x=9,y=9}}},positions={dungeonLootShortcut={target="screen",placement="center",x=9,y=9}}}
 ''')
 upgrade.execute(SETUP)
@@ -149,6 +308,7 @@ upgrade.execute(r'''
     ForceTraining()
     local e=pm.elements.quickActionsLauncher
     assert(e.position.x==250 and e.position.y==-60,'seeded from the Class Training icon')
+    assert(Q.db.iconSize==56 and CT.shortcut:GetWidth()==56 and CT.db.shortcutSize==56,'size adopted, old key kept')
     assert(addon.db.positions.dungeonLootShortcut.x==9 and DL.db.shortcutPosition.x==9,'older settings untouched')
     assert(pm:ResetPosition(e.id) and e.position.x==-180 and e.position.y==-140,'reset uses the factory spot')
 ''')
@@ -178,33 +338,33 @@ deferred.execute(r'''
     testCombat=false;FireEvent('PLAYER_REGEN_ENABLED')
     assert(Q.launcher and Q.launcher:IsShown() and DL.shortcut:IsShown() and Q.element)
 ''')
-# The Recruiter icon follows its module and toggles the Recruiter window.
+# The Guild icon follows its module and toggles the Guild window.
 recruiter, _ = load()
 recruiter.execute(SETUP)
 recruiter.execute(r'''
     local R=addon.ForeverRecruitment
-    assert(not Q.actions.recruitment,'Recruitment starts off, so no icon')
+    assert(not Q.actions.recruitment,'Guild starts off, so no icon')
     ForceTraining();addon:SetModuleEnabled('dungeonLoot',true)
     local b,ring=Q.launcher,Q.ring
     addon:SetModuleEnabled('foreverRecruitment',true)
     assert(Q.count==3 and R.shortcut:GetParent()==ring and R.shortcut:IsShown())
     assert(R.shortcut.icon.texture=='Interface\\Icons\\Ability_Warrior_BattleShout')
-    -- Clockwise from the top: Class Training, Dungeon Loot, Recruiter.
+    -- Clockwise from the top: Class Training, Dungeon Loot, Guild.
+    Click(b);Advance(1)
     local x1=Offset(CT.shortcut);local x2=Offset(DL.shortcut);local x3=Offset(R.shortcut)
-    assert(math.abs(x1)<0.001 and x2>0 and x3<0,'third in ring order')
-
-    Click(b);Click(R.shortcut)
-    assert(not ring:IsShown() and R.window:IsShown() and b.openGlow:IsShown(),'opens the window and lights the button')
-    Click(b);Click(R.shortcut)
-    assert(not ring:IsShown() and not R.window:IsShown() and not b.openGlow:IsShown(),'second click closes it')
-    Click(b);Click(R.shortcut);R.window:Hide();assert(not b.openGlow:IsShown(),'every way of closing clears the glow')
+    assert(math.abs(x1)<0.01 and x2>0 and x3<0,'third in ring order')
+    Click(R.shortcut);Advance(1)
+    assert(not ring:IsShown() and R.window:IsShown() and R.shortcut.pip:IsShown(),'opens the window and marks its icon')
+    Click(b);Advance(1);Click(R.shortcut);Advance(1)
+    assert(not ring:IsShown() and not R.window:IsShown() and not R.shortcut.pip:IsShown(),'second click closes it')
+    Click(b);Advance(1);Click(R.shortcut);Advance(1);R.window:Hide();assert(not R.shortcut.pip:IsShown(),'every way of closing clears the dot')
 
     -- Disabled from inside the window: the icon leaves but the window stays usable.
-    R:ToggleWindow();assert(b.openGlow:IsShown())
+    R:ToggleWindow();assert(R.shortcut.pip:IsShown())
     R.window.power.scripts.OnClick()
-    assert(not R.enabled and R.window:IsShown() and not R.shortcut:IsShown() and Q.count==2 and not b.openGlow:IsShown())
+    assert(not R.enabled and R.window:IsShown() and not R.shortcut:IsShown() and Q.count==2 and not b.pip:IsShown())
     R.window.power.scripts.OnClick()
-    assert(R.enabled and R.shortcut:IsShown() and Q.count==3 and b.openGlow:IsShown())
+    assert(R.enabled and R.shortcut:IsShown() and Q.count==3 and R.shortcut.pip:IsShown())
     R.window:Hide()
 ''')
 deferred_recruiter, _ = load()
@@ -221,4 +381,6 @@ deferred_recruiter.execute(r'''
     for _=1,3 do FireEvent('PLAYER_REGEN_ENABLED') end
     assert(#frames==before,'no rebuilt frames')
 ''')
-print('PASS Quick Actions ring layout, closing rules, popout anchoring/glow, availability, combat, Edit Mode, position seeding/retention, failure recovery and the Recruiter icon')
+print('PASS Quick Actions look (solid borders, glow, names, markers), layouts (ring, edge fan, drawer), open/close motion, '
+      'Escape/outside/combat closing, keybind toggle/hold and number keys, page show/hide/order and choices, '
+      'saved settings and validation, size adoption, Edit Mode, seeding/reload, failure recovery and the Guild icon (mock only)')

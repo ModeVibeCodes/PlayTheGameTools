@@ -37,5 +37,8 @@ W.ModeLayoutPlans={
     -- Cooldown Profits: the reminder switches and a note; the ranking is the
     -- Cooldown Profits window. A plan without a route only compacts the page.
     cooldownProfits={},
+    -- Quick Actions: one feature per section (Actions, Keybind & Behavior,
+    -- Layout, Appearance, Animation).
+    quickActions={route=function(row) return row.section and row.section.title or "ring" end},
     foundation={},
 }

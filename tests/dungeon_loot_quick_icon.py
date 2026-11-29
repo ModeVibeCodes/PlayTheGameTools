@@ -26,8 +26,8 @@ lua.execute(r'''
     addon:SetModuleEnabled('dungeonLoot',true)
     local S=Settings()
     local b=M.shortcut;local e=pm.elements.quickActionsLauncher;local launcher=addon.QuickActions.launcher
-    assert(b and e and b.mouse and launcher.mouse and b.icon and #b.ring==48)
-    assert(b.icon.texture=='Interface\\Buttons\\UI-GroupLoot-Dice-Up' and b.icon:GetWidth()>0,'native loot icon is explicitly sized')
+    assert(b and e and b.mouse and launcher.mouse and b.icon and b.edge and b.backing and b.ring==nil,'solid disc border, no dot ring')
+    assert(b.icon.texture=='Interface\\Icons\\INV_Misc_Dice_01' and b.icon:GetWidth()>0,'a full 64 px dice icon, explicitly sized')
     assert(e.label=='Quick Actions' and e.draggable and e.editMode and not e.supportsAnchoring)
     assert(not pm.elements.dungeonLootShortcut,'only the launcher is an Edit Mode element')
     local function Click(label)
@@ -38,9 +38,11 @@ lua.execute(r'''
     local titles={};for _,section in ipairs(S.sections) do titles[#titles+1]=section.title end
     assert(table.concat(titles,'|')=='Quick Icon|Keybinding|Dungeon Data','settings sections')
     assert(S.bindingControl.field:GetText()=='Not bound')
-    S.iconSize.slider:SetValue(64);S.iconOpacity.slider:SetValue(60)
-    assert(M.db.shortcutSize==64 and b:GetWidth()==64 and b.alpha==.6)
-    assert(not M:SetShortcutOption('shortcutSize',73) and not M:SetShortcutOption('shortcutOpacity',0))
+    -- Icon size moved to the Quick Actions page; opacity stays here.
+    assert(S.iconSize==nil,'no per-module size slider')
+    S.iconOpacity.slider:SetValue(60)
+    assert(M.db.shortcutSize==40 and b:GetWidth()==addon.QuickActions.db.iconSize and b.alpha==.6)
+    assert(not M:SetShortcutOption('shortcutSize',64) and not M:SetShortcutOption('shortcutOpacity',0))
     assert(M:EditShortcutPosition() and addon.editMode and pm.selected=='quickActionsLauncher')
     assert(e.decoration.handle:IsShown())
     assert(pm:SetOffsets(e.id,120,-80))
@@ -91,10 +93,10 @@ encoded=lua.eval('addon.ProfileCodec.Encode(PTGToolsDB)')
 restored,_=load(encoded)
 restored.execute(r'''
     local M=addon.DungeonLoot
-    assert(M.db.shortcutSize==64 and M.db.shortcutOpacity==60)
+    assert(M.db.shortcutSize==40 and M.db.shortcutOpacity==60)
     local before=addon.ProfileCodec.Copy(addon.db.positions.quickActionsLauncher)
     addon:SetModuleEnabled('dungeonLoot',true)
-    assert(M.shortcut:GetWidth()==64 and M.shortcut.alpha==.6)
+    assert(M.shortcut:GetWidth()==40 and M.shortcut.alpha==.6)
     local position=addon.PositionManager:GetPosition('quickActionsLauncher')
     assert(position.x==before.x and position.y==before.y,'existing managed record survives reload')
     local candidate=addon.ProfileCodec.Copy(addon.db);candidate.modules.dungeonLoot.shortcutSize=23

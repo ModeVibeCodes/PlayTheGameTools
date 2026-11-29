@@ -4,6 +4,18 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
+- **Quick Actions redesign**: the launcher and its ring get solid borders
+  with a soft hover glow instead of dotted edges, sharp pixel-snapped icons,
+  a real dice icon for Dungeon Loot, a key ring launcher, names on hover, a
+  dot on the icon whose window is open and a soft open/close animation.
+  Quick Actions now has its own page (on by default): show, hide and order
+  every icon, a keybind (toggle or hold, with number keys 1-9 while open),
+  Escape and click-elsewhere closing, an optional "Open During Combat", the
+  ring shape (fans away from screen edges, full ring or storage drawer) and
+  every look and animation choice. One ring icon size replaces the separate
+  Class Training and Dungeon Loot sizes (a changed size is adopted once; the
+  old saved values are kept). Right-click the launcher for its settings. See
+  docs/QUICK_ACTIONS.md.
 - **Buff Reminders** (new, off by default): warns when your class buffs,
   poisons, imbues, totems, group buffs or food are missing or about to run
   out, for your class only. Timers are read out of combat and keep counting

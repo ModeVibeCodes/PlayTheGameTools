@@ -1,7 +1,14 @@
 # Quick Actions redesign (research and plan)
 
-Status: research only. No addon code has changed. Current behaviour is
-documented in [QUICK_ACTIONS.md](QUICK_ACTIONS.md).
+Status: implemented on this branch (all five phases), awaiting the owner's
+in-game test before merge. Behaviour, saved settings and the in-game checks
+are in [QUICK_ACTIONS.md](QUICK_ACTIONS.md). Defaults are the owner's saved
+lab design; the owner's saved decisions chose: a Quick Actions page with the
+look on it, Spin/Cascade style motion (the saved design uses Cascade, 320 ms),
+toggle keybind with hold as an option, number keys, Escape and click-elsewhere
+closing, fanning from edges, the key ring launcher, Open During Combat as an
+option (off), Forever's radial art as an experimental look and one shared icon
+size. Keybind-only mode (hiding the launcher) is left for later.
 
 The interactive design lab, the annotated screenshot and the full inventory are
 in the plan artifact: https://claude.ai/artifact/QA67jAmTBwuEKKSPrEziAM

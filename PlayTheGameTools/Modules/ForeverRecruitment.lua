@@ -448,7 +448,7 @@ function M:SyncQuickAction()
     local active=self.active==true
     if active and not self.shortcut and Q.OutsideCombat() then
         self.shortcut=Q:AddAction(QUICK_ACTION,{order=30,texture="Interface\\Icons\\Ability_Warrior_BattleShout",
-            color={.96,.62,.28},title="Guild",hint="Click to open or close the Guild window.",
+            color={.96,.62,.28},title="Guild",hint="Click to open or close the Guild window.",combat=true,
             onClick=function() if self.active then self:ToggleWindow() end end})
     end
     Q:SetAvailable(QUICK_ACTION,active)

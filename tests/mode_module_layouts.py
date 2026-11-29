@@ -206,7 +206,7 @@ addon:SelectConfigPage('dungeonLoot')
 local d=D.settingsPage
 assert(d:IsShown() and d.bindingControl and d.reload and d.dataSource:GetText()~='','settings page has its original General content')
 assert(not d.sectionTabs and #d.sections==3 and d.sections[3].header:IsShown(),'one scroll: Quick Icon, Keybinding, Dungeon Data')
-d.iconSize.slider:SetValue(44);assert(D.db.shortcutSize==44,'settings slider keeps native setter')
+d.iconOpacity.slider:SetValue(60);assert(D.db.shortcutOpacity==60,'settings slider keeps native setter')
 assert(D:OpenDungeonLoot() and D.window:IsShown() and D.page:IsShown() and D.page:GetParent()==D.window.body)
 assert(D.page.general==nil and D.page.modeBrowser==nil,'no General tab in the window')
 D.window:Hide()

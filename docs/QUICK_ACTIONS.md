@@ -1,41 +1,90 @@
 # Quick Actions
 
-One on-screen button replaces the separate Class Training and Dungeon Loot icons.
-Clicking it opens every available icon in a circle around it. Only that button
+One on-screen button (the launcher) opens Class Training, Dungeon Loot, Guild,
+Cooldown Profits and your professions in a ring around it. Only the launcher
 moves, through the shared Edit Mode, where it is listed as **Quick Actions**.
+Its options are on its own page: `/ptg` -> sidebar **Quick Actions** (on by
+default; turning it off hides the launcher and ignores the keybind).
+
+Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_REDESIGN.md).
 
 ## Behavior
 
-- While open, a solid gold ring runs through the icon centers on a dark translucent
-  dial, fading in over 0.12 seconds. The main button shows its state: closed is a
-  dimmed gear with a neutral edge; open is a gold gear with a gold edge and halo.
-- The ring closes when an icon inside it is clicked, when the main button is
-  clicked again, when combat starts and when Edit Mode is entered. Clicking
-  elsewhere on the screen does not close it.
-- Icons keep their own behavior, size and opacity. Dungeon Loot opens its index and
-  Class Training opens its popout. The popout stays open after the ring closes,
-  anchors to the main button and lights the main button while open. Guild
-  opens or closes the Guild window (Roster and Recruit tabs), which keeps its own
-  placement and lights the main button while open. Each learned profession
-  with a window to open (Profession & Food Bars on) gets its own icon after
-  those three. Opening a profession casts its spell, which the game protects,
-  so these icons (and the profession bar's) are Blizzard's unprotected
-  InsecureActionButtonTemplate armed outside combat with
-  `/stopmacro [combat]` + `/cast <spell>`. The spell is the first non-passive
-  spellbook entry in the profession's range (`GetProfessionInfo` offset), so
-  passive-only gathering skills get no icon. A profession turned off on the
-  Profession & Food Bars page is left out of the ring as well. `AddAction`
-  takes `secure=true` for such icons; the owner sets the attributes.
-- Icons are spaced evenly clockwise from the top. Larger icons or longer lists
-  widen the ring, and the main button's screen clamp grows so no icon opens
-  off-screen.
-- There are no per-module "show in Quick Actions" switches: while a module is on,
-  its icon is in the ring, and turning the module off takes it out. With no icons
-  left, the main button and its Edit Mode entry hide. Dungeon Loot's keybinding is
-  independent.
-- Nothing opens during combat. Frames are created and laid out outside combat only.
+- **Look.** Every icon is a stack of discs: the border disc in the chosen
+  color, a dark inline disc (Border "Solid With Dark Inline"), then the icon,
+  masked round (or square). All sizes come from one pixel-snapped border width,
+  so every edge matches. Hover shows a soft glow in the border color and,
+  with Icon Names "On Hover", the name below. Interface icons are cropped to
+  hide their baked-in bevel. Closed, the launcher has a neutral edge; open, a
+  gold edge and glow. "Forever Radial (Experimental)" uses Forever's own
+  gamepad flyout slot atlas when `C_Texture.GetAtlasInfo` knows it, otherwise
+  the solid border.
+- **Launcher art.** Key Ring uses `Interface\ContainerFrame\KeyRing-Bag-Icon`
+  when `C_UIFileAsset.IsKnownFile` knows it, else `INV_Misc_Key_03`, else the
+  gear. Dungeon Loot's icon is `Interface\Icons\INV_Misc_Dice_01`.
+- **Layout.** Shape "Ring That Fans From Screen Edges" (default) places icons
+  clockwise from the top; near one screen edge they fan into a half circle
+  facing away from it, near a corner into a narrower arc. "Full Ring" always
+  makes a circle and extends the launcher's screen clamp so it opens on screen.
+  "Storage Drawer" lays icons in rows of four on a panel beside the launcher,
+  toward the screen centre. The radius grows with icon size and count.
+- **Backdrop and ring line.** Soft Vignette (a feathered disc), Dark Disc (the
+  old 62% disc) or None. The ring line is a hairline built from `Line`
+  regions, optionally with a tick at each slot.
+- **Motion.** Open and Close: Cascade (default), Spin Open, Bloom, Fade or Off,
+  with Speed (100-400 ms), Stagger and Spin Amount. One `OnUpdate` moves each
+  icon along a polar path and is removed when it finishes. Close takes 65% of
+  the speed. Fade and Off close instantly, and combat, Edit Mode and Escape
+  always close instantly.
+- **Closing.** The ring closes when the launcher is clicked again, after using
+  an icon (Close After Using an Icon), on Escape (Escape Closes the Ring,
+  through `addon.Dialogs` as a layer), on a click anywhere else (Clicking
+  Elsewhere Closes It, via `GLOBAL_MOUSE_DOWN` while open), when combat starts
+  and when Edit Mode is entered.
+- **Combat.** The ring and its icons are unprotected frames: Forever's
+  `InsecureActionButtonTemplate` is not secure and only runs its click out of
+  combat. By default nothing opens in combat and the launcher is greyed.
+  With Open During Combat on, the ring opens; Class Training and the
+  profession icons are greyed with "Unavailable in combat"; Dungeon Loot,
+  Guild and Cooldown Profits still open their windows. Frames are created
+  outside combat only.
+- **Keybind.** `PTGTOOLS_QUICK_ACTIONS` ("Open Quick Actions", WoW Key Bindings
+  -> AddOns, or Set Keybinding on the page) runs on key down and up
+  (`runOnUp`). Keybind Opens "Toggle": press opens, press again closes. "While
+  Held": opens on press, closes on release. A ring opened by the keybind binds
+  1-9 to its icons with `SetOverrideBindingClick` (Number Keys 1-9 Pick an
+  Icon) and shows a number on each; closing, or combat starting, clears them.
+  A mouse-opened ring never takes 1-9.
+- **Open window marker.** While an icon's own window is open (training popout,
+  Guild window, Cooldown Profits) the icon shows a mint dot and so does the
+  launcher (Dot on the Icon), or a ring around the icon, or a glow on the
+  launcher only.
+- **Show, hide and order.** The Actions section lists every available icon and
+  each module that is off ("Turn on Guild to use it."). Show hides an icon
+  without turning its module off. Up and Down reorder; the order is saved by
+  action key, and icons not in the saved order follow by their default order.
+  Professions are keyed by profession (`profession:<skill line>`), not slot.
+  A profession turned off on the Profession & Food Bars page also leaves the
+  ring. With no icons left the launcher and its Edit Mode entry hide.
+- **Right-click** the launcher (out of combat) opens the Quick Actions page.
+  Layout's Style card **Settings** opens it too.
 
 ## Saved settings
+
+`modules.quickActions` in the profile, validated by `QuickActions.Initialize`
+(also run by profile validation; malformed values are reported, never reset):
+`enabled`, `order` (array of action keys), `hidden` (key -> true), `keyMode`,
+`numberKeys`, `closeOnUse`, `closeEscape`, `closeOutside`, `openInCombat`,
+`shape`, `iconSize` (28-60), `launcherSize` (30-60), `spacing` (12-44),
+`labels`, `border`, `borderColor`, `borderWidth` (1-4), `iconShape`, `glow`,
+`active`, `backdrop`, `ringLine`, `launcherIcon`, `animation`, `duration`
+(100-400 ms), `stagger` (0-50 ms), `spin` (0-120 degrees). Defaults are the
+owner's saved design from the plan artifact.
+
+`iconSize` adopts, once, a Class Training or Dungeon Loot `shortcutSize` the
+player had changed from 40. Both `shortcutSize` keys stay in saved settings
+and are still validated but no longer size anything. Dungeon Loot's
+`shortcutOpacity` still applies to its icon.
 
 The position is `positions.quickActionsLauncher`. Its first value comes from the
 Class Training icon's saved position when present; Reset Shortcut Position returns
@@ -50,72 +99,98 @@ are no longer read or validated.
 From the owning module, outside combat:
 
 ```lua
-local button=addon.QuickActions:AddAction("myAction",{order=30,texture=path,
-    color={r,g,b},title="Title",hint="Click to open.",onClick=function() end})
+local button=addon.QuickActions:AddAction("myAction",{order=50,texture=path,
+    color={r,g,b},title="Title",hint="Click to open.",combat=true,onClick=function() end})
 addon.QuickActions:SetAvailable("myAction",true)
 ```
 
-Use `addon.QuickActions.SizeIcon(button,size)` then `addon.QuickActions:Layout()`
-to resize, and `SetActive(id,bool)` to light the main button.
-
-The launcher has no module page, so it registers with Position Manager through the
-`owner` option, and Edit Mode's Open Module Settings button is disabled while it is
-selected. If registration fails, the button stays usable at its starting spot,
-Dungeon Loot's General tab shows the reason, and registration is retried after
-combat without building new frames.
+`combat=true` keeps the icon usable when Open During Combat is on. Add a
+`Q.KNOWN` entry so the page lists the icon while its module is off. Optional:
+`key` (stable settings key), `texCoord` (crop for non-icon art), `secure=true`
+for an `InsecureActionButtonTemplate` icon whose owner sets the attributes.
+`UpdateAction(id,{key=,title=})` renames or rekeys, `SetActionOpacity(id,a)`
+fades an icon, and `SetActive(id,bool)` marks its open window. Owners never
+size icons; the page's Ring Icon Size does.
 
 ## Native checks (pending owner confirmation)
 
-Adding `Modules/QuickActions.lua` requires one full client restart.
+New files (two Lua files, two textures) and the binding change need one full
+client restart; later edits need `/reload`.
 
-1. **Navigation:** on-screen Quick Actions button. **Action:** hover it, click it,
-   click it again. **Required state:** Forever, out of combat, Class Training on
-   and Dungeon Loot on.
-   **Confirmation:** a round dimmed gear icon with a neutral edge and a "Quick
-   Actions" tooltip; the old separate icons are gone. Open shows the book and loot
-   dice on a solid gold ring over a dark dial, the gear turns gold with a halo and
-   stays undimmed, and the tooltip says "Click to close". Closing reverses all of it.
-2. **Navigation:** Quick Actions button -> loot dice icon. **Action:** click the
-   icon. **Required state:** out of combat, ring open. **Confirmation:** the ring
-   closes and Dungeons opens.
-3. **Navigation:** Quick Actions button -> green book icon; then the popout's
-   Minimize. **Action:** click the book, confirm the popout, click Minimize.
-   **Required state:** out of combat. **Confirmation:** the ring closes, the popout
-   stays open beside the main button with a green glow on it, and Minimize closes
-   both the popout and the glow.
-4. **Navigation:** `/ptg` -> Edit Mode (header button); select the Quick Actions
-   handle; panel Exit. **Action:** drag it toward each screen edge, change X/Y,
-   Exit, open the ring, `/reload`. **Required state:** out of combat.
-   **Confirmation:** the ring closes on entry, the button moves, every icon stays
-   on-screen at the edges, Open Module Settings is disabled for this element, and
-   the position survives the reload.
-5. **Navigation:** `/ptg` -> Questing & Leveling -> Dungeon Loot -> General -> Quick
-   Icon; `/ptg` -> Questing & Leveling -> Class Training -> Shortcut Icon & Menu ->
-   Shortcut Icon Size; then the Dungeon Loot page's header switch. **Action:** change
-   both sizes to 72, Icon Opacity to 50%, then turn Dungeon Loot off; open the ring
-   after each. **Required state:** out of combat. **Confirmation:** the ring widens
-   without overlap, only the loot icon fades, and turning Dungeon Loot off leaves one
-   icon at the top. Neither page shows a switch for showing its icon in the ring.
-6. **Navigation:** Quick Actions button -> ordinary combat. **Action:** open the
-   ring, enter combat, click the button, leave combat, click it. **Required state:**
-   safe ordinary combat. **Confirmation:** the ring closes on combat entry, stays
-   closed in combat with no blocked-action errors, and opens afterward.
-7. **Navigation:** Quick Actions button -> shouting-warrior icon (tooltip
-   "Guild"). **Action:** click the icon, then open the ring and click it again.
-   **Required state:** out of combat, sidebar **Guild** switched on.
-   **Confirmation:** the ring closes each time; the first click opens the Guild
-   window and puts a green glow on the main button; the second closes the window and
-   the glow.
-8. **Navigation:** `/ptgr` -> Guild window's on/off switch beside Settings.
-   **Action:** click the switch off, open the ring, click the switch on, open the
-   ring. **Required state:** out of combat, Guild on. **Confirmation:** the
-   window stays open throughout; the Guild icon and glow leave while off and
-   return when on.
-9. **Navigation:** `/ptg` -> **Quality of Life** -> **Profession & Food Bars**
-   (header switch on), then the Quick Actions button -> a profession icon.
-   **Action:** open the ring, hover and click each profession icon; then turn
-   one profession off under **Professions** on that page and open the ring
-   again. **Required state:** out of combat, at least one learned profession.
-   **Confirmation:** one icon per profession with its name and rank in the
-   tooltip; each click closes the ring and opens that profession's window; the
-   profession turned off leaves the ring. Turning the module off removes them.
+1. **Navigation:** on-screen Quick Actions launcher. **Action:** hover it,
+   click it, click it again. **Required state:** Forever, out of combat, Class
+   Training and Dungeon Loot on. **Confirmation:** a 48 px key ring button with
+   a solid grey edge (not dots) and a tooltip "Quick Actions / Click to open. /
+   Right-click for settings."; clicking cascades the book and dice in from the
+   centre over about a third of a second onto a thin gold ring over a soft dark
+   vignette, the launcher edge turns gold with a glow; the second click sends
+   them back to the centre and hides the ring. Every icon edge is solid, round
+   and equally sharp at every position; the dice is centred.
+2. **Navigation:** open ring -> hover each icon. **Action:** hover, move away.
+   **Required state:** out of combat. **Confirmation:** a soft glow in the
+   icon's border color and its name under it; both leave when the mouse leaves.
+3. **Navigation:** `/ptg` -> sidebar **Quick Actions** -> **Keybind &
+   Behavior** -> **Set Keybinding**. **Action:** press a free key (for example
+   `Q`), close settings, press it, press `1`, press the key twice more.
+   **Required state:** out of combat, two or more icons. **Confirmation:** the
+   field shows the key; the press opens the ring with a small number on each
+   icon; `1` opens Class Training's popout and closes the ring; the next press
+   opens it, the one after closes it; afterwards `1` is your action bar again.
+   The key is also listed in WoW Key Bindings -> AddOns as "Open Quick Actions".
+4. **Navigation:** same page -> **Keybind Opens** -> **While Held**.
+   **Action:** hold the key, release. **Required state:** out of combat.
+   **Confirmation:** the ring stays open while held and closes on release.
+5. **Navigation:** open ring. **Action:** press Escape; reopen and click empty
+   world space; reopen and press Escape twice. **Required state:** Escape
+   Closes the Ring and Clicking Elsewhere Closes It on. **Confirmation:**
+   Escape closes the ring without opening the game menu; the world click
+   closes it; with the ring closed, Escape opens the game menu as usual.
+6. **Navigation:** Quick Actions page -> **Actions**. **Action:** untick Show
+   on Dungeon Loot, open the ring; tick it again; click Up on Dungeon Loot,
+   open the ring; `/reload` and open the ring. **Required state:** out of
+   combat. **Confirmation:** hiding removes the dice while Dungeon Loot stays
+   on; after Up the dice is first (12 o'clock); the order survives the reload.
+   Modules that are off are listed with "Turn on ... to use it." and no Show
+   box.
+7. **Navigation:** `/ptg` -> Edit Mode (header button); drag the launcher to
+   the left screen edge, then a corner; Done. **Action:** open the ring at
+   each spot. **Required state:** out of combat, Shape "Ring That Fans From
+   Screen Edges". **Confirmation:** at the edge the icons fan into a half
+   circle opening rightward; at the corner a narrower arc toward the screen
+   centre; the button sits right at the edge (not pushed inward).
+8. **Navigation:** Quick Actions page -> **Layout** -> **Shape** -> **Storage
+   Drawer**, then **Full Ring**. **Action:** open the ring after each.
+   **Confirmation:** the drawer shows rows of up to four icons on a dark panel
+   with a thin gold edge beside the launcher; Full Ring is a circle.
+9. **Navigation:** open ring -> Class Training book. **Action:** click it, look
+   at the launcher, open the ring, close the popout with Minimize.
+   **Required state:** out of combat. **Confirmation:** a mint dot sits on the
+   launcher and on the book icon while the popout is open; both go when it
+   closes.
+10. **Navigation:** open the ring, then enter ordinary combat. **Action:** click
+    the launcher and press the keybind in combat; leave combat; then turn on
+    **Open During Combat** and repeat. **Required state:** safe ordinary
+    combat. **Confirmation:** combat closes the ring at once and greys the
+    launcher; nothing opens and there are no blocked-action errors. With Open
+    During Combat on, the ring opens; the book and professions are grey with
+    "Unavailable in combat"; the dice still opens Dungeon Loot.
+11. **Navigation:** Quick Actions page -> **Appearance** and **Animation**.
+    **Action:** try each Border, Border Color, Icon Shape, Hover, Backdrop,
+    Ring Line, Launcher Icon and Open and Close choice, using **Open the
+    Ring** to preview. **Confirmation:** each choice changes the ring at once;
+    "Forever Radial (Experimental)" either shows Forever's round slot art or
+    keeps the solid border; Key Ring shows a key ring (or a key if the client
+    lacks that art).
+12. **Navigation:** `/ptg` -> Edit Mode; click the launcher; Style card
+    **Settings**. **Action:** click it. **Confirmation:** settings open on the
+    Quick Actions page. Right-clicking the launcher outside Edit Mode does the
+    same.
+13. **Navigation:** `/ptg` -> **Quality of Life** -> **Profession & Food Bars**
+    (header switch on), then the ring. **Action:** click each profession icon;
+    hide one on the Quick Actions page. **Required state:** out of combat, at
+    least one learned profession. **Confirmation:** each click opens that
+    profession's window and closes the ring; the hidden one leaves the ring but
+    stays on the profession bar.
+14. **Navigation:** sidebar **Quick Actions** header switch. **Action:** turn
+    it off, press the keybind, turn it on. **Confirmation:** the launcher
+    disappears and the key does nothing; turning it on brings both back.

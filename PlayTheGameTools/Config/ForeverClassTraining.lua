@@ -52,8 +52,6 @@ function M:CreateConfigPage(parent)
             (key=="popupScale" or key=="popupOpacity") and "%" or "")
     end
     page:Section("Shortcut Icon & Menu")
-    page.refreshers[#page.refreshers+1]=W.Slider(page:Row("Shortcut Icon Size",48),24,72,2,
-        function() return self:ShortcutSize() end,function(v) self.db.shortcutSize=v;self:ApplyShortcutSize() end,"")
     local menuOptions={}
     for _,spec in ipairs({{"Show Current Currency","flyoutShowMoney"},{"Show Total Cost Per Level","flyoutShowLevelCost"},{"Show Total Training Cost","flyoutShowTrainingTotal"}}) do
         local key=spec[2]

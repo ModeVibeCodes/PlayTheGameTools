@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Quick Actions** looks new: solid borders with a soft glow, sharper
+  icons, a key ring button, names on hover and a smooth open and close.
+  It now has its own page in the sidebar (**Quick Actions**) where you can
+  show, hide and reorder icons, set a keybind (press to toggle or hold; then
+  1-9 picks an icon), choose how it closes, allow it in combat and change its
+  shape, look and animation. Right-click the button to open that page. Icon
+  size is set there now instead of on the Class Training and Dungeon Loot
+  pages.
 - New **Buff Reminders** module (off by default): reminds you when your
   class buffs, poisons, imbues, totems, group buffs or food are missing or
   about to run out, and reapplies them with a left-click. Turn it on from

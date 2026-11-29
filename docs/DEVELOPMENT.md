@@ -1,5 +1,22 @@
 # Standalone Forever development
 
+Quick Actions redesign (branch `t3/quick-actions-keyring-redesign`, PR #53,
+2026-11-28): `quickActions` is now a registered module (Quality of Life, on by
+default) so it has a page; `addon.QuickActions` keeps its API (`AddAction`,
+`SetAvailable`, `SetActive`, `Layout`, `Center`, `EditPosition`,
+`ResetPosition`) plus `UpdateAction`, `SetActionOpacity`, `Entries`,
+`SetHidden`, `Move`, `SetOption`, `Open`/`Close`/`ToggleRing`. `SizeIcon` is
+gone: owners no longer size their icons. Two new TOC entries:
+`Core\KeyBindingCapture.lua` after `Core\Dialogs.lua` (Dungeon Loot's binding
+editor, now shared) and `Config\QuickActions.lua` after
+`Config\ForeverQuickAccess.lua` (133 Lua chunks). New media
+`Media/Textures/QuickActions/Glow.tga` and `Backdrop.tga` (made for the addon)
+and a second binding, `PTGTOOLS_QUICK_ACTIONS` (`runOnUp`), checked by
+`tools/build_release.py`. Settings live in `modules.quickActions`, validated by
+`QuickActions.Initialize` from `ProfileValidation:Normalize`; the old
+`shortcutSize` keys stay validated but unread after a one-time adoption.
+Design and in-game checks: docs/QUICK_ACTIONS.md.
+
 Cooldown Profits (branch `t3/transmute-profit-artifact`, 2026-11-27): new
 opt-in module `cooldownProfits` (Quality of Life), designed in the PTG v2
 design artifact. Three new TOC entries: `Modules\CooldownProfitsData.lua`

@@ -73,8 +73,14 @@ assert(#shown==2,'Alchemy and First Aid; Skinning has no window')
 assert(shown[1].button:GetParent()==Q.ring and shown[1].button.icon.texture==136240)
 assert(shown[1].order>30 and shown[2].order>shown[1].order,'after Class Training, Dungeon Loot and Guild')
 assert(shown[1].button:GetAttribute('macrotext1')=='/stopmacro [combat]\n/cast Alchemy')
-Q:SetExpanded(true);Click(shown[1].button)
+-- Hide and order on the Quick Actions page follow the profession, not the slot.
+assert(shown[1].key=='profession:171' and shown[2].key=='profession:129')
+assert(shown[1].button:GetName()=='PlayTheGameToolsQuickAction_profession1','named for keybind number keys')
+assert(Q:ToggleRing());Click(shown[1].button);Advance(1)
 assert(casts[2]=='Alchemy' and not Q.ring:IsShown(),'ring click casts and closes the ring')
+-- Hidden on the Quick Actions page: out of the ring, still on the bar.
+assert(Q:SetHidden('profession:171',true) and not shown[1].button:IsShown() and M.bar.buttons[1]:IsShown())
+assert(Q:SetHidden('profession:171',false) and shown[1].button:IsShown())
 -- A hidden profession leaves the ring and the bar.
 assert(M:SetHidden(171,true))
 shown=Ring();assert(#shown==1 and shown[1].button:GetAttribute('macrotext1'):find('First Aid',1,true),'hidden profession leaves the ring')

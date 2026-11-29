@@ -57,10 +57,15 @@ def payload():
     binding_name='Bindings.xml'
     binding=ET.fromstring(source_path(binding_name).read_bytes())
     entries=list(binding)
-    if (binding.tag!='Bindings' or len(entries)!=1 or entries[0].tag!='Binding'
+    if (binding.tag!='Bindings' or len(entries)!=2 or entries[0].tag!='Binding'
             or entries[0].attrib!={'name':'PTGTOOLS_DUNGEON_LOOT','category':'ADDONS','header':'PTGTOOLS'}
             or len(entries[0]) or (entries[0].text or '').strip()!='PlayTheGameToolsOpenDungeonLoot();'):
         raise ValueError('Unexpected Dungeon Loot binding definition')
+    # Quick Actions runs on key down and key up (hold-to-open uses keystate).
+    if (entries[1].tag!='Binding'
+            or entries[1].attrib!={'name':'PTGTOOLS_QUICK_ACTIONS','category':'ADDONS','runOnUp':'true'}
+            or len(entries[1]) or (entries[1].text or '').strip()!='PlayTheGameToolsQuickActionsBinding(keystate);'):
+        raise ValueError('Unexpected Quick Actions binding definition')
     if actual_xml != {*pin_templates, binding_name}:
         raise ValueError('XML source inventory differs from TOC')
     order = [name for name in runtime if name not in pin_templates]
