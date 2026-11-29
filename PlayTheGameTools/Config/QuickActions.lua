@@ -113,7 +113,7 @@ local function BuildEditor(self,page,host,row)
     -- The + slot's picker: category tabs, then what you have in that category.
     ed.category,ed.offset="actions",0
     ed.cats={}
-    local short={actions="Actions",items="Items",mounts="Mounts",toys="Toys",macros="Macros"}
+    local short={actions="Actions",items="Items",mounts="Mounts",toys="Toys",macros="Macros",addons="Addons"}
     for i,c in ipairs(Q.QUICK_ADD) do
         local b=W.Button(ins,short[c.id] or c.label,64,24,"choice");b.category=c.id
         b:SetScript("OnClick",function() ed.category,ed.offset,ed.status=c.id,0,nil;page:Refresh() end)
@@ -187,6 +187,7 @@ local function BuildEditor(self,page,host,row)
                 s:ClearAllPoints();s:SetPoint("CENTER",area,"CENTER",RADIUS*math.cos(a),RADIUS*math.sin(a))
                 local info=entry.info
                 s.icon:SetTexture(info.texture or "Interface\\Icons\\INV_Misc_QuestionMark");s.icon:SetDesaturated(info.available==false)
+                local crop=info.crop or {.08,.92,.08,.92};s.icon:SetTexCoord(crop[1],crop[2],crop[3],crop[4])
                 s.edge:SetVertexColor(info.ring and .62 or .4,info.ring and .66 or .42,info.ring and .72 or .46,1)
                 s.count:SetText(info.ring and tostring(info.count or 0) or "")
                 s.selected:SetShown(self.sel==i)
@@ -243,15 +244,21 @@ local function BuildEditor(self,page,host,row)
         if auto then self.category="actions" end
         local items={}
         local width=math.max(200,ins:GetWidth() or 0)
-        local tabWidth=math.max(48,math.floor((width-4*(#self.cats-1))/#self.cats))
+        -- One row of tabs when each gets 64 px; otherwise two rows.
+        local count=#self.cats
+        local columns=(width-4*(count-1))/count>=64 and count or math.ceil(count/2)
+        local tabWidth=math.floor((width-4*(columns-1))/columns)
         local rowWidth=math.min(width,340)
         for i,b in ipairs(self.cats) do
             local shown=self.picking and (not auto or b.category=="actions")
             b:SetShown(shown==true)
-            if shown then b:SetWidth(tabWidth);b:ClearAllPoints();b:SetPoint("TOPLEFT",(i-1)*(tabWidth+4),y);b:SetSelected(b.category==self.category) end
+            if shown then
+                local column,line=(i-1)%columns,math.floor((i-1)/columns)
+                b:SetWidth(tabWidth);b:ClearAllPoints();b:SetPoint("TOPLEFT",column*(tabWidth+4),y-line*28);b:SetSelected(b.category==self.category)
+            end
         end
         if self.picking then
-            y=y-32
+            y=y-32-((auto or columns==count) and 0 or 28)
             items=Q:QuickAddChoices(self.category,self.key)
             self.offset=math.max(0,math.min(self.offset,math.max(0,#items-PICKS)))
         end

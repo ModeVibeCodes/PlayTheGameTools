@@ -8,7 +8,8 @@
   Professions now share one slot that fans out when you hover it, and you can
   build keyrings of your own: drag spells, items, macros, mounts or toys onto
   the keyring editor on the settings page, or click its + slot and pick from
-  tabs listing your bag items, collected mounts, toys and macros. The Guild icon shows your guild's
+  tabs listing your bag items, collected mounts, toys, macros and other
+  addons' minimap buttons (such as DungeonJournal). The Guild icon shows your guild's
   crest. Existing setups keep their look; choose Style -> Obsidian for the new
   one.
 - **Quick Actions** looks new: solid borders with a soft glow, sharper

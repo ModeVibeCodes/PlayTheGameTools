@@ -10,7 +10,9 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
   connectors in five colours). Keyrings on the keyring: Professions become one
   slot that fans out on hover (or click, or replaces the ring with a Back
   button), and players build up to 8 keyrings of their own with spells, items,
-  macros, mounts and toys dropped onto a visual keyring editor. The settings
+  macros, mounts and toys dropped onto a visual keyring editor, plus other
+  addons' minimap buttons (LibDataBroker launchers and Addon Compartment
+  entries) from the + picker's Addons tab. The settings
   page is condensed (details in two collapsed sections) with a Preview Keyring
   header button. Revision 1 order and hidden choices are adopted once.
 - **Quick Actions redesign**: the launcher and its ring get solid borders

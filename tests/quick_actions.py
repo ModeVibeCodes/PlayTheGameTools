@@ -1,6 +1,6 @@
 """Quick Action Keyring: the launcher and its ring (look, layout, connector, motion,
 closing rules), the keybind and number keys, rings and sub-rings (fan out and
-replace, hover intent), custom spell/item/toy/macro/mount slots, the condensed
+replace, hover intent), custom spell/item/toy/macro/mount and addon-button slots, the condensed
 page and its keyring editor, presets, saved settings, Edit Mode, position seeding
 and the owners' icons. Mock only: not native rendering, timing or binding acceptance."""
 from smoke import load
@@ -340,9 +340,9 @@ lua.execute(r'''
     assert(Choices('actions','main')=='New Keyring' and Choices('items','professions')=='')
     -- The + picker: category tabs, then what you have; it adds to the keyring in the editor.
     ed.slots[7].scripts.OnDoubleClick(ed.slots[7]);assert(ed.key=='ring2')
-    Click(ed.plus);assert(ed.picking and ed.cats[1]:IsShown() and #ed.cats==5)
+    Click(ed.plus);assert(ed.picking and ed.cats[1]:IsShown() and #ed.cats==6)
     local tabs={};for _,c in ipairs(ed.cats) do tabs[#tabs+1]=c.label:GetText() end
-    assert(table.concat(tabs,'|')=='Actions|Items|Mounts|Toys|Macros','visible category tabs')
+    assert(table.concat(tabs,'|')=='Actions|Items|Mounts|Toys|Macros|Addons','visible category tabs')
     local function Tab(id) for _,c in ipairs(ed.cats) do if c.category==id then Click(c) end end end
     Tab('mounts');assert(ed.category=='mounts' and ed.cats[3].selected)
     assert(ed.picks[1]:IsShown() and not ed.picks[2]:IsShown() and ed.picks[1].label:GetText():find('Brown Horse',1,true) and ed.picks[1].label:GetText():find('|T132226',1,true))
@@ -354,6 +354,49 @@ lua.execute(r'''
     Tab('items');assert(ed.picks[1].label:GetText():find('Hearthstone',1,true));Click(ed.picks[1])
     Tab('macros');assert(ed.picks[1].label:GetText():find('Pull',1,true) and ed.picks[2].label:GetText():find('Sell Junk',1,true))
     assert(editorRow:GetHeight()>232+8 or ed.content<232,'the row grows only as far as the list needs')
+    -- Addons: other addons' LibDataBroker launchers and Addon Compartment entries.
+    local journalClicks,leatrix={},nil
+    local objects={
+        ForeverDungeonJournal={type='launcher',text='DungeonJournal',icon='Interface\\Icons\\INV_Misc_Book_09',OnClick=function(frame,button) journalClicks[#journalClicks+1]=button end},
+        BrokerText={type='data source',text='42 fps'},
+        Bugs={type='data source',label='|cffff0000BugSack|r',icon=1234,iconCoords={.1,.9,.1,.9},OnClick=function() error('bug in BugSack') end},
+    }
+    local ldb={DataObjectIterator=function() return pairs(objects) end,GetDataObjectByName=function(_,name) return objects[name] end}
+    LibStub={GetLibrary=function(_,major) if major=='LibDataBroker-1.1' then return ldb end end}
+    AddonCompartmentFrame={registeredAddons={
+        {text='DungeonJournal',icon='Interface\\Icons\\INV_Misc_Book_09',func=function() error('the launcher is used instead') end},
+        {text='|cff00ff00Leatrix Plus|r',icon='leatrix-atlas',func=function(data,input) leatrix=input.buttonName end},
+    }}
+    C_Texture={GetAtlasInfo=function(atlas) if atlas=='leatrix-atlas' then return {file=555,leftTexCoord=.25,rightTexCoord=.5,topTexCoord=0,bottomTexCoord=.25} end end}
+    assert(Choices('addons','ring2')=='BugSack|DungeonJournal|Leatrix Plus','launchers with a click, one per addon')
+    local before=#db.rings.ring2.slots
+    Tab('addons');assert(ed.category=='addons' and #ed.cats==6 and ed.cats[6].label:GetText()=='Addons')
+    assert(ed.picks[3].label:GetText():find('|T555:16:16:0:0:1000:1000:250:500:0:250|t Leatrix Plus',1,true),'atlas art in the list')
+    Click(ed.picks[2]);local journal=db.rings.ring2.slots[#db.rings.ring2.slots]
+    assert(journal.kind=='addon' and journal.source=='ldb' and journal.name=='ForeverDungeonJournal')
+    Click(ed.picks[2]);local menu=db.rings.ring2.slots[#db.rings.ring2.slots]
+    assert(menu.kind=='addon' and menu.source=='menu' and menu.name=='Leatrix Plus')
+    Click(ed.picks[1]);assert(#db.rings.ring2.slots==before+3)
+    Q.ValidateSlot(db.rings,journal,'ring2')
+    assert(not pcall(Q.ValidateSlot,db.rings,{kind='addon',source='web',name='x'},'ring2') and not pcall(Q.ValidateSlot,db.rings,{kind='addon',source='ldb',name=''},'ring2'))
+    local resolved={};for _,entry in ipairs(Q:Resolve('ring2')) do if entry.slot and entry.slot.kind=='addon' then resolved[#resolved+1]=entry end end
+    assert(#resolved==3,'addon buttons are on the keyring')
+    local jb=Q.customEntries['addon:ldb:ForeverDungeonJournal'].button
+    assert(jb.spec.title=='DungeonJournal' and jb.icon:GetTexture()=='Interface\\Icons\\INV_Misc_Book_09' and not jb:IsProtected())
+    Click(jb,'LeftButton');Click(jb,'RightButton')
+    assert(table.concat(journalClicks,'|')=='LeftButton|RightButton','clicks pass through as on its minimap button')
+    local lb=Q.customEntries['addon:menu:Leatrix Plus'].button
+    Click(lb,'LeftButton');assert(leatrix=='LeftButton' and lb.crop[1]==.25 and lb.icon:GetTexture()==555)
+    local bb=Q.customEntries['addon:ldb:Bugs'].button
+    assert(bb.spec.title=='BugSack' and bb.crop[1]==.1);Click(bb,'LeftButton')
+    -- Outside combat only; an addon that is not loaded leaves the ring.
+    testCombat=true;Click(jb,'LeftButton');assert(#journalClicks==2,'not in combat');testCombat=false
+    objects.ForeverDungeonJournal=nil
+    local info=Q:SlotInfo(journal);assert(info.available==false and info.reason=='Addon not loaded.')
+    resolved=0;for _,entry in ipairs(Q:Resolve('ring2')) do if entry.slot and entry.slot.kind=='addon' then resolved=resolved+1 end end
+    assert(resolved==2)
+    while #db.rings.ring2.slots>before do assert(Q:RemoveSlot('ring2',#db.rings.ring2.slots)) end
+    LibStub,AddonCompartmentFrame,C_Texture=nil,nil,nil;page:Refresh()
     -- Long lists page.
     local ids={};for i=1,10 do ids[i]=100+i end
     local getIDs=C_MountJournal.GetMountIDs;local getInfo=C_MountJournal.GetMountInfoByID
@@ -507,5 +550,5 @@ deferred_recruiter.execute(r'''
     assert(#frames==before,'no rebuilt frames')
 ''')
 print('PASS Quick Action Keyring look, connectors, presets, layouts, motion, closing rules, keybind and number keys, '
-      'keyrings and sub-rings (fan out, replace, hover intent, keyboard), custom spell/item/toy/macro/mount slots, '
+      'keyrings and sub-rings (fan out, replace, hover intent, keyboard), custom spell/item/toy/macro/mount and addon-button slots, '
       'condensed page and editor, saved settings and validation, revision 1 adoption, Edit Mode and the Guild crest (mock only)')

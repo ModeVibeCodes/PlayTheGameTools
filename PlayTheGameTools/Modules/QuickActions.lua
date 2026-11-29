@@ -506,7 +506,7 @@ function Q:EnsureLauncher()
     end)
     self.events=CreateFrame("Frame")
     self.events:RegisterEvent("PLAYER_REGEN_DISABLED");self.events:RegisterEvent("PLAYER_REGEN_ENABLED")
-    for _,event in ipairs({"UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED","GET_ITEM_INFO_RECEIVED"}) do pcall(self.events.RegisterEvent,self.events,event) end
+    for _,event in ipairs({"UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED","GET_ITEM_INFO_RECEIVED","PLAYER_ENTERING_WORLD"}) do pcall(self.events.RegisterEvent,self.events,event) end
     self.events:SetScript("OnEvent",function(_,event) self:OnEvent(event) end)
     self.keyOwner=CreateFrame("Frame")
     self:StyleAll()
@@ -523,6 +523,10 @@ function Q:OnEvent(event)
     elseif event=="UI_SCALE_CHANGED" or event=="DISPLAY_SIZE_CHANGED" then
         self:StyleAll()
         if self.open and not self.anim then self:PlaceAll(1) end
+    elseif event=="PLAYER_ENTERING_WORLD" then
+        -- Addon buttons placed on a keyring: addons that load after this one
+        -- (and the Addon Compartment) register theirs by now.
+        if C_Timer and C_Timer.After then C_Timer.After(0,function() self:Sync() end) else self:Sync() end
     elseif event=="GET_ITEM_INFO_RECEIVED" then
         -- Custom item names load late; refresh labels and tooltips.
         for _,entry in pairs(self.customEntries) do self:RefreshCustom(entry) end

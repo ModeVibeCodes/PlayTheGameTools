@@ -69,6 +69,20 @@ Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_
   `item` (`item:<id>`), `toy`, `macro`, and a mount casts its spell (Forever has
   no mount type). An owned toy not in the bags is stored as a toy. Clicks do
   nothing in combat.
+- **Addon buttons.** The + picker's **Addons** tab lists other addons'
+  launchers: LibDataBroker-1.1 objects with an `OnClick` (what most minimap
+  buttons are built from; read only when another addon loaded the library) and
+  entries in Blizzard's Addon Compartment (`AddonCompartmentFrame
+  .registeredAddons`, the minimap's addon list); a compartment entry with the
+  same name as a launcher is the same addon and is listed once. A slot calls
+  the launcher's `OnClick(button, mouseButton)` (or the compartment's
+  `func(data, {buttonName})`): left-click opens it as its minimap button would
+  and closes the ring; right-click passes through and leaves the ring open.
+  Outside combat only. An addon that is not loaded stays off the ring and the
+  editor says "Addon not loaded."; the ring rebuilds after
+  `PLAYER_ENTERING_WORLD` so addons loading after this one are found. Errors
+  inside the other addon go to the error handler (BugSack) without breaking
+  the ring.
 - **Closing.** The ring closes when the launcher is clicked again, after using
   an icon (Close After Using an Icon), on Escape (through `addon.Dialogs` as a
   layer), on a click anywhere else (`GLOBAL_MOUSE_DOWN` while open), when
@@ -132,8 +146,9 @@ values are reported, never reset): `enabled`, `keyMode`, `numberKeys`,
 - `rings`: `main = {slots = {...}}`, `professions = {title, auto="professions",
   hidden = {[key]=true}}`, and `ring1`..`ring8 = {title, slots}`. A slot is
   `{kind="action", key}`, `{kind="ring", ring}` (main only), `{kind="spell",
-  id}`, `{kind="item", id}`, `{kind="toy", id}`, `{kind="macro", name}` or
-  `{kind="mount", id, spell}`. Profile validation compares only this table's
+  id}`, `{kind="item", id}`, `{kind="toy", id}`, `{kind="macro", name}`,
+  `{kind="mount", id, spell}` or `{kind="addon", source, name}` (`source` is
+  `ldb` with the data object name, or `menu` with the compartment title). Profile validation compares only this table's
   type against the default profile (`ProfileValidation.freeForm`).
 - `knownActions`: built-in action keys already offered, so a built-in added in
   a later version joins the main ring once.
@@ -214,6 +229,17 @@ edits need `/reload`. Existing profiles keep their look: first pick
    **Confirmation:** the ring follows the editor's order; the removed icon
    leaves the ring while Dungeon Loot stays on; + adds it back; the keyring
    survives the reload.
+7a. **Navigation:** Quick Action Keyring page -> **Keyring**: double-click
+   the Travel slot, click its **+** slot, then the **Addons** tab.
+   **Action:** click **DungeonJournal**; open the ring, open Travel, left-click
+   the DungeonJournal slot; reopen and right-click it; then disable
+   DungeonJournal on the character select AddOns list and log in.
+   **Required state:** out of combat; DungeonJournal enabled at first.
+   **Confirmation:** the Addons tab lists your addons' minimap buttons
+   (DungeonJournal once, with its book icon); left-click opens the journal and
+   closes the ring; right-click does what the journal's minimap button's
+   right-click does; with the addon disabled the slot leaves the ring and the
+   editor shows it greyed with "Addon not loaded."
 8. **Navigation:** page -> **Look** -> **Connector** and **Connector Color**.
    **Action:** try each connector and color with the page header's **Preview
    Keyring**. **Confirmation:** each draws as named; None shows no line;

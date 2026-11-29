@@ -3,11 +3,15 @@ if not addon.QuickActions then return end
 local Q=addon.QuickActions
 -- What the keyring holds. rings.main lists the main ring's slots; a slot is a
 -- built-in action, a sub-ring (main ring only: one level deep), or a custom
--- spell, item, toy, macro or mount. rings.professions fills itself with the
--- learned professions. Players add up to 8 rings of their own (ring1..ring8).
+-- spell, item, toy, macro or mount, or another addon's button. rings.professions
+-- fills itself with the learned professions. Players add up to 8 rings of their
+-- own (ring1..ring8).
 -- Custom actions use Forever's InsecureActionButtonTemplate (spell, item,
 -- toy, macro types; a mount casts its spell): unprotected, so sub-rings may
 -- open and move any time, while clicks do nothing in combat.
+-- Addon buttons click another addon's launcher: a LibDataBroker launcher (what
+-- most minimap buttons are built from) or an entry in Blizzard's Addon
+-- Compartment (the minimap's addon list). Outside combat only.
 Q.BUILTINS={"classTraining","dungeonLoot","recruitment","cooldownProfits"}
 Q.MAX_SLOTS=12
 Q.MAX_RINGS=8
@@ -50,6 +54,8 @@ local function ValidateSlot(rings,slot,ringKey)
     elseif kind=="spell" or kind=="item" or kind=="toy" then assert(PosInt(slot.id),"Invalid Quick Action Keyring "..kind.." slot.")
     elseif kind=="macro" then assert(type(slot.name)=="string" and #slot.name>0 and #slot.name<=64,"Invalid Quick Action Keyring macro slot.")
     elseif kind=="mount" then assert(PosInt(slot.id) and PosInt(slot.spell),"Invalid Quick Action Keyring mount slot.")
+    elseif kind=="addon" then
+        assert((slot.source=="ldb" or slot.source=="menu") and type(slot.name)=="string" and #slot.name>0 and #slot.name<=64,"Invalid Quick Action Keyring addon slot.")
     else error("Invalid Quick Action Keyring slot kind.") end
 end
 Q.ValidateSlot=ValidateSlot
@@ -114,6 +120,113 @@ local function Known(key)
     for _,known in ipairs(Q.KNOWN) do if known.key==key then return known end end
 end
 
+---------------------------------------------------------------------------
+-- Other addons' buttons
+---------------------------------------------------------------------------
+-- Text without colour codes or inline icons.
+local function Plain(text)
+    if type(text)~="string" or not Public(text) then return nil end
+    text=text:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|cn[^:]*:",""):gsub("|r",""):gsub("|T.-|t",""):gsub("|A.-|a","")
+    text=text:match("^%s*(.-)%s*$")
+    return text~="" and text or nil
+end
+-- LibDataBroker-1.1 when another addon loaded it (this addon embeds none).
+local function Broker()
+    local stub=_G.LibStub
+    if type(stub)~="table" or type(stub.GetLibrary)~="function" then return nil end
+    local ok,lib=pcall(stub.GetLibrary,stub,"LibDataBroker-1.1",true)
+    if ok and type(lib)=="table" and type(lib.DataObjectIterator)=="function" and type(lib.GetDataObjectByName)=="function" then return lib end
+end
+local function BrokerTitle(name,obj)
+    return Plain(obj.label) or (obj.type=="launcher" and Plain(obj.text)) or name
+end
+local function Clickable(obj)
+    return type(obj)=="table" and type(obj.OnClick)=="function" and (obj.type=="launcher" or obj.type=="data source")
+end
+-- Blizzard's Addon Compartment entries: {text, icon, func, ...}.
+local function CompartmentEntries()
+    local frame=_G.AddonCompartmentFrame
+    local list=type(frame)=="table" and frame.registeredAddons
+    return type(list)=="table" and list or {}
+end
+-- Addon art: a file, a file ID or an atlas (Addon Compartment IconAtlas).
+-- Returns texture and crop (nil: the usual icon crop).
+local function AddonArt(icon,coords)
+    if not PosInt(icon) and (type(icon)~="string" or icon=="" or not Public(icon)) then return QUESTION end
+    if type(icon)=="string" and not icon:find("[\\/]") and C_Texture then
+        local info=Call(C_Texture.GetAtlasInfo,icon)
+        local file=type(info)=="table" and (info.file or info.filename)
+        if file then
+            local l,r,t,b=info.leftTexCoord,info.rightTexCoord,info.topTexCoord,info.bottomTexCoord
+            if type(l)=="number" and type(r)=="number" and type(t)=="number" and type(b)=="number" then return file,{l,r,t,b} end
+            return file
+        end
+    end
+    if type(coords)=="table" and type(coords[1])=="number" and type(coords[2])=="number" and type(coords[3])=="number" and type(coords[4])=="number" then
+        return icon,{coords[1],coords[2],coords[3],coords[4]}
+    end
+    return icon
+end
+
+-- Every addon button on offer: {slot, title, icon, coords}, LibDataBroker
+-- launchers first; a compartment entry with the same name is the same addon.
+function Q:AddonButtons()
+    local out,taken={},{}
+    local lib=Broker()
+    if lib then
+        local ok,iter,state,init=pcall(lib.DataObjectIterator,lib)
+        if ok and type(iter)=="function" then
+            for name,obj in iter,state,init do
+                if type(name)=="string" and #name>0 and #name<=64 and Clickable(obj) then
+                    local title=BrokerTitle(name,obj)
+                    out[#out+1]={slot={kind="addon",source="ldb",name=name},title=title,icon=obj.icon,coords=obj.iconCoords}
+                    taken[name:lower()]=true;taken[title:lower()]=true
+                    local text=Plain(obj.text);if text then taken[text:lower()]=true end
+                end
+            end
+        end
+    end
+    for _,data in ipairs(CompartmentEntries()) do
+        local title=type(data)=="table" and type(data.func)=="function" and Plain(data.text)
+        if title and #title<=64 and not taken[title:lower()] then
+            taken[title:lower()]=true
+            out[#out+1]={slot={kind="addon",source="menu",name=title},title=title,icon=data.icon}
+        end
+    end
+    return out
+end
+
+-- The addon button a slot names right now: title, icon, coords, click(frame, mouseButton).
+function Q:FindAddonButton(slot)
+    if slot.source=="ldb" then
+        local lib=Broker()
+        local ok,obj=false,nil
+        if lib then ok,obj=pcall(lib.GetDataObjectByName,lib,slot.name) end
+        if not ok or not Clickable(obj) then return nil end
+        return {title=BrokerTitle(slot.name,obj),icon=obj.icon,coords=obj.iconCoords,click=function(frame,button) obj.OnClick(frame,button) end}
+    end
+    for _,data in ipairs(CompartmentEntries()) do
+        if type(data)=="table" and type(data.func)=="function" and Plain(data.text)==slot.name then
+            -- Blizzard's own menu calls func(data, menuInputData, menu).
+            return {title=slot.name,icon=data.icon,click=function(_,button) data.func(data,{buttonName=button}) end}
+        end
+    end
+end
+
+-- Left-click opens the addon as its own minimap button would; right-click
+-- passes through too (often its settings). Its errors reach the error frame
+-- (BugSack) without breaking the keyring.
+function Q:ClickAddon(b,slot,button)
+    if self:Blocked(b) then return false end
+    local target=self:FindAddonButton(slot)
+    if not target then return false end
+    button=button=="RightButton" and "RightButton" or "LeftButton"
+    local ok,err=pcall(target.click,b,button)
+    if not ok and type(geterrorhandler)=="function" then pcall(geterrorhandler(),err) end
+    if button=="LeftButton" then self:Used() end
+    return ok
+end
+
 -- title, texture, available, reason (and count for rings) for the editor and buttons.
 function Q:SlotInfo(slot)
     local kind=slot.kind
@@ -151,6 +264,11 @@ function Q:SlotInfo(slot)
         local name,_,icon
         if C_MountJournal then name,_,icon=Call(C_MountJournal.GetMountInfoByID,slot.id) end
         return {title=name or ("Mount "..slot.id),texture=icon or QUESTION,available=true,kind="Mount"}
+    elseif kind=="addon" then
+        local target=self:FindAddonButton(slot)
+        if not target then return {title=slot.name,texture=QUESTION,available=false,kind="Addon",reason="Addon not loaded."} end
+        local texture,crop=AddonArt(target.icon,target.coords)
+        return {title=target.title,texture=texture,crop=crop,available=true,kind="Addon"}
     end
     return {title="?",available=false}
 end
@@ -182,7 +300,10 @@ function Q:RingEntry(key)
     return entry
 end
 
-local function CustomId(slot) return slot.kind..":"..tostring(slot.id or slot.name) end
+local function CustomId(slot)
+    if slot.kind=="addon" then return "addon:"..slot.source..":"..slot.name end
+    return slot.kind..":"..tostring(slot.id or slot.name)
+end
 
 -- Secure attributes for a custom slot; out of combat only.
 function Q:ArmCustom(b,slot)
@@ -204,6 +325,17 @@ function Q:CustomEntry(slot)
     if not Q.OutsideCombat() or not self.ring then return nil end
     local info=self:SlotInfo(slot)
     customCount=customCount+1
+    if slot.kind=="addon" then
+        local spec={title=info.title,texture=info.texture,texCoord=info.crop,hint="Addon button · left-click opens it; right-click works as on its minimap button."}
+        local b=Q.CreateRoundButton(self.ring,spec,"PlayTheGameToolsQuickCustom"..customCount)
+        b:RegisterForClicks("LeftButtonUp","RightButtonUp")
+        b:SetScript("OnClick",function(_,button) self:ClickAddon(b,slot,button) end)
+        b:Hide()
+        entry={key=id,slot=slot,button=b,opacity=1,custom=true}
+        self.customEntries[id]=entry
+        self:StyleButton(b)
+        return entry
+    end
     local spec={secure=true,title=info.title,texture=info.texture,hint=function()
         local current=self:SlotInfo(slot);return (current.kind or "Custom").." · click to use."
     end}
@@ -224,6 +356,7 @@ function Q:RefreshCustom(entry)
     local info=self:SlotInfo(entry.slot)
     entry.button.spec.title=info.title
     if info.texture then entry.button.icon:SetTexture(info.texture);entry.button.spec.texture=info.texture end
+    if entry.slot.kind=="addon" and entry.button.crop~=info.crop then entry.button.crop=info.crop;self:StyleButton(entry.button) end
 end
 
 function Q:AllButtons()
@@ -269,7 +402,8 @@ function Q:Resolve(key)
             if action and action.available then entry=action end
         elseif slot.kind=="ring" then
             if key=="main" and rings[slot.ring] and #self:Resolve(slot.ring)>0 then entry=self:RingEntry(slot.ring) end
-        else
+        elseif slot.kind~="addon" or self:FindAddonButton(slot) then
+            -- An addon that is not loaded stays off the ring (the editor says why).
             entry=self:CustomEntry(slot)
             if entry then self:RefreshCustom(entry) end
         end
@@ -510,7 +644,7 @@ function Q:EditorSlots(key)
 end
 
 local function SameSlot(a,b)
-    return a.kind==b.kind and a.key==b.key and a.ring==b.ring and a.id==b.id and a.name==b.name
+    return a.kind==b.kind and a.key==b.key and a.ring==b.ring and a.id==b.id and a.name==b.name and a.source==b.source
 end
 
 -- Choices the + slot offers for a ring.
@@ -640,8 +774,14 @@ Q.QUICK_ADD={
     {id="mounts",label="Mounts",empty="No collected mounts."},
     {id="toys",label="Toys",empty="No toys listed. Show collected toys in the Toy Box."},
     {id="macros",label="Macros",empty="No macros."},
+    {id="addons",label="Addons",empty="No addon buttons found. Addons offer one through a minimap button or the Addon Compartment."},
 }
-local function IconText(icon,name)
+local function IconText(icon,name,crop)
+    if crop then
+        -- Atlas or cropped art: texture coordinates in 1/1000ths of the file.
+        local function C(v) return math.floor(v*1000+.5) end
+        return "|T"..tostring(icon)..":16:16:0:0:1000:1000:"..C(crop[1])..":"..C(crop[2])..":"..C(crop[3])..":"..C(crop[4]).."|t "..name
+    end
     if icon then return "|T"..tostring(icon)..":16:16:0:0:64:64:5:59:5:59|t "..name end
     return name
 end
@@ -656,9 +796,9 @@ function Q:QuickAddChoices(category,key)
         return out
     end
     if ring.auto then return out end
-    local function Add(slot,name,icon)
+    local function Add(slot,name,icon,crop)
         for _,existing in ipairs(ring.slots) do if SameSlot(existing,slot) then return end end
-        out[#out+1]={label=IconText(icon,name),name=name,slot=slot}
+        out[#out+1]={label=IconText(icon,name,crop),name=name,slot=slot}
     end
     if category=="items" then
         -- Bag items with a use effect (Hearthstone, potions, food, quest items).
@@ -703,6 +843,12 @@ function Q:QuickAddChoices(category,key)
         end
         for index=1,(PosInt(account) and account or 0) do Macro(index) end
         for index=base+1,base+(PosInt(character) and character or 0) do Macro(index) end
+    elseif category=="addons" then
+        -- Other addons' minimap launchers and Addon Compartment entries.
+        for _,button in ipairs(self:AddonButtons()) do
+            local texture,crop=AddonArt(button.icon,button.coords)
+            Add(button.slot,button.title,texture,crop)
+        end
     end
     table.sort(out,function(a,b) return a.name<b.name end)
     return out
