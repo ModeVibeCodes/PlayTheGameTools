@@ -11,12 +11,18 @@ modules. The project display name is Play The Game Tools; the addon is named Pla
 
 ## Included features
 
-- **Settings:** the page pinned at the bottom of the sidebar: the interface
-  **Theme** (Modern, Blizzard, mode), nine **Class colors**, **Fast loot**,
-  **Hide red error text**, **Camera distance**, account-wide profiles with
-  import/export (**Active profile**, **Manage**) and **About**. Displays use the
-  built-in font, surface and edge; each display is styled in **Layout**.
-  Open `/ptg` → **Settings**; [details and native checks](docs/GLOBAL_SETTINGS.md).
+- **Settings window:** `/ptg` opens on **Home** (What's new, your modules, your
+  guild, profile and About), then the page you last used. The sidebar groups
+  modules under Combat, Buffs & Reminders, Questing & Leveling, Professions and
+  Utility, with a socket marking each module on or off; search sits in the
+  header beside **Edit Mode**. [Sidebar, Home and checks](docs/SETTINGS_SIDEBAR.md).
+- **Settings:** the gear at the bottom of the sidebar: the interface **Theme**
+  (Blizzard, Modern), default display **Font** and **Texture**, nine **Class
+  colors**, **Animations**, and account-wide profiles with import/export
+  (**Active profile**, **Manage**). Each display is styled in **Edit Mode**.
+  [Details and native checks](docs/GLOBAL_SETTINGS.md).
+- **Optimizations:** opt-out under Utility; **Fast loot**, **Hide red error
+  text** and **Camera distance**.
 - **Experience Bar:** opt-in under Questing & Leveling; current/rested/total-quest-log XP,
   full-height tinted overlays, session time/XP per hour, and Layout for
   movement and styling (Scale, Opacity, Text size, Background).

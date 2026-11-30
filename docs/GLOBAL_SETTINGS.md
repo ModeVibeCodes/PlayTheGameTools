@@ -1,5 +1,12 @@
 # Settings page
 
+> **Sidebar regroup:** Settings is now Appearance (**Theme**: Blizzard and
+> Modern; **Font** and **Texture** as display defaults again; **Class colors**;
+> **Animations**), **Profiles** and **Credits**. Game options moved to Utility >
+> **Optimizations** and About moved to **Home**; the mode theme is retired. Notes
+> below about Game, About, three theme cards and removed font/texture pickers
+> describe the earlier page. See [SETTINGS_SIDEBAR.md](SETTINGS_SIDEBAR.md).
+
 Forever only. `/ptg` → **Settings** (pinned at the bottom of the sidebar; the
 page title also reads Settings) is one short scrolling page with no section
 tabs: **Appearance**, **Game**, **Profile** and **About**, in that order. This is
