@@ -200,9 +200,16 @@ Paladin aura, aspect, Mage armor, demon, totem per element):
   "experience"); when the tooltip can't be read, all food is one list.
 - **Which bag items are food**: Food & Drink items (class 0, subclass 5) whose
   use spell is a known food spell (by ID or name) or whose tooltip says "eating";
-  drinks stay out. Right after login item details can still be loading: the
-  addon asks for them once per item and reads the bags again on
-  `ITEM_DATA_LOAD_RESULT`, so the food icon stops being dimmed without a bag change.
+  drinks ("drinking") stay out. Forever's Well Fed foods use **Nutritious Food**
+  (1249515, 1249522 on Wowhead's Forever database, one ID per stat), matched by
+  ID and by its name, not the Classic "Food" spells. Right after login item
+  details can still be loading: the addon asks for them once per item and reads
+  the bags again on `ITEM_DATA_LOAD_RESULT`, so the food icon stops being dimmed
+  without a bag change. An item's use text is spell text that can arrive after
+  the item itself (no event): a tooltip read that says neither "eating" nor
+  "drinking" is not kept, and that bag is read again 2 seconds later, up to 5
+  times per item. An item still saying neither after 5 readable looks counts as
+  not food until the next `/reload`.
 - **Bag reads**: out of combat, on every bag change. `BAG_UPDATE` only notes
   which carried bag changed; `BAG_UPDATE_DELAYED` (once per burst) re-reads just
   those bags and reuses the last read of the others. Each item's kind (food or
@@ -304,6 +311,9 @@ Spell ranks come from the Forever trainer catalogs
 - Forever food auras 1248406, 1249517, 1249519–1249521, 1225778/80/82, 1294007
   (Wowhead Forever data) and whether all read as food buffs; matching also uses
   their aura names.
+- Forever foods other than Poached Sunscale Salmon and Grilled Squid: whether
+  their use spell is also named Nutritious Food (the tooltip "eating" check
+  backs it up either way).
 - Elixir and flask aura IDs are Classic values.
 - Poisons, Shaman imbues and Firestone/Spellstone are assumed to be the Imbue
   enchant type and oils/stones the Temporary type; Forever lets several stack.

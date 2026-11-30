@@ -316,17 +316,30 @@ end
 -- Foods in your bags (consumable food with a Food item spell) for the food menu,
 -- plus counts of every tracked item so the addon can tell what you just used.
 -- Bags are read out of combat only.
--- Spell data can still be loading right after login: an empty list is not kept.
+-- Spell data can still be loading right after login: a name not readable yet is
+-- tried again, at most once a second and 30 times (IDs Forever lacks never read).
 function M:FoodSpellNames()
-    if self.foodSpellNames then return self.foodSpellNames end
-    local names,any={},false
-    for _,id in ipairs(D.foodSpells) do local n=self:SpellName(id);if n then names[n]=true;any=true end end
-    if any then self.foodSpellNames=names end
-    return names
+    local c=self.foodSpellCache
+    if not c then
+        c={names={},missing={},tries=0}
+        for _,id in ipairs(D.foodSpells) do c.missing[id]=true end
+        self.foodSpellCache=c
+    end
+    local now=self:Now()
+    if next(c.missing) and c.tries<30 and (next(c.names)==nil or not c.at or now-c.at>=1) then
+        c.at,c.tries=now,c.tries+1
+        for id in pairs(c.missing) do
+            local n=self:SpellName(id)
+            if n then c.names[n]=true;c.missing[id]=nil end
+        end
+    end
+    return c.names
 end
 
--- From an item's tooltip: whether it is eaten ("while eating") and whether it
--- gives Well Fed. nil when the tooltip can't be read yet.
+-- From an item's tooltip: whether it is eaten ("while eating") or drunk ("while
+-- drinking"), and whether it gives Well Fed. nil when the tooltip can't be read yet.
+-- The use text is spell text that can arrive after the item itself, so a read
+-- that says neither is not kept: the next read looks again.
 function M:FoodTooltip(id)
     self.foodTipCache=self.foodTipCache or {}
     if self.foodTipCache[id] then return self.foodTipCache[id] end
@@ -337,7 +350,7 @@ function M:FoodTooltip(id)
     local lines=Field(data,"lines")
     if not Public(lines) or type(lines)~="table" or Field(lines,2)==nil then return nil end
     local wellFed=self:SpellName(19705)
-    local tip={eating=false,buff=false}
+    local tip={eating=false,drinking=false,buff=false}
     for i=1,40 do
         local line=Field(lines,i)
         if line==nil then break end
@@ -346,9 +359,10 @@ function M:FoodTooltip(id)
             local lower=text:lower()
             if (wellFed and text:find(wellFed,1,true)) or lower:find("well fed",1,true) or lower:find("experience",1,true) then tip.buff=true end
             if lower:find("eating",1,true) then tip.eating=true end
+            if lower:find("drinking",1,true) then tip.drinking=true end
         end
     end
-    self.foodTipCache[id]=tip
+    if tip.eating or tip.drinking then self.foodTipCache[id]=tip end
     return tip
 end
 function M:FoodGivesBuff(id)
@@ -375,6 +389,25 @@ local function Tracked()
     return tracked
 end
 
+-- Undecided Food & Drink items: at most ITEM_LOOKS timed looks each, and the bags
+-- to read again for them a couple of seconds later (no bag event may follow).
+local ITEM_LOOKS,REREAD_DELAY=5,2
+function M:RereadLater(bag)
+    if not Number(bag,0,8) then return end
+    self.rereadBags=self.rereadBags or {}
+    self.rereadBags[bag]=true
+    if self.rereadPending then return end
+    self.rereadPending=true
+    C_Timer.After(REREAD_DELAY,function()
+        self.rereadPending=false
+        local bags=self.rereadBags;self.rereadBags=nil
+        -- In combat nothing is read; combat end reads every bag.
+        if not bags or not self.active or self:InCombat() then return end
+        for b in pairs(bags) do self:MarkBag(b) end
+        self:ScanBags(self.dirtyBags);self:Update()
+    end)
+end
+
 -- What a carried item is: "food", or false for anything else (drinks included);
 -- nil while its details are still loading. Settled answers are kept per item, so
 -- re-reading a bag is one container call and a table lookup per slot.
@@ -399,10 +432,23 @@ function M:ItemKind(id,bag)
         self.foodIcons=self.foodIcons or {};self.foodIcons[id]=Public(icon) and icon or nil
         return "food"
     end
-    -- Settled only once the spell and the tooltip were both readable.
-    if named and tip then self.itemKinds[id]=false;return false end
-    -- Still loading: ask for the details; ITEM_DATA_LOAD_RESULT re-reads this bag.
+    -- A drink says so in its tooltip.
+    if tip and tip.drinking then self.itemKinds[id]=false;return false end
+    -- Neither yet: the use text can arrive after the item itself. Settled as not
+    -- food only after several readable looks that never said "eating".
+    self.itemLooks=self.itemLooks or {}
+    local looks=self.itemLooks[id] or {all=0,readable=0}
+    self.itemLooks[id]=looks
+    looks.all=looks.all+1
+    if named and tip then
+        looks.readable=looks.readable+1
+        if looks.readable>=ITEM_LOOKS then self.itemKinds[id]=false;return false end
+    end
+    -- Ask for the details (ITEM_DATA_LOAD_RESULT re-reads this bag) and look again
+    -- shortly anyway, since details already loaded send no event. The timed looks
+    -- stop after a few; bag changes and combat end still read it again.
     self:RequestItem(id,bag)
+    if looks.all<ITEM_LOOKS then self:RereadLater(bag) end
     return nil
 end
 
