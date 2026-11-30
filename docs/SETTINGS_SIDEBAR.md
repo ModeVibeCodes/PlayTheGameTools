@@ -83,6 +83,10 @@ works for later Lua changes.
   is rounded away by the client and does not draw; the first native test
   showed missing branches and brighter textured corners, so the last row now
   ends in a plain elbow drawn from the same lines.
+- **Line strength** (`navLine`, `navLineActive` in Config/Theme.lua): faint
+  everywhere (Blizzard 0.24, Modern 0.10), full strength (0.38, 0.16) in the
+  active group, the one holding the open module or the only group left open.
+  The lit path to the open module stays gold.
 - **Fold state** is `addon.navigationFolds` (session only). Animations always
   start from that state, never from what a half-finished animation shows.
 - **Forever APIs used**, checked in the `forever` branch of Blizzard's UI source

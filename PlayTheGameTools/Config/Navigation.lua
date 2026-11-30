@@ -127,6 +127,18 @@ function addon:CreateNavigation(parent, select)
     addon.navigationFolds = addon.navigationFolds or {}
     local folds = addon.navigationFolds
     local line = T.navLine or { 1, 1, 1, 0.08 }
+    -- The active group (it holds the open module, or it is the only group
+    -- left open) draws its lines at full strength; the rest stay fainter.
+    local lineActive = T.navLineActive or line
+    local function Active(group)
+        if group.selIndex then return true end
+        if not group.open then return false end
+        for _, other in ipairs(nav.groups) do
+            if other ~= group and other.open then return false end
+        end
+        return true
+    end
+    local function Base(group) return Active(group) and lineActive or line end
     local lit = T.navLit or T.primary
     local rest = Mix(T.text, T.background, 0.78)
 
@@ -237,10 +249,11 @@ function addon:CreateNavigation(parent, select)
         -- Lit path: the trunk from the group icon down to the open module, and its branch.
         local upLit = selIndex and row.index <= selIndex
         local downLit = selIndex and row.index < selIndex
-        Solid(row.up, upLit and lit or line)
-        if row.down then Solid(row.down, downLit and lit or line) end
+        local base = Base(group)
+        Solid(row.up, upLit and lit or base)
+        if row.down then Solid(row.down, downLit and lit or base) end
         -- Hover tints a branch partway toward the lit colour.
-        local branchColor = selected and lit or (row.hovered and { lit[1], lit[2], lit[3], 0.35 }) or line
+        local branchColor = selected and lit or (row.hovered and { lit[1], lit[2], lit[3], 0.35 }) or base
         Solid(row.branch, branchColor)
     end
 
@@ -300,7 +313,7 @@ function addon:CreateNavigation(parent, select)
         Tint(name.icon, group.selIndex and T.primary or T.secondary)
         Tint(fold.plus, T.text, fold.hovered and 0.8 or (group.open and 0.3 or 0.55))
         local connectorLit = group.selIndex ~= nil
-        Solid(group.connector, connectorLit and lit or line)
+        Solid(group.connector, connectorLit and lit or Base(group))
         group.connector:SetShown(group.p > 0)
     end
 
@@ -378,8 +391,9 @@ function addon:CreateNavigation(parent, select)
                     group.p = open and 1 or 0
                 end
             end
-            nav:PaintGroup(group)
         end
+        -- Which group is active can change with the folds: repaint every line.
+        nav:Refresh()
         nav:Layout()
     end
 

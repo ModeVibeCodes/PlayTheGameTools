@@ -91,7 +91,7 @@ local foldCenter=combat.fold.points[1][4]-20/2
 assert(math.abs(socketCenter-foldCenter)<0.01,'plus centred on the socket column')
 -- Branch lines are faint; the line under the icon starts the trunk.
 local T=addon.InterfaceTheme
-assert(T.navLine[4]<=0.35 and combat.rows[1].branch.color[4]==T.navLine[4],'faint branches')
+assert(T.navLine[4]<T.navLineActive[4] and combat.rows[1].branch.color[4]==T.navLine[4],'faint branches while Home is open')
 local last=combat.rows[#combat.rows]
 assert(math.abs(last.up:GetHeight()-(12+nav.px))<1e-6,'the elbow: the last trunk piece meets its branch')
 
@@ -113,6 +113,9 @@ assert(timerRow.label.color[1]~=T.highlight[1] and timerRow.label.color[1]~=T.mu
 assert(threat.branch.color[1]==T.navLit[1] and combat.connector.color[1]==T.navLit[1],'the lit path runs from the icon to the open module')
 assert(timerRow.up.color[1]==T.navLit[1] and timerRow.down.color[1]==T.navLit[1] and timerRow.branch.color[1]~=T.navLit[1],'trunk above it is lit, other branches stay faint')
 assert(combat.name.icon.vertexColor[1]==T.primary[1],'its group icon takes the accent')
+local lastCombat=combat.rows[#combat.rows]
+assert(lastCombat.branch.color[4]==T.navLineActive[4] and lastCombat.down==nil,'the open module\'s group draws at full strength')
+assert(nav.groups.utility.rows[1].branch.color[4]==T.navLine[4],'other groups stay faint')
 -- An off module that is open still reads as lit.
 addon:SetModuleEnabled('threatMeter',false)
 assert(threat.label.color[1]==T.highlight[1] and not threat.socket.on,'selection wins over off')
@@ -127,6 +130,7 @@ assert(not addon.navigationFolds.buffsReminders and buffs.p==1,'plus unfolds it 
 -- A group's name shows only that group; the same name again unfolds all.
 Click(quest.name);Motion:Finish()
 for _,group in ipairs(nav.groups) do assert(group.open==(group==quest),'only Questing & Leveling stays open: '..group.id) end
+assert(quest.rows[1].branch.color[4]==T.navLineActive[4],'a group shown alone draws at full strength')
 Click(quest.name);Motion:Finish()
 for _,group in ipairs(nav.groups) do assert(group.open,'all open again: '..group.id) end
 -- Picking a module never folds anything; search unfolds its group.
