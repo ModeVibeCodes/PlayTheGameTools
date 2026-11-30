@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Buff Reminders**: Forever's Well Fed foods (Grilled Squid, Poached
+  Sunscale Salmon and the like) are found in your bags again, so the food icon
+  isn't dimmed and its menu no longer says "No food in your bags." while you
+  carry them.
 - **Buff Reminders**: the food you pick in the food icon's menu now stays the
   default. Eating other food (bread to heal, a mage's food) no longer replaces
   it. A new **Food icon eats** setting (General section) switches back to

@@ -4,6 +4,12 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
+- **Buff Reminders**: food in your bags is found again. Forever's Well Fed
+  foods use the **Nutritious Food** spell, which the food check didn't know, so
+  they were found only by the "eating" line in their tooltip. When that tooltip
+  was read before its text had loaded, the food counted as not food until a
+  `/reload`. Nutritious Food is now known by ID and name, and an early tooltip
+  read is checked again a few seconds later. See docs/BUFF_REMINDERS.md.
 - **Trinket Swap**: a swap from the menu now plays the trinket's own pick-up
   and put-down sounds, as a swap on the character sheet does (it goes through
   the cursor the same way). See docs/TRINKET_SWAP.md.
