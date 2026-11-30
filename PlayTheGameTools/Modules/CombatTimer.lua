@@ -2,7 +2,7 @@ local _, addon = ...
 
 local timer = {
     title = "Combat Timer",
-    category = "timers",
+    category = "combat",
     description = "Player combat time. A fight already underway is timed from activation.",
     defaultEnabled = false,
     supportsAnchoring = true,

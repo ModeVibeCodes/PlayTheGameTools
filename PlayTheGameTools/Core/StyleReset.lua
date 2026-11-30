@@ -15,7 +15,7 @@ local _,addon=...
 local R={}
 addon.StyleReset=R
 R.MESSAGE="v2 resets each display's old font, color and size settings."
-R.HINT="Use Layout to restyle displays."
+R.HINT="Use Edit Mode to restyle displays."
 -- Marker saved in each profile: { cleared = boolean }. Present = done.
 R.MARKER="v2StyleReset"
 

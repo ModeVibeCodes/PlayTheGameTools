@@ -4,6 +4,27 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
+- **Settings window regrouped.** The sidebar groups modules under Combat,
+  Buffs & Reminders, Questing & Leveling, Professions and Utility. Each group
+  has a drawn icon and its name flush left, with its modules indented below on
+  faint branch lines. Each module ends in a gem socket: empty when off, set when
+  on. The open page lights its name and the line from its group icon. A faint
+  plus folds a group; a group's name shows only that group. Home sits at the top
+  and Settings (a gear) at the bottom. Search moved to the window header, and
+  the header button is **Edit Mode** again. Pages show their group above the
+  title. See docs/SETTINGS_SIDEBAR.md.
+- **Home**: What's new, your modules, your guild (name, rank, online, message
+  of the day), your profile and About. The window opens on Home after an addon
+  update; otherwise it reopens on the page you last used, also after a reload.
+- **Optimizations** (Utility): Fast loot, Hide red error text and Camera
+  distance moved here from Settings > Game, with your values. It is on by
+  default; off pauses all three without changing them.
+- **Settings**: Theme offers Blizzard and Modern (the mode theme is retired; a
+  profile on it opens in Blizzard). **Font** and **Texture** are back as
+  defaults for every display without its own choice (applied after a reload).
+  A new **Animations** switch turns off the window's small animations. About
+  moved to Home; the Map Labels notice is under Credits.
+
 - **Dungeon Loot is removed.** Its page, window, map pins, Quick Action
   Keyring icon and the Open Dungeon Loot key binding are gone. Each profile's
   Dungeon Loot settings are cleared when it is next loaded, its icon leaves

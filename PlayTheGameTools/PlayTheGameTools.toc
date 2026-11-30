@@ -38,6 +38,7 @@ Core\ContextualAlertDisplay.lua
 Core\PositionHighlights.lua
 Config\Theme.lua
 Modules\Foundation.lua
+Modules\Optimizations.lua
 Modules\QuickActions.lua
 Modules\QuickActionsConnectors.lua
 Modules\QuickActionsRings.lua
@@ -112,6 +113,10 @@ Config\GlowControls.lua
 Config\Developer.lua
 Config\Profiles.lua
 Config\GlobalSettings.lua
+Config\Optimizations.lua
+Config\Motion.lua
+Config\Navigation.lua
+Config\Home.lua
 Config\Reload.lua
 Config\Window.lua
 Config\EditMode.lua

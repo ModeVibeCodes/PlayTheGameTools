@@ -51,7 +51,7 @@ lua.execute(r'''
 
 lua.execute(r'''
     -- Part of the Guild module: off by default, and silent until turned on.
-    assert(addon.modules.foreverGuildRoster==nil and G.category=='guildTools' and G.defaultEnabled==false and not G.enabled)
+    assert(addon.modules.foreverGuildRoster==nil and G.category=='utility' and G.defaultEnabled==false and not G.enabled)
     Open()
     assert(G.window:IsShown() and G.tab=='roster' and G.window.panels.roster:IsShown() and not G.window.panels.recruit:IsShown())
     assert(requests==0 and reads==0 and Watching()==0,'disabled page reads nothing')

@@ -53,7 +53,7 @@ assert(lines==1,'one chat line')
 assert(R:Pending())
 addon:ToggleConfig()
 local w=addon.configWindow;local n=w.styleNotice
-assert(n:IsShown() and n.message:GetText()==R.MESSAGE and n.hint:GetText()=='Use Layout to restyle displays.')
+assert(n:IsShown() and n.message:GetText()==R.MESSAGE and n.hint:GetText()=='Use Edit Mode to restyle displays.')
 assert(n.dismissButton.label:GetText()=='Dismiss')
 -- Dismissal is stored; the page moves back up.
 n.dismissButton.scripts.OnClick()

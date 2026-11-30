@@ -22,7 +22,8 @@ end
 base,_=load(before=SETUP)
 base.execute("addon:ToggleConfig()"+inventory)
 expected=base.eval('Inventory()')
-base.execute("addon.db.window.theme='mode'")
+# Theme parity: the same rows on the other theme (mode is retired).
+base.execute("addon.db.window.theme='modern'")
 lua,_=load(base.eval('addon.ProfileCodec.Encode(PTGToolsDB)'),before=SETUP)
 lua.globals().expectedInventory=expected
 lua.execute(inventory+r'''

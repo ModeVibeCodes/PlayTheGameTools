@@ -1,5 +1,10 @@
 # mode interface theme
 
+> **Retired** in the sidebar regroup: Settings offers Blizzard and Modern only. A
+> profile saved on mode opens in Blizzard and keeps "mode" in SavedVariables.
+> Some mode art (logo, heading line) is shared by every theme and stays. This
+> page is kept as history. See [SETTINGS_SIDEBAR.md](SETTINGS_SIDEBAR.md).
+
 > **v2 window shell:** the header now holds only the brand, **Layout** and
 > **X**; search heads the sidebar; the sidebar is one A–Z module list with
 > **Settings** pinned at the bottom; a pending reload shows as a banner with

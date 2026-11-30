@@ -1,17 +1,23 @@
 local _, addon = ...
 local W, T = addon.ConfigWidgets, addon.InterfaceTheme
 local WINDOW_WIDTH, WINDOW_HEIGHT = 960, 640
-local SIDEBAR_WIDTH, HEADER_HEIGHT = 232, 48
--- Reserve the header controls (Layout/Close) for safe dragging.
-local HEADER_RESERVED = 160
+local SIDEBAR_WIDTH, HEADER_HEIGHT = 256, 48
+-- Reserve the header controls (Edit Mode/Close) for safe dragging.
+local HEADER_RESERVED = 170
 local BANNER_HEIGHT, BANNER_GAP = 44, 12
-local NAV_ROW_HEIGHT, NAV_ROW_STEP = 30, 32
+local SEARCH_WIDTH = 260
 
 -- The Settings page is not a module; search and the page header name it here.
 addon.SETTINGS_PAGE = {
     id = "globalSettings",
     title = "Settings",
-    description = "Look, game options and profiles for the whole addon.",
+    description = "How the addon looks, and your profiles.",
+}
+-- Home is not a module either; the window opens on it (see OpenPageOnShow).
+addon.HOME_PAGE = {
+    id = "home",
+    title = "Home",
+    description = "What's new, your modules and your guild.",
 }
 
 local function InCombat()
@@ -92,13 +98,17 @@ function addon:IsConfigPageListed(id)
     return class == required
 end
 
--- Sidebar order: module pages by title, A to Z.
+-- Sidebar order: groups in their registered order (Core/Categories.lua),
+-- module pages A to Z within each group.
 function addon:ListedConfigPages()
-    local listed = {}
+    local listed, rank = {}, {}
+    for index, id in ipairs(self.categoryOrder) do rank[id] = index end
     for _, id in ipairs(self.moduleOrder) do
         if self:IsConfigPageListed(id) then listed[#listed + 1] = id end
     end
     table.sort(listed, function(a, b)
+        local ga, gb = rank[self.modules[a].category] or math.huge, rank[self.modules[b].category] or math.huge
+        if ga ~= gb then return ga < gb end
         local x, y = self.modules[a].title:lower(), self.modules[b].title:lower()
         if x ~= y then return x < y end
         return a < b
@@ -121,17 +131,23 @@ local function PageHeader(parent)
     header:SetPoint("TOPRIGHT")
     header:SetHeight(W.PAGE_HEADER_HEIGHT)
     header:EnableMouse(false)
-    local title = W.Heading(header, "", T.fontSize.page, 0, -2, 520, T.text)
-    title:SetPoint("TOPRIGHT", -64, -2)
+    -- Breadcrumb: the module's group icon and name above its title.
+    local crumbIcon = header:CreateTexture(nil, "ARTWORK")
+    crumbIcon:SetSize(13, 13); crumbIcon:SetPoint("TOPLEFT", 0, 0)
+    local crumb = W.Label(header, "", nil, 18, 0, 400, T.secondary)
+    addon.Media:BindInterfaceFont(crumb, GameFontHighlight, T.fontSize.small)
+    crumb:SetPoint("TOPLEFT", crumbIcon, "TOPRIGHT", 5, 0); crumb:SetHeight(13); crumb:SetWordWrap(false)
+    local title = W.Heading(header, "", T.fontSize.page, 0, -18, 520, T.text)
+    title:SetPoint("TOPRIGHT", -64, -18)
     title:SetWordWrap(false)
-    local description = W.Label(header, "", nil, 0, -30, 520, T.muted)
-    description:SetPoint("TOPRIGHT", -64, -30)
+    local description = W.Label(header, "", nil, 0, -46, 520, T.muted)
+    description:SetPoint("TOPRIGHT", -64, -46)
     -- Long descriptions wrap; the fixed height holds two lines.
     description:SetHeight(W.PAGE_DESCRIPTION_HEIGHT)
     description:SetJustifyV("TOP")
     description:SetWordWrap(true)
     local toggle = W.Button(header, "", 44, 24, "toggle")
-    toggle:SetPoint("TOPRIGHT", 0, -2)
+    toggle:SetPoint("TOPRIGHT", 0, -18)
     local divider = W.Fill(header, T.line, "BORDER")
     divider:ClearAllPoints(); divider:SetPoint("BOTTOMLEFT", 0, 12); divider:SetPoint("BOTTOMRIGHT", 0, 12)
     divider:SetHeight(1)
@@ -154,17 +170,25 @@ local function PageHeader(parent)
         open:SetShown(label ~= nil)
         if label then open.label:SetText(label); open:SetEnabled(self.module.enabled == true) end
         local right = label and -(64 + 172) or -64
-        title:SetPoint("TOPRIGHT", right, -2); description:SetPoint("TOPRIGHT", right, -30)
+        title:SetPoint("TOPRIGHT", right, -18); description:SetPoint("TOPRIGHT", right, -46)
     end
-    -- module is nil for the Settings page, which has no switch.
+    -- module is nil for Home and Settings, which have no switch or group.
     function header:SetModule(module, info)
         self.module = module
         info = info or module
         title:SetText(info.title)
         description:SetText(info.configDescription or info.description or "")
+        local category = module and addon.categories[module.category]
+        crumb:SetText(category and category.title or "")
+        crumbIcon:SetShown(category ~= nil and category.icon ~= nil)
+        if category and category.icon then
+            addon.Media:ApplyTexture(crumbIcon, category.icon)
+            crumbIcon:SetVertexColor(T.secondary[1], T.secondary[2], T.secondary[3], 1)
+        end
         self:Refresh()
     end
     header.title, header.description, header.toggle, header.divider = title, description, toggle, divider
+    header.crumb, header.crumbIcon = crumb, crumbIcon
     header.openButton = open
     return header
 end
@@ -215,8 +239,7 @@ end
 
 function addon:CreateConfig()
     -- Every theme shares this layout and behavior; a theme only changes the
-    -- palette, borders and textures ("art") drawn on it.
-    local art = T.id == "mode"
+    -- palette, borders and textures drawn on it.
     local sidebarWidth=SIDEBAR_WIDTH
     local window = CreateFrame("Frame", "PlayTheGameToolsConfigWindow", UIParent)
     window:Hide()
@@ -229,23 +252,15 @@ function addon:CreateConfig()
     window:EnableMouse(true)
     -- Flat app shell: a canvas, a full-height sidebar column and one hairline frame.
     window.canvas = W.Fill(window, T.background, "BACKGROUND")
-    if art then window.canvasSheen=W.ModeSheen(window) end
     window.border = W.Outline(window, T.lineStrong, "OVERLAY")
-    if art then window.border:SetShown(false) end
     -- Sublevel 1 keeps the column above the canvas within the same draw layer.
     local column = window:CreateTexture(nil, "BACKGROUND", nil, 1)
     W.Paint(column, T.sidebar)
     column:SetPoint("TOPLEFT", 1, -1); column:SetPoint("BOTTOMLEFT", 1, 1)
     column:SetWidth(sidebarWidth)
-    if art then
-        column.modeAsset="ModeSurface";W.Paint(column,T.sidebar)
-        column:ClearAllPoints();column:SetPoint("TOPLEFT",8,-8);column:SetPoint("BOTTOMLEFT",8,8)
-        column:SetWidth(sidebarWidth-8)
-    end
     local columnEdge = W.Fill(window, T.line, "BORDER")
     columnEdge:ClearAllPoints(); columnEdge:SetPoint("TOPLEFT", sidebarWidth + 1, -1)
     columnEdge:SetPoint("BOTTOMLEFT", sidebarWidth + 1, 1); columnEdge:SetWidth(1)
-    if art then columnEdge:Hide() end
     window.columnEdge=columnEdge
     window.sidebarColumn = column
     -- Blizzard theme: the stock dialog box replaces the canvas and hairline
@@ -288,7 +303,6 @@ function addon:CreateConfig()
     window.headerArt:ClearAllPoints()
     window.headerArt:SetPoint("BOTTOMLEFT", sidebarWidth + 2, 0); window.headerArt:SetPoint("BOTTOMRIGHT", -1, 0)
     window.headerArt:SetHeight(1)
-    if art then window.headerArt:Hide() end
     local logo=header:CreateTexture(nil,"ARTWORK")
     logo:SetPoint("LEFT",14+edge,-edge/2);logo:SetSize(30,30)
     addon.Media:ApplyTexture(logo,"ModeLogo")
@@ -300,7 +314,7 @@ function addon:CreateConfig()
     window.title:SetWordWrap(false)
     local controls = CreateFrame("Frame", nil, header)
     controls:SetPoint("TOPRIGHT", -14 - edge, -10 - edge / 2)
-    controls:SetSize(124, 28)
+    controls:SetSize(132, 28)
     controls:SetFrameLevel(header:GetFrameLevel() + 1)
     controls:EnableMouse(false)
     window.headerReserved=controls:GetWidth()+30+edge
@@ -327,7 +341,7 @@ function addon:CreateConfig()
     local close = HeaderButton("X", 28)
     close:SetPoint("RIGHT")
     close:SetScript("OnClick", function() window:Hide() end)
-    local layout = HeaderButton("Layout", 88)
+    local layout = HeaderButton("Edit Mode", 96)
     layout:SetPoint("RIGHT", close, "LEFT", -8, 0)
     layout:SetScript("OnClick", function()
         if self.editMode then self:SetEditMode(false); return end
@@ -343,38 +357,19 @@ function addon:CreateConfig()
     -- editButton names the same control for older consumers.
     window.layoutButton, window.editButton, window.closeButton = layout, layout, close
 
+    -- The sidebar (Config/Navigation.lua) is built once Select exists, below.
+    -- Its icons sit 6 units from the column's edge.
     local sidebar = CreateFrame("Frame", nil, window)
-    sidebar:SetPoint("TOPLEFT", 12 + edge, -HEADER_HEIGHT - 4)
-    sidebar:SetPoint("BOTTOMLEFT", 12 + edge, 12 + edge)
-    sidebar:SetWidth(sidebarWidth - 22 - edge)
+    sidebar:SetPoint("TOPLEFT", 6 + edge, -HEADER_HEIGHT - 4)
+    sidebar:SetPoint("BOTTOMLEFT", 6 + edge, 12 + edge)
+    sidebar:SetWidth(sidebarWidth - 16 - edge)
     window.sidebar = sidebar
-    -- Settings is pinned below the module list, under a hairline.
-    local settingsButton = W.Button(sidebar, "Settings", sidebarWidth - 22 - edge, NAV_ROW_HEIGHT, "tab")
-    settingsButton:SetPoint("BOTTOMLEFT"); settingsButton:SetPoint("BOTTOMRIGHT")
-    local footerLine = W.Fill(sidebar, T.line, "ARTWORK")
-    footerLine:ClearAllPoints(); footerLine:SetPoint("BOTTOMLEFT", 0, NAV_ROW_HEIGHT + 8)
-    footerLine:SetPoint("BOTTOMRIGHT", 0, NAV_ROW_HEIGHT + 8); footerLine:SetHeight(1)
-    window.sidebarFooterLine = footerLine
-    local navigation = W.Page(sidebar, 0)
-    navigation:ClearAllPoints()
-    navigation:SetPoint("TOPLEFT", 0, -40)
-    navigation:SetPoint("BOTTOMRIGHT", settingsButton, "TOPRIGHT", 0, 16)
-    -- A narrow gutter for the thin scroll thumb leaves room for full titles.
-    navigation.scroll:ClearAllPoints()
-    navigation.scroll:SetPoint("TOPLEFT"); navigation.scroll:SetPoint("BOTTOMRIGHT", -10, 0)
-    navigation.scrollbar:ClearAllPoints()
-    navigation.scrollbar:SetPoint("TOPRIGHT", 0, -2); navigation.scrollbar:SetPoint("BOTTOMRIGHT", 0, 2)
 
     local body = CreateFrame("Frame", nil, window)
     local contentGap=24
     body:SetPoint("TOPLEFT", sidebar, "TOPRIGHT", contentGap, -12)
     window.contentLeft=sidebarWidth-10+contentGap
     body:SetPoint("BOTTOMRIGHT", -28, 16 + edge)
-    if art then
-        window.bodySurface=W.Fill(body,T.pageBackground,"BACKGROUND",-12)
-        window.bodyDetail=W.ModePageDetail(body,-12)
-        window.bodySheen=W.ModeSheen(body,-12)
-    end
     local moduleHeader = PageHeader(body)
     window.moduleHeader = moduleHeader
     local banner = ReloadBanner(body)
@@ -384,16 +379,34 @@ function addon:CreateConfig()
     local notice = StyleNoticeBanner(body)
     window.styleNotice = notice
     local pageHost = CreateFrame("Frame", nil, body)
-    local pages, navigationButtons = {}, {}
+    local pages = {}
     local selected
+    -- entryRise lifts the page body while it enters (Header leads, below).
+    local entryRise = 0
     local function AnchorPageHost()
         local top = W.PAGE_HEADER_HEIGHT + (banner:IsShown() and BANNER_HEIGHT + BANNER_GAP or 0)
         notice:ClearAllPoints()
         notice:SetPoint("TOPLEFT", 0, -top); notice:SetPoint("TOPRIGHT", 0, -top)
         top = top + (notice:IsShown() and BANNER_HEIGHT + BANNER_GAP or 0)
         pageHost:ClearAllPoints()
-        pageHost:SetPoint("TOPLEFT", 0, -top)
-        pageHost:SetPoint("BOTTOMRIGHT", 0, 0)
+        pageHost:SetPoint("TOPLEFT", 0, -top - entryRise)
+        pageHost:SetPoint("BOTTOMRIGHT", 0, -entryRise)
+    end
+    -- Opening a page: its header fades in and rises 8 units, then the page
+    -- body follows 70 ms later. Settings > Appearance > Animations turns it off.
+    local function PageEntry()
+        local Motion = addon.Motion
+        Motion:Start("page:header", { duration = 0.22, ease = Motion.OutQuint, update = function(p)
+            moduleHeader:SetAlpha(p)
+            moduleHeader:ClearAllPoints()
+            moduleHeader:SetPoint("TOPLEFT", 0, -8 * (1 - p)); moduleHeader:SetPoint("TOPRIGHT", 0, -8 * (1 - p))
+        end })
+        pageHost:SetAlpha(addon:AnimationsEnabled() and 0 or 1)
+        Motion:Start("page:body", { delay = 0.07, duration = 0.28, ease = Motion.OutQuint, update = function(p)
+            pageHost:SetAlpha(p)
+            entryRise = 8 * (1 - p)
+            AnchorPageHost()
+        end })
     end
     AnchorPageHost()
     banner.reloadButton:SetScript("OnClick", function()
@@ -427,10 +440,7 @@ function addon:CreateConfig()
         self:RefreshStyleNotice()
         layout:SetSelected(self.editMode)
         self.ReloadManager:Refresh()
-        for id, button in pairs(navigationButtons) do
-            button:SetSelected(id == selected)
-            if button.RefreshModuleState then button:RefreshModuleState() end
-        end
+        if window.navigation then window.navigation:SetSelected(selected) end
         -- Only the visible page refreshes; a cached page refreshes when it is
         -- selected or the window reopens (both run this function again).
         local current = selected and pages[selected]
@@ -441,6 +451,7 @@ function addon:CreateConfig()
             local module = self.modules[id]
             pageHost.ptgMediaScope=module and id or nil
             if id == "globalSettings" then pages[id] = self:CreateGlobalSettingsPage(pageHost)
+            elseif id == "home" then pages[id] = self:CreateHomePage(pageHost)
             elseif module.CreateConfigPage then pages[id] = module:CreateConfigPage(pageHost)
             else pages[id] = GenericPage(pageHost, module) end
             if W.ApplyModeModuleLayout and module then W.ApplyModeModuleLayout(pages[id],id) end
@@ -449,16 +460,6 @@ function addon:CreateConfig()
             pages[id]:Hide()
         end
         return pages[id]
-    end
-    -- Keep the selected sidebar row inside the list's scroll view.
-    local function RevealNavigation(id)
-        local button = navigationButtons[id]
-        if not button or not button.listed then return end
-        local offset = button.offset or 0
-        local value = navigation.scrollbar:GetValue()
-        local visible = navigation.scroll:GetHeight()
-        if offset < value then navigation.scrollbar:SetValue(offset)
-        elseif offset + button:GetHeight() > value + visible then navigation.scrollbar:SetValue(offset + button:GetHeight() - visible) end
     end
     local function Select(id)
         -- Categories are module data only; a category id opens its first module.
@@ -472,10 +473,14 @@ function addon:CreateConfig()
         if selected ~= id and self.CloseFontDropdown then self:CloseFontDropdown() end
         if selected ~= id and self.CloseModulePreview then self:CloseModulePreview() end
         for _, page in pairs(pages) do page:Hide() end
+        local changed = selected ~= id
         selected = id
         window.selectedPage = id
+        -- Remembered across reloads (window.lastPage, OpenPageOnShow).
+        self.db.window.lastPage = id
         AnchorPageHost()
         if id == "globalSettings" then moduleHeader:SetModule(nil, self.SETTINGS_PAGE)
+        elseif id == "home" then moduleHeader:SetModule(nil, self.HOME_PAGE)
         else moduleHeader:SetModule(module) end
         self:EnsureConfigPage(id)
         if not pages[id].UpdatePreviewLayout then
@@ -485,105 +490,50 @@ function addon:CreateConfig()
         pages[id]:Show()
         pages[id]:Layout()
         self:RefreshConfig()
-        RevealNavigation(id)
+        if window.navigation then window.navigation:Reveal(id) end
+        if changed then PageEntry() end
     end
     function self:SelectConfigPage(id)
-        assert(id == "globalSettings" or self.modules[id] or (self.categories[id] and #self.categories[id].modules > 0), "Play The Game Tools: unknown settings page.")
+        assert(id == "globalSettings" or id == "home" or self.modules[id] or (self.categories[id] and #self.categories[id].modules > 0), "Play The Game Tools: unknown settings page.")
         Select(id)
     end
 
-    -- Shrinks the font only when a title would not fit on one line. Measures a
-    -- separate unbounded label so the visible label's anchors stay intact.
-    local probe = navigation:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    probe:Hide(); probe:SetWidth(0); probe:SetWordWrap(false)
-    navigation.fontProbe = probe
-    local function FitText(button)
-        addon.Media:BindInterfaceFont(probe, GameFontHighlight, T.fontSize.body)
-        probe:SetText(button.label:GetText())
-        local measured = probe:GetStringWidth()
-        local available = math.max(1, button:GetWidth() - button.textReserve)
-        local size = T.fontSize.body
-        if not (issecretvalue and issecretvalue(measured)) and type(measured) == "number" and measured > available and measured < math.huge then
-            size = math.max(1, math.floor(size * available / measured * 4) / 4)
-        end
-        addon.Media:BindInterfaceFont(button.label, GameFontHighlight, size)
-        if button.selectionEdge then W.AlignTextLine(button, button.selectionEdge) end
-    end
-    local function NavigationRow(parent, id, title, width)
-        local button = W.Button(parent, title, width, NAV_ROW_HEIGHT, "tab")
-        button.modeLeftAligned = true
-        button.label:ClearAllPoints()
-        button.label:SetPoint("LEFT", 10, 0)
-        button.label:SetJustifyH("LEFT")
-        button.label:SetWordWrap(false)
-        button.textReserve = 20
-        button:SetScript("OnClick", function() Select(id) end)
-        button:HookScript("OnSizeChanged", FitText)
-        addon.Media:RegisterFontListener(button, FitText)
-        navigationButtons[id] = button
-        return button
-    end
-    local function ModuleRow(id)
-        local module = self.modules[id]
-        local button = NavigationRow(navigation.content, id, module.title, sidebarWidth - 32 - edge)
-        button.listed = true
-        -- A small dot carries the module's on/off state: accent on, dim off.
-        local dot = button:CreateTexture(nil, "OVERLAY")
-        dot:SetSize(8, 8); dot:SetPoint("RIGHT", -10, 0)
-        dot.modeAsset = "ModeThumb"
-        button.stateDot = dot
-        local right = -26
-        if module.classIcon then
-            button.classIcon = button:CreateTexture(nil, "ARTWORK")
-            button.classIcon:SetSize(14, 14); button.classIcon:SetPoint("RIGHT", dot, "LEFT", -6, 0)
-            button.classIcon:SetTexture(module.classIcon)
-            right = -46
-        end
-        button.label:SetPoint("RIGHT", right, 0)
-        button.textReserve = 10 - right
-        function button:RefreshModuleState()
-            self.moduleOn = module.enabled == true
-            W.Paint(dot, self.moduleOn and T.primary or T.lineStrong)
-        end
-        button:RefreshModuleState()
-        return button
-    end
-    for _, id in ipairs(self:ListedConfigPages()) do
-        local button = ModuleRow(id)
-        button:SetPoint("TOPLEFT", 0, -navigation.cursor)
-        button.gapAfter = NAV_ROW_STEP - NAV_ROW_HEIGHT
-        navigation.rows[#navigation.rows + 1] = button
-        navigation.cursor = navigation.cursor + NAV_ROW_STEP
-    end
-    navigationButtons.globalSettings = settingsButton
-    settingsButton.modeLeftAligned = true
-    settingsButton.label:ClearAllPoints()
-    settingsButton.label:SetPoint("LEFT", 10, 0); settingsButton.label:SetPoint("RIGHT", -10, 0)
-    settingsButton.label:SetJustifyH("LEFT")
-    settingsButton.label:SetWordWrap(false)
-    addon.Media:BindInterfaceFont(settingsButton.label, GameFontHighlight, T.fontSize.body)
-    settingsButton:SetScript("OnClick", function() Select("globalSettings") end)
-    navigation:Finish()
-    for _, button in pairs(navigationButtons) do if button.textReserve then FitText(button) end end
+    local navigation = self:CreateNavigation(sidebar, function(id) Select(id) end)
     window.navigation = navigation
-    window.settingsButton = settingsButton
-    -- Module rows by id; the list itself is navigation.rows.
-    window.sidebarModuleButtons = {}
-    for id, button in pairs(navigationButtons) do if button.listed then window.sidebarModuleButtons[id] = button end end
-    window.navigationButtons, window.pages = navigationButtons, pages
-    self:CreateSettingsSearch(sidebar, navigation)
+    window.settingsButton, window.homeButton = navigation.settings, navigation.home
+    -- Module rows by id; Home and Settings are in navigationButtons too.
+    window.sidebarModuleButtons = navigation.rows
+    window.navigationButtons, window.pages = navigation.buttons, pages
+    self:CreateSettingsSearch(header, sidebarWidth + 14, -10 - edge / 2, SEARCH_WIDTH)
+    -- The page to open: the last one this session; on the first open, the
+    -- last one remembered across reloads; Home after an addon update or when
+    -- that page is gone (removed, or not listed for this character).
+    local function OpenPageOnShow()
+        if selected then return selected end
+        local saved, version = self.db.window, self.buildVersion or "unknown"
+        local id = type(saved.lastPage) == "string" and saved.lastPage or nil
+        local updated = saved.seenVersion ~= version
+        self.homeShowsNew = updated
+        saved.seenVersion = version
+        if updated or not id then return "home" end
+        if id == "home" or id == "globalSettings" or (self.modules[id] and self:IsConfigPageListed(id)) then return id end
+        return "home"
+    end
     window:RegisterEvent("UI_SCALE_CHANGED")
     window:RegisterEvent("DISPLAY_SIZE_CHANGED")
     window:SetScript("OnEvent", function()
         self:FinishWindowInteraction(); self:UpdateWindowBounds()
         if self.UpdateModulePreviewBounds then self:UpdateModulePreviewBounds() end
         if self.EditMode then self.EditMode:ViewportChanged() end
+        -- Line thickness is one whole pixel at the new scale.
+        if window.navigation then window.navigation:Layout() end
     end)
     window:SetScript("OnShow", function()
         if self.ReloadManager.prompt then self.ReloadManager.prompt:Hide() end
         self:UpdateWindowBounds()
-        -- The last page used this session, or the first module on first open.
-        Select(selected or self:ListedConfigPages()[1] or "globalSettings")
+        -- The window's scale may have changed since the sidebar was laid out.
+        if window.navigation then window.navigation:Layout() end
+        Select(OpenPageOnShow())
         -- Fills in labels left blank by a font still loading on a fresh launch.
         addon.Media:ScheduleTextRedraw()
     end)

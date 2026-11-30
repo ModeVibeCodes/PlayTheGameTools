@@ -9,7 +9,7 @@ local D=addon.BuffRemindersData
 -- down through combat. Deaths, your own casts, totem slots, weapon enchants and
 -- resources stay readable in combat and keep the estimate honest. The display
 -- is a plain frame; click-to-reapply lives in BuffRemindersSecure.lua.
-local M={title="Buff Reminders",category="qualityOfLife",defaultEnabled=false,Data=D,Initialize=D.Initialize,
+local M={title="Buff Reminders",category="buffsReminders",defaultEnabled=false,Data=D,Initialize=D.Initialize,
     configDescription="Warns when your class buffs, poisons, imbues, totems, group buffs or food are missing or about to run out.",
     searchAliases={"buff reminder","buffs","blessings","totems","poisons","imbues","soulstone","food buff","well fed","reminders","carrot","mount speed"}}
 addon.BuffReminders=M

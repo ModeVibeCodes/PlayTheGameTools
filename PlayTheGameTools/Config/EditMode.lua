@@ -30,7 +30,7 @@ end
 -- Open Layout with one display's Style card already open.
 function addon:EditElementAppearance(id)
     if InCombat() then
-        print("Play The Game Tools: open Layout outside combat.")
+        print("Play The Game Tools: open Edit Mode outside combat.")
         return false
     end
     if not self.editMode and not self:SetEditMode(true) then return false end
@@ -459,7 +459,7 @@ function addon:CreateEditWindow()
     W.Texture(window, "Window")
     W.Texture(window, "BorderSilver", "BORDER")
 
-    local title = W.Heading(window, "Layout", T.fontSize.section, BAR_PAD, -12, 120, T.text)
+    local title = W.Heading(window, "Edit Mode", T.fontSize.section, BAR_PAD, -12, 120, T.text)
     local cue = W.Label(window, "Click a display to style it", nil, 0, -15, 220, T.primary)
     local hint = W.Label(window, "Drag to move", nil, 0, -15, 140, T.muted)
     local grid = W.Button(window, "", 34, 30, "toggle")

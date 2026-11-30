@@ -1,0 +1,884 @@
+<title>PTG Sidebar Regroup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: one reading column; the window mock takes the full column and scales to fit. Accent is old gold, the colour of the game's own headings. */
+:root{
+  --bg:#F1F2F4; --surface:#FFFFFF; --sunk:#E6E8EC; --fg:#1B1D22; --muted:#5B6070; --line:#D3D6DD;
+  --accent:#8A5A00; --accent-soft:#F3E6C7; --good:#2E7D4F; --warn:#9A5B00;
+  --display:"Marcellus", "Palatino Linotype", Georgia, serif;
+  --body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111215; --surface:#1A1C21; --sunk:#0E0F12; --fg:#E6E7EA; --muted:#9DA2AE; --line:#2C2F37;
+  --accent:#E6BD42; --accent-soft:#2D2614; --good:#6BCC8B; --warn:#E3A84A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111215; --surface:#1A1C21; --sunk:#0E0F12; --fg:#E6E7EA; --muted:#9DA2AE; --line:#2C2F37;
+  --accent:#E6BD42; --accent-soft:#2D2614; --good:#6BCC8B; --warn:#E3A84A; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.6;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px;display:flex;flex-direction:column;gap:60px}
+h1,h2,h3{font-family:var(--display);font-weight:400;text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:clamp(32px,5vw,48px)} h2{font-size:28px} h3{font-size:19px}
+p{margin:0;max-width:70ch}
+code{font-family:var(--mono);font-size:.84em}
+.kicker{font-size:14px;color:var(--accent);font-weight:600}
+section{display:flex;flex-direction:column;gap:18px}
+.sec-head{display:flex;flex-direction:column;gap:6px}
+.lede{font-size:17px;color:var(--muted)}
+.dim{color:var(--muted)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:720px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600;background:var(--sunk)}
+tr:last-child td{border-bottom:0}
+td.name{font-weight:600;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:4px;border:1px solid var(--line);white-space:nowrap}
+.g-combat{background:color-mix(in srgb,#C0392B 16%,transparent)}
+.g-buffs{background:color-mix(in srgb,#8E44AD 16%,transparent)}
+.g-quest{background:color-mix(in srgb,#2E86C1 16%,transparent)}
+.g-prof{background:color-mix(in srgb,#B9770E 18%,transparent)}
+.g-util{background:color-mix(in srgb,#7D8C99 20%,transparent)}
+.rec{font-size:12px;font-weight:600;color:var(--accent)}
+.decided{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.decided div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.decided b{font-size:13px;color:var(--muted);font-weight:600}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.opt{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.opt.is-rec{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.opt header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.opt p,.opt li{font-size:14px}
+.opt ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.opt pre{margin:0;font-family:var(--mono);font-size:11.5px;line-height:1.45;background:var(--sunk);border-radius:6px;padding:10px 12px;overflow-x:auto;color:var(--fg)}
+.critique{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.critique div{border-left:3px solid var(--accent);padding:2px 0 2px 12px;font-size:14px;display:flex;flex-direction:column;gap:2px}
+/* workbench */
+.toolbar{display:flex;flex-wrap:wrap;gap:14px 22px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.tb{display:flex;flex-direction:column;gap:6px;border:0;margin:0;padding:0;min-width:0}
+.tb legend{font-size:13px;color:var(--muted);font-weight:600;padding:0;margin-bottom:4px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label > span{display:block;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);white-space:nowrap}
+.seg input:checked + span{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+.seg input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+.seg .r{font-size:11px;color:var(--accent);margin-left:5px;font-weight:600}
+.checks{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.checks label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.checks input{accent-color:var(--accent)}
+.stage{position:relative;width:100%;overflow:hidden;border-radius:10px}
+.scaler{transform-origin:top left;width:960px}
+.under{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+.fit{font-size:13px;padding:8px 12px;border-radius:6px;background:var(--surface);border:1px solid var(--line);font-variant-numeric:tabular-nums;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fit .bar{width:140px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.fit .bar i{display:block;height:100%;background:var(--good)}
+.fit.over .bar i{background:var(--warn)}
+.fit b.ok{color:var(--good)} .fit b.no{color:var(--warn)}
+.cap{font-size:12px;color:var(--muted)}
+.note{font-size:14px;display:flex;flex-direction:column;gap:6px;max-width:74ch}
+.note ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+/* icon sheet */
+.sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.tile{border-radius:8px;padding:18px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px}
+.tile.bz{background:radial-gradient(140% 120% at 20% 0%,#1d1913,#0b0a08);color:#FFD100;box-shadow:inset 0 0 0 1px #5d5038}
+.tile.md{background:#17181C;color:#E2E4E8;box-shadow:inset 0 0 0 1px #343740}
+.tile figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.tile svg{width:40px;height:40px}
+.tile figcaption{font-size:11.5px;text-align:center;line-height:1.3;opacity:.85}
+.tile.bz figcaption{color:#C2B38C;font-family:var(--display)}
+.tile.md figcaption{color:#B4B9C1}
+.sockets{display:flex;flex-wrap:wrap;gap:22px;align-items:center;background:radial-gradient(140% 120% at 20% 0%,#1d1913,#0b0a08);border-radius:8px;padding:18px 20px;box-shadow:inset 0 0 0 1px #5d5038}
+.sockets figure{margin:0;display:flex;align-items:center;gap:10px;color:#C2B38C;font-family:var(--display);font-size:13px}
+.sockets .big{transform:scale(2.4);margin:0 10px}
+ol.plan{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px;max-width:78ch}
+ol.plan ul{margin:6px 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.q b{font-weight:600}
+.q span{color:var(--muted);font-size:14px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+details summary{cursor:pointer;padding:12px 16px;font-weight:600;font-size:14px}
+details .inner{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;font-size:14px}
+details a{color:var(--accent)}
+.foot{font-size:13px;color:var(--muted)}
+.yes{color:var(--good);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ===== In-game window mock. Colours from Config/Theme.lua; one look in any page theme. ===== */
+.win{--sw:256px;--w-bg:#090807;--w-side:rgba(0,0,0,.3);--w-text:#D9D4C4;--w-head:#FFD100;--w-sec:#C2B38C;--w-muted:#8a857b;
+  --w-accent:#E6BD42;--w-on:#6BCC6B;--w-off:#6d685f;--w-well:#050403;--w-line:rgba(92,79,56,.55);--w-strong:#806E4D;--w-field:rgba(0,0,0,.5);--w-card:rgba(0,0,0,.32);--w-tile:rgba(230,189,66,.12);
+  --w-font:"Marcellus",Georgia,serif;--w-edge:8px;--w-sel:linear-gradient(90deg,rgba(230,189,66,.30),rgba(230,189,66,.05) 70%,transparent);--w-selhi:#FFF3D6;
+  position:relative;width:960px;height:640px;background:var(--w-bg);color:var(--w-text);font-family:var(--w-font);font-size:12px;line-height:1.2;border-radius:4px;overflow:hidden;user-select:none}
+.win.t-blizzard{box-shadow:inset 0 0 0 2px #1a1712,inset 0 0 0 4px #77705f,inset 0 0 0 6px #2b2720,inset 0 0 0 7px #a39a83;background:radial-gradient(120% 90% at 30% 0%,#1a1612 0%,#0b0a08 60%),#090807}
+.win.t-modern{--w-bg:#17181C;--w-side:#0F1013;--w-text:#E2E4E8;--w-head:#ECEDF0;--w-sec:#B4B9C1;--w-muted:#7d838d;--w-accent:#7FDB97;--w-on:#7FDB97;--w-off:#5a5f69;--w-well:#0A0B0D;
+  --w-line:#2c2f37;--w-strong:#626773;--w-field:#0D0E11;--w-card:#1d1f24;--w-tile:#23262d;--w-font:"Inter",system-ui,sans-serif;--w-edge:0px;--w-sel:#24272e;--w-selhi:#F2F3F4;border:1px solid #343740}
+.w-col{position:absolute;left:var(--w-edge);top:var(--w-edge);bottom:var(--w-edge);width:calc(var(--sw) - var(--w-edge));background:var(--w-side)}
+.t-modern .w-col{border-right:1px solid #2c2f37}
+.w-header{position:absolute;left:0;right:0;top:0;height:48px;display:flex;align-items:center;padding:0 calc(16px + var(--w-edge)) 0 calc(14px + var(--w-edge));gap:10px;z-index:5}
+.w-logo{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--w-accent),color-mix(in srgb,var(--w-accent) 25%,#000));flex:none}
+.w-title{font-size:15px;color:var(--w-head);white-space:nowrap}
+.w-searchwrap{position:absolute;left:calc(var(--sw) + 14px);top:11px;width:260px}
+.w-search{height:26px;border:1px solid var(--w-line);background:var(--w-field);border-radius:3px;display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--w-muted)}
+.w-search svg{width:13px;height:13px;flex:none}
+.w-search input{flex:1;min-width:0;border:0;background:transparent;color:var(--w-text);font:inherit;font-size:12px;outline:none}
+.w-search input::placeholder{color:var(--w-muted)}
+.w-search:focus-within{border-color:var(--w-strong)}
+.w-results{position:absolute;left:0;right:0;top:30px;background:var(--w-bg);border:1px solid var(--w-strong);border-radius:3px;padding:4px;box-shadow:0 8px 20px rgba(0,0,0,.5);transform-origin:top center}
+.t-blizzard .w-results{background:#0d0b09}
+.anim .w-results.show{animation:unfurl .16s cubic-bezier(.16,1,.3,1)}
+@keyframes unfurl{from{opacity:0;transform:translateY(-4px) scaleY(.96)}to{opacity:1;transform:none}}
+.w-res{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;padding:5px 8px;border:0;background:transparent;color:var(--w-text);font:inherit;font-size:12.5px;text-align:left;cursor:pointer;border-radius:2px}
+.w-res small{font-size:10.5px;color:var(--w-muted)}
+.w-res:hover,.w-res:focus-visible{background:var(--w-sel)}
+.w-empty{padding:6px 8px;color:var(--w-muted);font-size:12px}
+.w-hbtns{margin-left:auto;display:flex;gap:6px}
+.w-btn{height:24px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--w-line);border-radius:3px;color:var(--w-sec);font:inherit;font-size:12px;background:transparent;cursor:pointer}
+.t-blizzard .w-btn{background:linear-gradient(#7a1410,#3d0806);border-color:#2a0504;color:#FFD100}
+.t-modern .w-btn{background:#24272e;color:#D7DADF}
+.w-side{position:absolute;left:calc(12px + var(--w-edge));top:52px;bottom:calc(12px + var(--w-edge));width:calc(var(--sw) - 22px - var(--w-edge));display:flex;gap:6px}
+.p-bar .w-side{flex-direction:column;gap:10px}
+.w-navcol{position:relative;flex:1;min-height:0;min-width:0;display:flex;flex-direction:column}
+.w-nav{position:relative;flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--w-strong) transparent}
+.w-navin{position:relative}
+.w-foot{flex:none;height:30px;margin-top:12px;position:relative}
+.w-foot::before{content:"";position:absolute;left:0;right:0;top:-6px;height:1px;background:var(--w-line)}
+svg.g{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+/* rows */
+.w-row{position:relative;z-index:1;display:flex;align-items:center;gap:8px;width:100%;height:24px;margin-bottom:1px;padding:0 10px;border:0;background:transparent;color:var(--w-text);font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
+.w-row.tall{height:30px;margin:0}
+.w-row .lbl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w-row.mod:not(.on) .lbl{color:var(--w-muted)}
+.w-row:hover .lbl{color:var(--w-head)}
+.t-blizzard .w-row:hover{background:linear-gradient(90deg,rgba(230,189,66,.10),transparent 70%)}
+.t-modern .w-row:hover{background:#1c1e23}
+.w-row.sel .lbl{color:var(--w-selhi)}
+.w-gut{width:20px;flex:none;display:grid;place-items:center;color:var(--w-sec)}
+.w-gut svg{width:16px;height:16px}
+.w-row.sel .w-gut{color:var(--w-accent)}
+.w-foot .w-row.sel{background:var(--w-sel)}
+.w-foot .w-row.sel::before,.w-hl::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:2px;background:var(--w-accent)}
+.w-hl{position:absolute;left:0;right:0;top:0;height:24px;background:var(--w-sel);z-index:0;pointer-events:none}
+.anim .w-hl.go{transition:transform .16s cubic-bezier(.16,1,.3,1),height .16s}
+/* group labels */
+.w-grp{position:relative;margin-top:4px}
+.w-grp.first{margin-top:0}
+.w-glabel{position:relative;z-index:1;display:flex;align-items:center;gap:8px;width:100%;height:20px;margin-bottom:1px;padding:0 6px 0 10px;border:0;background:transparent;color:var(--w-head);font:inherit;font-size:11.5px;text-align:left;cursor:pointer}
+.t-modern .w-glabel{color:var(--w-sec);font-weight:600;font-size:11.5px}
+.w-glabel .cnt{color:var(--w-muted);font-size:10.5px;font-variant-numeric:tabular-nums}
+.w-glabel:hover,.w-glabel.lit{color:var(--w-selhi)}
+.w-sbody{overflow:hidden}
+.anim .w-sbody.moving{transition:height .2s cubic-bezier(.16,1,.3,1),opacity .2s}
+.w-sbody.shut{opacity:0}
+.anim .w-row.cascade{animation:cascade .22s cubic-bezier(.16,1,.3,1) both}
+@keyframes cascade{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
+/* the tree: group icon and name flush left; module names indented; faint branches fork from the icon */
+.win{--w-branch:rgba(170,145,95,.2);--w-lit:rgba(230,189,66,.8)}
+.win.t-modern{--w-branch:rgba(255,255,255,.075);--w-lit:rgba(127,219,151,.75)}
+.p-column .w-side{left:calc(6px + var(--w-edge));width:calc(var(--sw) - 16px - var(--w-edge))}
+.w-ghead{position:relative;display:flex;align-items:center;height:22px;margin-bottom:1px}
+.p-column .w-glabel{flex:1;min-width:0;height:22px;margin:0;padding:0;gap:6px;font-size:12.5px}
+.p-column .w-gut{width:18px}
+.t-modern.p-column .w-glabel{color:var(--w-head);font-weight:600}
+.p-column .w-row.mod{padding-left:42px}
+.p-column .w-row.tall,.p-column .w-row.home{padding-left:0;gap:6px}
+.w-ghead::after{content:"";position:absolute;left:8.5px;width:1px;top:calc(50% + 9px);bottom:-1px;background:var(--w-branch);transform-origin:top}
+.folded .w-ghead::after{display:none}
+.p-column .w-row.mod::before{content:"";position:absolute;left:8.5px;width:1px;top:-1px;bottom:-1px;background:var(--w-branch);transform-origin:top}
+.p-column .w-row.mod::after{content:"";position:absolute;left:9px;width:25px;top:50%;height:1px;background:var(--w-branch);transform-origin:left}
+.p-column .w-row.mod.last::before{bottom:auto;height:calc(50% + 1px);width:25.5px;background:none;border-left:1px solid var(--w-branch);border-bottom:1px solid var(--w-branch);border-bottom-left-radius:6px}
+.p-column .w-row.mod.last::after{display:none}
+.p-column .w-grp.has-sel .w-ghead .w-gut{color:var(--w-accent)}
+/* no lines: a short dash marks the open module, nothing else */
+.ln-none .w-ghead::after,.ln-none.p-column .w-row.mod::before{display:none}
+.ln-none.p-column .w-row.mod::after,.ln-none.p-column .w-row.mod.last::after{display:block;left:30px;width:7px;background:transparent}
+.nd{display:none}
+/* fold control: a small, faint plus that spins when clicked */
+.w-fold{flex:none;width:20px;height:20px;border:0;background:transparent;padding:0;display:grid;place-items:center;color:var(--w-text);opacity:.3;cursor:pointer}
+.w-fold:hover,.w-fold:focus-visible{opacity:.8}
+.folded .w-fold{opacity:.55}
+.w-fold .pl{position:relative;width:8px;height:8px;display:block}
+.w-fold .pl::before,.w-fold .pl::after{content:"";position:absolute;left:0;right:0;top:3.25px;height:1.5px;border-radius:1px;background:currentColor}
+.w-fold .pl::after{transform:rotate(90deg)}
+.anim .w-fold.spin .pl{animation:spin .45s cubic-bezier(.16,1,.3,1)}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(180deg)}}
+/* branches draw in on unfold, retract on fold */
+.anim .w-sbody.drawing .w-row.mod::before{animation:drawY .1s linear both;animation-delay:calc(var(--i) * 50ms)}
+.anim .w-sbody.drawing .w-row.mod::after{animation:drawX .16s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i) * 50ms + 50ms)}
+.anim .w-sbody.drawing .w-row.mod .lbl,.anim .w-sbody.drawing .w-row.mod .mk{animation:fade .22s ease-out both;animation-delay:calc(var(--i) * 50ms + 90ms)}
+.anim .w-grp.opening .w-ghead::after{animation:drawY .08s linear both}
+.anim .w-sbody.erasing .w-row.mod::after{animation:eraseX .1s ease-in both}
+.anim .w-sbody.erasing .w-row.mod .lbl,.anim .w-sbody.erasing .w-row.mod .mk{animation:fadeOut .1s ease-in both}
+@keyframes drawY{from{transform:scaleY(0)}to{transform:none}}
+@keyframes drawX{from{transform:scaleX(0)}to{transform:none}}
+@keyframes eraseX{from{transform:none}to{transform:scaleX(0)}}
+@keyframes fadeOut{to{opacity:0}}
+/* selected and hover looks */
+.win:not(.s-bar) .w-hl{display:none}
+.s-bar.p-column .w-hl{left:36px}
+.win:not(.s-bar) .w-foot .w-row.sel{background:none}
+.win:not(.s-bar) .w-foot .w-row.sel::before{display:none}
+.win:not(.s-bar) .w-row:hover{background:none!important}
+/* lit path: the trunk from the icon down to the open module, and its branch, turn gold */
+.s-path .w-grp.has-sel .w-ghead::after,.s-path .w-row.mod.path::before{background:var(--w-lit)}
+.s-path .w-row.mod.sel:not(.last)::before{background:linear-gradient(to bottom,var(--w-lit) 50%,var(--w-branch) 50%)}
+.s-path .w-row.mod.sel::after{background:var(--w-lit)}
+.s-path .w-row.mod.sel.last::before{border-color:var(--w-lit)}
+.s-path .w-row.mod:not(.sel):hover::after{background:color-mix(in srgb,var(--w-accent) 35%,transparent)}
+.s-path .w-row.mod.last:not(.sel):hover::before{border-bottom-color:color-mix(in srgb,var(--w-accent) 35%,transparent)}
+.anim.s-path .w-grp.fresh .w-ghead::after,.anim.s-path .w-grp.fresh .w-row.mod.path::before,.anim.s-path .w-grp.fresh .w-row.mod.sel::before{animation:drawY .09s linear both;animation-delay:calc(var(--i) * 45ms)}
+.anim.s-path .w-grp.fresh .w-row.mod.sel::after{animation:drawX .2s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i) * 45ms + 50ms)}
+/* soft tile */
+.s-tile .w-row.mod .lbl{flex:0 1 auto;padding:3px 8px;margin-left:-8px;border-radius:4px}
+.s-tile .w-row.mod .mk{margin-left:auto}
+.s-tile .w-row.mod:hover .lbl{background:color-mix(in srgb,var(--w-tile) 55%,transparent)}
+.s-tile .w-row.mod.sel .lbl{background:var(--w-tile)}
+.t-blizzard.s-tile .w-row.mod.sel .lbl{box-shadow:inset 0 0 0 1px rgba(230,189,66,.28)}
+.anim.s-tile .w-row.mod.sel.fresh .lbl{animation:tileIn .22s cubic-bezier(.16,1,.3,1)}
+@keyframes tileIn{from{background:transparent;transform:translateX(-3px)}to{transform:none}}
+/* node */
+.s-node .nd{display:block;position:absolute;left:33px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--w-bg);box-shadow:0 0 0 1px var(--w-branch)}
+.s-node .w-row.mod::after{width:23px}
+.s-node .w-row.mod.last::before{width:23.5px}
+.s-node .w-row.mod:hover .nd{box-shadow:0 0 0 1px var(--w-accent)}
+.s-node .w-row.mod.sel .nd{background:var(--w-accent);box-shadow:0 0 0 1px var(--w-accent),0 0 6px color-mix(in srgb,var(--w-accent) 50%,transparent)}
+.anim.s-node .w-row.mod.sel.fresh .nd{animation:set .3s cubic-bezier(.16,1,.3,1)}
+/* presentation 2: refined rail */
+.w-rail{display:flex;flex-direction:column;gap:2px;width:30px;flex:none}
+.w-rail .sp{flex:1}
+.w-ib{position:relative;width:30px;height:30px;flex:none;border:0;border-radius:6px;background:transparent;display:grid;place-items:center;color:var(--w-muted);cursor:pointer;padding:0}
+.w-ib svg{width:18px;height:18px}
+.w-ib:hover{color:var(--w-head);background:color-mix(in srgb,var(--w-tile) 60%,transparent)}
+.w-ib.cur{color:var(--w-accent)}
+.w-ib.pressed{background:var(--w-tile);color:var(--w-accent)}
+.t-blizzard .w-ib.pressed{box-shadow:inset 0 0 0 1px rgba(230,189,66,.45)}
+.anim .w-ib{transition:color .15s,background-color .15s}
+.anim .w-ib svg{transition:transform .12s ease-out}
+.anim .w-ib:hover svg{transform:scale(1.1)}
+/* presentation 3: icon bar */
+.w-bar{display:flex;gap:2px;flex:none;padding-bottom:6px;border-bottom:1px solid var(--w-line)}
+.w-bar .sp{flex:1}
+.w-bar .w-ib{width:26px}
+.p-rail .w-row.mod,.p-bar .w-row.mod{padding-left:18px}
+.w-bar .w-ib.cur::after{content:"";position:absolute;left:8px;right:8px;bottom:-7px;height:2px;border-radius:1px;background:var(--w-accent)}
+/* markers */
+.mk{flex:none;display:block;width:9px;height:9px;border-radius:50%}
+.mk-socket .mk{background:radial-gradient(circle at 50% 65%,rgba(255,255,255,.07),transparent 60%),var(--w-well);box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 0 0 1px var(--w-off)}
+.mk-socket .on > .mk{background:radial-gradient(circle at 34% 30%,#fff 0 14%,transparent 30%),radial-gradient(circle at 50% 55%,var(--w-on) 0 45%,color-mix(in srgb,var(--w-on) 45%,#000) 100%);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--w-on) 45%,#000),0 0 6px color-mix(in srgb,var(--w-on) 45%,transparent)}
+.mk-ring .mk{width:8px;height:8px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--w-off)}
+.mk-ring .on > .mk{background:var(--w-on);box-shadow:none}
+.mk-grey .mk{width:8px;height:8px;background:var(--w-off)}
+.mk-grey .on > .mk{background:var(--w-on)}
+.anim .mk.pop{animation:set .32s cubic-bezier(.16,1,.3,1)}
+@keyframes set{0%{transform:scale(1.8);filter:brightness(2)}100%{transform:scale(1);filter:none}}
+/* page */
+.w-page{position:absolute;left:calc(var(--sw) + 14px);top:64px;right:calc(28px + var(--w-edge));bottom:calc(16px + var(--w-edge))}
+.w-phead{position:relative}
+.anim .w-page.enter-rise{animation:rise .24s cubic-bezier(.16,1,.3,1)}
+.anim .w-page.enter-lead .w-phead{animation:rise .22s cubic-bezier(.16,1,.3,1) both}
+.anim .w-page.enter-lead .w-pbody{animation:rise .28s cubic-bezier(.16,1,.3,1) .07s both}
+.anim .w-page.enter-settle{animation:settle .26s cubic-bezier(.16,1,.3,1);transform-origin:20% 0}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes settle{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.w-eyebrow{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--w-sec);height:15px}
+.w-eyebrow svg{width:13px;height:13px}
+.w-ptitle{font-size:18px;color:var(--w-head);margin-top:2px}
+.w-pdesc{font-size:12px;color:var(--w-muted);margin-top:6px;max-width:400px;line-height:1.35}
+.w-switch{position:absolute;right:0;top:20px;width:34px;height:18px;border-radius:9px;background:var(--w-field);border:1px solid var(--w-strong);cursor:pointer;padding:0}
+.w-switch::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:var(--w-muted)}
+.anim .w-switch::after{transition:left .16s cubic-bezier(.16,1,.3,1),background-color .16s}
+.anim .w-switch{transition:background-color .16s,border-color .16s}
+.w-switch.on{background:color-mix(in srgb,var(--w-on) 55%,#000);border-color:var(--w-on)}
+.w-switch.on::after{left:18px;background:#fff}
+.w-switch.sm{position:relative;top:0;width:28px;height:15px}
+.w-switch.sm::after{width:9px;height:9px}
+.w-switch.sm.on::after{left:15px}
+.w-hr{height:1px;background:var(--w-line);margin:14px 0}
+.w-sec{display:flex;align-items:center;gap:8px;height:24px;color:var(--w-head);font-size:14px;margin-top:4px}
+.t-blizzard .w-sec{color:#FFD100}
+.w-sec .w-btn{margin-left:auto;padding:0 9px}
+.w-chev{display:inline-block;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.anim .w-chev{transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.w-chev.closed{transform:rotate(-45deg)}
+.w-ghost{display:flex;flex-direction:column;gap:10px;padding:6px 0 12px}
+.w-ghost .gr{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.w-ghost .gr i{display:block;height:8px;border-radius:2px;background:color-mix(in srgb,var(--w-text) 16%,transparent)}
+.w-ghost .gr b{display:block;width:70px;height:18px;border-radius:3px;border:1px solid var(--w-line)}
+.w-set{display:flex;align-items:center;gap:16px;min-height:32px;border-bottom:1px solid color-mix(in srgb,var(--w-line) 60%,transparent);font-size:12.5px}
+.w-set > span:first-child{flex:none;width:150px;color:var(--w-sec)}
+.w-set .ctl{flex:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.w-dd{display:inline-flex;align-items:center;gap:20px;height:22px;padding:0 8px;border:1px solid var(--w-line);border-radius:3px;background:var(--w-field);color:var(--w-text);font-size:12px}
+.w-dd::after{content:"";width:5px;height:5px;border-right:1.5px solid var(--w-muted);border-bottom:1.5px solid var(--w-muted);transform:translateY(-2px) rotate(45deg)}
+.w-card{font:inherit;font-size:12px;padding:6px 12px;border:1px solid var(--w-line);border-radius:3px;background:var(--w-field);color:var(--w-sec);cursor:pointer}
+.w-card.on{border-color:var(--w-accent);color:var(--w-selhi);background:var(--w-tile)}
+.w-sw{width:14px;height:14px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
+.w-slider{position:relative;width:180px;height:4px;border-radius:2px;background:var(--w-field);box-shadow:inset 0 0 0 1px var(--w-line)}
+.w-slider i{position:absolute;left:0;top:0;bottom:0;width:53%;border-radius:2px;background:var(--w-accent)}
+.w-slider b{position:absolute;left:53%;top:-6px;width:8px;height:16px;margin-left:-4px;border-radius:2px;background:var(--w-sec)}
+.w-val{font-variant-numeric:tabular-nums;color:var(--w-text);min-width:34px}
+.w-small{font-size:11.5px;color:var(--w-muted);line-height:1.45;max-width:520px}
+/* home */
+.h-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+.h-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.h-card{background:var(--w-card);border:1px solid var(--w-line);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.t-blizzard .h-card{box-shadow:inset 0 1px 0 rgba(255,220,150,.05)}
+.anim .w-page.enter-lead .h-card,.anim .w-page.enter-rise .h-card,.anim .w-page.enter-settle .h-card{animation:rise .3s cubic-bezier(.16,1,.3,1) both}
+.h-ct{font-size:13.5px;color:var(--w-head);display:flex;align-items:baseline;gap:8px}
+.h-ct small{margin-left:auto;color:var(--w-muted);font-size:11px}
+.h-new{font-size:10.5px;color:var(--w-bg);background:var(--w-accent);border-radius:2px;padding:0 4px}
+.h-news{margin:0;padding-left:14px;display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:1.35}
+.h-news b{color:var(--w-sec);font-weight:inherit}
+.h-grp{display:grid;grid-template-columns:16px 112px 1fr;gap:6px;align-items:start;font-size:12px;padding:1px 0}
+.h-grp svg{width:14px;height:14px;color:var(--w-sec);margin-top:2px}
+.h-grp .gn{color:var(--w-sec);padding-top:2px}
+.h-chips{display:flex;flex-wrap:wrap;gap:4px}
+.h-chip{font:inherit;font-size:11px;padding:2px 7px;border-radius:3px;border:1px solid var(--w-line);background:transparent;color:var(--w-muted);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.h-chip.on{color:var(--w-text)}
+.h-chip .mk{width:7px;height:7px}
+.h-chip:hover{color:var(--w-head)}
+.h-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12px}
+.h-kv span:nth-child(odd){color:var(--w-muted)}
+.h-motd{font-size:12px;line-height:1.4;padding:7px 9px;border-left:2px solid var(--w-accent);background:var(--w-field)}
+.h-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.h-foot{font-size:11.5px;color:var(--w-muted);line-height:1.55}
+/* Name brightness: the selected module is lit, the rest sit back a step, and switched-off modules sit back further.
+   Selection always wins, so an off module that is open still reads as lit. */
+.win{--w-rest:color-mix(in srgb,var(--w-text) 78%,var(--w-bg))}
+.w-row.mod .lbl{position:relative;color:var(--w-rest)}
+.w-row.mod:hover .lbl{color:var(--w-text)}
+.win .w-row.mod.sel .lbl{color:var(--w-selhi)}
+/* Light sweep: on picking a module, its name lights from left to right. In game: a lit copy of the label,
+   revealed with FontString:SetAlphaGradient over about a third of a second. */
+.anim:not(.s-tile) .w-row.mod.sel.fresh .lbl{animation:holdRest .36s linear both;animation-delay:calc(var(--i) * 45ms + 60ms)}
+.anim:not(.s-tile) .w-row.mod.sel.fresh .lbl::after{content:attr(data-t);position:absolute;inset:0;padding:inherit;white-space:nowrap;color:var(--w-selhi);
+  -webkit-mask-image:linear-gradient(90deg,#000 42%,transparent 58%);mask-image:linear-gradient(90deg,#000 42%,transparent 58%);
+  -webkit-mask-size:240% 100%;mask-size:240% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  animation:sweep .36s cubic-bezier(.4,0,.2,1) both;animation-delay:calc(var(--i) * 45ms + 60ms)}
+@keyframes holdRest{0%,99%{color:var(--w-rest)}100%{color:var(--w-selhi)}}
+@keyframes sweep{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
+@media (prefers-reduced-motion:reduce){.win *{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+
+<header class="sec-head" style="gap:14px">
+  <div class="kicker">Round 5 proposal. Design only; nothing is built yet.</div>
+  <h1>PTG Sidebar Regroup</h1>
+  <p class="lede">The group icon and name now sit hard against the left edge, and module names are indented well clear of them. The branch lines are barely there, with an option to remove them. A small faded plus spins when you click it. Folding follows two simple rules, so nothing moves that you didn't touch.</p>
+</header>
+
+<section>
+  <div class="sec-head"><h2>Settled</h2></div>
+  <div class="decided">
+    <div><b>Groups</b>Combat, Buffs &amp; Reminders, Questing &amp; Leveling, Professions, Utility. Social is gone; Guild joins Utility</div>
+    <div><b>Home and Settings</b>In the icon set, Home at the top, a gear for Settings at the bottom</div>
+    <div><b>Icons</b>A new drawn set, one per group</div>
+    <div><b>Opening</b>Remember the last page across reloads</div>
+    <div><b>Header button</b>“Layout” goes back to “Edit Mode”</div>
+    <div><b>New page</b>Optimizations in Utility: Fast loot, Hide red error text, Camera distance</div>
+    <div><b>Presentation</b>The icon column, refined into a tree (below). Rail and icon bar are set aside</div>
+    <div><b>Icon set</b>Approved as drawn. Minimal throughout</div>
+    <div><b>Defaults accepted</b>Lit path, 256 wide, socket marker, Header leads, global settings on Settings, Font and Texture back, Optimizations switch on by default</div>
+  </div>
+</section>
+
+<section id="tree">
+  <div class="sec-head"><h2>The tree, quieter</h2>
+  <p class="dim">Your notes: group names were still lined up with module names, and there was too much going on. Each change below takes something away.</p></div>
+  <div class="options">
+    <article class="opt is-rec"><header><h3>Flush left, clear indent</h3></header>
+<pre>⚔ Combat                 +
+    Combat Timer         ◉
+    Threat Meter         ○
+    Trinket Swap         ○
+✧ Buffs &amp; Reminders     +
+    Buff Reminders       ◉
+    Campfire Monitor     ○</pre>
+      <p>The group icon touches the sidebar's left edge (the sidebar inset drops from 12 to 6 units), and the group name follows right after it. Module names start 42 units in, about 18 units past the group name. That's enough that the two levels never read as one column.</p></article>
+    <article class="opt"><header><h3>Branch lines: faint, or none</h3></header>
+      <p><b>Faint (default):</b> 1-pixel lines at about 20% strength in Blizzard and 8% in Modern. You notice them only if you look. The gold lit path to the open module is the only line that stands out, and branches still draw themselves out when a group opens.</p>
+      <p><b>None:</b> no lines at all. The indent alone shows the hierarchy, and a short gold dash before the open module's name marks where you are.</p>
+      <p class="dim">In game, 1-pixel textures at low alpha render cleanly. I'd snap them to whole pixels, as the addon already does elsewhere, so they don't blur.</p></article>
+    <article class="opt is-rec"><header><h3>Folding, two rules</h3><span class="rec">Recommended</span></header>
+      <ul>
+        <li><b>The plus</b> folds or unfolds its own group, and nothing else. It's small and about 30% opacity: brighter on hover, and a little brighter while its group is folded so a closed group invites a click. It spins half a turn when clicked.</li>
+        <li><b>A group's name</b> shows only that group by folding all the others. Click the same name again to bring them all back.</li>
+        <li><b>Picking a module never folds or unfolds anything.</b> Search, or a chip on Home, opens the group it lands in.</li>
+      </ul>
+      <p class="dim">Round 4 felt jumpy because one click both focused a group and unfolded the rest. Now each click changes one thing you can predict. Folds last for the session; I can save them across reloads instead if you'd like.</p>
+      <p class="dim">For the build: fold animations start from the saved fold state, never from what a frame shows mid-animation. Reading a half-closed group back as open is what made the mock replay folds before the fix.</p></article>
+  </div>
+</section>
+
+<section id="selection">
+  <div class="sec-head"><h2>Selected and hover</h2>
+  <p class="dim">Four looks to compare in the mock toolbar. Each keeps hover quieter than selection, so you can tell where you are from where your mouse is.</p></div>
+  <div class="options">
+    <article class="opt is-rec"><header><h3>Lit path</h3><span class="rec">Recommended</span></header><p>The line itself shows where you are. The trunk from the group icon down to the open module, and that module's branch, turn gold, and the name brightens. Hover tints a branch halfway. There's no background, so it's the most minimal, and the gold traces down the trunk when you pick a new page.</p></article>
+    <article class="opt is-rec"><header><h3>Name brightness</h3><span class="rec">With every look</span></header><p>Three steps. The <b>open</b> module's name is fully lit. Other modules that are <b>on</b> sit back a step, at about 78% brightness. Modules that are <b>off</b> sit back further, at the muted grey. Selection always wins: an off module you open still reads as lit, and only its empty socket says it's off. Hover brings a name up one step. Picking a module lights its name from left to right.</p></article>
+    <article class="opt"><header><h3>Node</h3></header><p>Each branch ends in a tiny bead. Hover rings the bead; the selected bead fills gold with a soft glow and pops in. It reads well, but adds a dot per row next to the on/off socket.</p></article>
+    <article class="opt"><header><h3>Soft tile</h3></header><p>A quiet rounded tile behind the name only, not the full row. Hover shows a fainter tile. Familiar and clear, with a bit more visual weight.</p></article>
+    <article class="opt"><header><h3>Highlight bar</h3></header><p>Today's look: a fading wash with a gold edge that glides between rows. It now starts at the name column so it doesn't cross the branches.</p></article>
+  </div>
+</section>
+
+<section id="critique">
+  <div class="sec-head"><h2>Round 3: what looked off, and the fix</h2>
+  <p class="dim">For reference. I ran round 2's rail through a design pass. The concept held up; the problem was that too many devices were doing the same job.</p></div>
+  <div class="critique">
+    <div><b>Icons appeared twice</b><span>Once in the rail and again in the labels, with nothing tying the two together. Now each icon appears once.</span></div>
+    <div><b>The rail outweighed the list</b><span>Boxed buttons read as a toolbar, heavier than the names they point to. Icons now sit bare, and only the active one gets a soft tile.</span></div>
+    <div><b>Four structures at once</b><span>Boxes, label rules, an accent tick and the selection bar. Rules and boxes are gone; one accent colour now means “you are here”.</span></div>
+    <div><b>Mixed drawing styles</b><span>The stand-in glyphs had different weights. The new set shares one grid, one stroke and the same rounded ends.</span></div>
+  </div>
+</section>
+
+<section id="mock">
+  <div class="sec-head"><h2>Try it</h2>
+  <p class="dim">A 1:1 mock of the 960×640 window drawn from the addon's palette values. Click a group's icon or name to fold and unfold, pick modules to see the selection, type in the header search, and switch modules on and off. The game font and textures are approximated; this is not a screenshot.</p></div>
+  <div class="toolbar" id="toolbar"></div>
+  <div class="stage" id="stage"><div class="scaler" id="scaler"></div></div>
+  <div class="under"><div class="fit" id="fit"></div><div class="cap">Module states, guild details and the message of the day are sample values.</div></div>
+  <div class="note" id="presNote"></div>
+</section>
+
+<section id="icons">
+  <div class="sec-head"><h2>The icon set</h2>
+  <p class="dim">Drawn for these labels on a 20-unit grid with a 1.5 stroke and rounded ends. In game they'd be white 64×64 TGAs, tinted by the theme. The addon already has a Pillow pipeline (<code>tools/build_mode_textures.py</code>) that can export them.</p></div>
+  <div class="sheet"><div class="tile bz" id="iconsBz"></div><div class="tile md" id="iconsMd"></div></div>
+  <p class="dim" style="font-size:14px">Combat is crossed swords. Buffs &amp; Reminders is a bell with a spark: the bell for reminding, the spark for the buff. Questing &amp; Leveling is a quest scroll. Professions is an anvil and hammer. Utility is a wrench. Home is a house, and Settings is a toothed gear.</p>
+</section>
+
+<section id="socket">
+  <div class="sec-head"><h2>On and off, as gem sockets</h2>
+  <p class="dim">You picked the ring and asked for something better. Gem sockets come from the game itself and already mean “filled or empty”.</p></div>
+  <div class="sockets" id="socketDemo"></div>
+  <div class="options">
+    <article class="opt is-rec"><header><h3>Socket</h3><span class="rec">Recommended</span></header><p><b>Off</b> is an empty socket: a dark recessed well with a thin rim. <b>On</b> is the same socket with a lit gem in the theme's “on” colour, with a small highlight and a faint glow. Switching a module on sets the gem: it drops in from a little larger and flashes briefly. The name is grey when off, as you asked.</p></article>
+    <article class="opt"><header><h3>Ring</h3></header><p>Round 2's pick, kept to compare: hollow ring when off, filled dot when on. Clear, but plain next to the socket.</p></article>
+    <article class="opt"><header><h3>Grey dot</h3></header><p>A filled dot in grey or colour. On and off differ only by colour, so it's the weakest of the three.</p></article>
+  </div>
+</section>
+
+<section id="pages">
+  <div class="sec-head"><h2>Home, Settings and Optimizations</h2>
+  <p class="dim">You said yes to About, appearance and global settings. Here's where each setting would live. I read “house the global settings here” as the Settings page under the gear, because Home works best as a landing page. Tell me if you meant Home.</p></div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Setting</th><th>Today</th><th>Proposed</th></tr></thead>
+    <tbody>
+      <tr><td class="name">What's new, Your modules, Guild</td><td class="dim">Not shown</td><td>Home</td></tr>
+      <tr><td class="name">About: version, credits, bug reports</td><td class="dim">Settings › About</td><td>Home</td></tr>
+      <tr><td class="name">Theme</td><td class="dim">Settings › Appearance (Modern, Blizzard, mode)</td><td>Settings › Appearance (Blizzard, Modern)</td></tr>
+      <tr><td class="name">Font, Texture</td><td class="dim">Removed in v2; the saved choices are still there</td><td>Settings › Appearance, as defaults for every display. A display's own Edit Mode style still wins</td></tr>
+      <tr><td class="name">Class colors</td><td class="dim">Settings › Appearance</td><td>Settings › Appearance</td></tr>
+      <tr><td class="name">Animations</td><td class="dim">Doesn't exist</td><td>Settings › Appearance (new, on by default)</td></tr>
+      <tr><td class="name">Profiles</td><td class="dim">Settings › Profile</td><td>Settings › Profiles; Home shows the active one</td></tr>
+      <tr><td class="name">Fast loot, Hide red error text, Camera distance</td><td class="dim">Settings › Game</td><td>Utility › Optimizations. Same saved values; nothing resets</td></tr>
+      <tr><td class="name">Map Labels data-source notice</td><td class="dim">Settings › About</td><td>Settings, at the bottom</td></tr>
+    </tbody>
+  </table></div>
+  <div class="options">
+    <article class="opt"><header><h3>Optimizations</h3></header>
+      <p>A module page in Utility with the usual header switch, on by default. Turning it off pauses all three tweaks without changing their individual settings, which keep their existing saved keys. Search still finds “camera”, “loot” and “error” there, and new tweaks can join later.</p></article>
+    <article class="opt"><header><h3>Remembering the last page</h3></header>
+      <p>The window reopens to the page you last used, even after a reload or a new session. It opens Home instead when:</p>
+      <ul><li>the addon was updated since you last opened it, so What's new is seen once and marked New</li>
+      <li>the saved page no longer exists or isn't listed for this character</li>
+      <li>the profile is new or was reset, so there's no saved page</li></ul>
+      <p class="dim">This adds two saved keys to the profile, <code>window.lastPage</code> and <code>window.seenVersion</code>, and resets nothing.</p></article>
+    <article class="opt"><header><h3>Two themes: Blizzard and Modern</h3></header>
+      <p>The mode theme goes. A profile saved on mode opens in Blizzard: the existing fallback reads an unknown theme as the default and never rewrites the saved value. Mode's runtime files leave the package: the Lato fonts and about 15 textures.</p>
+      <p class="dim">Open question: should the <code>design/mode</code> source art and the mode docs be deleted too, or kept for history?</p></article>
+  </div>
+</section>
+
+<section id="motion">
+  <div class="sec-head"><h2>Motion</h2>
+  <p class="dim">Fade and rise stays the base, slowed from 140 to 240 ms. It now covers 8 units instead of 6, on a long, soft ease-out so it settles rather than snaps. Each kind of element gets its own motion so the window doesn't feel like one effect repeated. Everything answers a click; nothing moves on its own. The toolbar lets you compare three page entrances.</p></div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Moment</th><th>Motion</th><th>Time</th><th>In game</th><th>Pick</th></tr></thead>
+    <tbody>
+      <tr><td class="name">Open a page: Header leads</td><td>Title block fades and rises first; the page body follows 70 ms later</td><td>220 + 280 ms</td><td>Two Alpha + Translation groups, the second delayed</td><td class="yes">Recommended</td></tr>
+      <tr><td class="name">Open a page: Fade + rise</td><td>The whole page as one piece, slower and softer than round 2</td><td>240 ms</td><td>Alpha + Translation</td><td>Option</td></tr>
+      <tr><td class="name">Open a page: Settle</td><td>Fades in from 98.5% scale, like a page settling into place</td><td>260 ms</td><td>Alpha + Scale</td><td>Option</td></tr>
+      <tr><td class="name">Selection (bar option only)</td><td>The highlight glides to the new row</td><td>160 ms</td><td>One shared highlight, Translation</td><td>If chosen</td></tr>
+      <tr><td class="name">Unfold a group</td><td>The list opens, the trunk grows down and each branch draws out to its name, 50 ms apart, with names fading in behind</td><td>about 350 ms for 5 rows</td><td>Row offsets eased while moving; Scale on 1-pixel trunk and branch textures; Alpha on names</td><td class="yes">Recommended</td></tr>
+      <tr><td class="name">Fold a group</td><td>Branches pull back and names fade, then the list closes</td><td>100 + 200 ms</td><td>Scale + Alpha, then eased offsets</td><td class="yes">Recommended</td></tr>
+      <tr><td class="name">Fold control</td><td>The faint plus spins half a turn when clicked</td><td>450 ms</td><td>Rotation</td><td class="yes">Recommended</td></tr>
+      <tr><td class="name">Pick a module (name)</td><td>The name lights from left to right, starting as its branch turns gold</td><td>360 ms</td><td>A lit copy of the label revealed with <code>FontString:SetAlphaGradient</code> (in Forever's API docs)</td><td class="yes">Recommended</td></tr>
+      <tr><td class="name">Pick a module (lit path)</td><td>Gold travels down the trunk from the icon, then out along the module's branch</td><td>about 200 ms</td><td>Scale on gold copies of the trunk pieces and branch</td><td class="yes">Recommended</td></tr>
+      <tr><td class="name">Switch a module on</td><td>The gem sets: drops in from 1.8× scale with a brief flash. Switching off just empties the socket</td><td>320 ms</td><td>Scale + Alpha on the gem</td><td class="yes">Recommended</td></tr>
+      <tr><td class="name">Search results</td><td>The list unfurls down from the search field</td><td>160 ms</td><td>Alpha + Scale (vertical) on the results frame</td><td class="yes">Recommended</td></tr>
+      <tr><td class="name">Page switch</td><td>Thumb slides; track colour cross-fades</td><td>160 ms</td><td>Translation on the thumb, VertexColor on the track</td><td class="yes">Recommended</td></tr>
+      <tr><td class="name">Collapsible sections</td><td>Chevron turns while the section opens or closes (Quick Action Keyring, Developer)</td><td>200 ms</td><td>Rotation + eased offsets</td><td class="yes">Recommended</td></tr>
+      <tr><td class="name">Home cards</td><td>Rise with the page body on first view</td><td>300 ms</td><td>Alpha + Translation</td><td>Optional</td></tr>
+      <tr><td class="name">Icon hover</td><td>Glyph grows 10%</td><td>120 ms</td><td>Scale</td><td>Optional</td></tr>
+      <tr><td class="name">Reload banner</td><td>Slides down 8 units as it fades in</td><td>200 ms</td><td>Alpha + Translation</td><td>Optional</td></tr>
+    </tbody>
+  </table></div>
+  <p class="dim" style="font-size:14px">All of these use animation types in Forever's API docs (Alpha, Translation, Scale, Rotation, VertexColor). Settings › Appearance › Animations turns them all off. A second click during an animation finishes it at once.</p>
+</section>
+
+<section id="plan">
+  <div class="sec-head"><h2>Build plan, in four branches</h2>
+  <p class="dim">One focused feature per branch. Each runs <code>python tests/smoke.py</code> and <code>python tools/build_release.py</code>, then gets an in-game check from you.</p></div>
+  <ol class="plan">
+    <li><b>Sidebar and header.</b>
+      <ul>
+        <li>The five groups in <code>Core/Categories.lua</code>; old category IDs retire, since nothing saves or opens them.</li>
+        <li>Icon textures and the chosen presentation, plus focus folding, the socket marker and the page breadcrumb.</li>
+        <li>Search moves to the header, and Layout is renamed Edit Mode.</li>
+      </ul>
+      Module IDs and SavedVariables don't change.</li>
+    <li><b>Settings and Optimizations.</b> The Optimizations module, the reorganised Settings page with Font and Texture back, and the mode theme removed.</li>
+    <li><b>Home.</b> The Home page, What's new lines in <code>Core/ReleaseMetadata.lua</code>, guild details from the Guild module's reader, and remembering the last page.</li>
+    <li><b>Animations.</b> The recommended set plus any optional ones you pick, and the Animations switch.</li>
+  </ol>
+</section>
+
+<section id="decide">
+  <div class="sec-head"><h2>Still open</h2></div>
+  <div class="qs">
+    <div class="q"><b>Branch lines</b><span>Faint, or none at all? Compare both in the toolbar.</span></div>
+    <div class="q"><b>Folding</b><span>Do the two rules feel right? The plus folds its own group; a group's name shows only that group.</span></div>
+    <div class="q"><b>Remember folds</b><span>For the session only (recommended), or across reloads like the last page?</span></div>
+                    <div class="q"><b>Mode theme</b><span>Remove only its runtime files, or also delete the design source and docs?</span></div>
+      </div>
+  <details><summary>Research notes from round 1 and module review</summary><div class="inner" id="research"></div></details>
+  <p class="foot">Sources: <code>Core/</code>, <code>Config/</code> and module files, <code>tools/build_mode_textures.py</code>, <code>README.md</code>, <code>CHANGELOG.md</code> and <code>docs/</code> at commit 9c11e25. API names are checked against the <code>forever</code> branch of Blizzard's UI source.</p>
+</section>
+
+</div>
+
+<script>
+// ---------- data ----------
+const MODULES = [
+  {id:"foreverAutomation", t:"Automation", d:"Accepts and turns in quests, sells junk and repairs at merchants. A modifier keeps it manual.", on:true},
+  {id:"buffReminders", t:"Buff Reminders", d:"Missing class buffs, poisons, imbues, totems, group buffs and food. Click to reapply.", on:true},
+  {id:"campfireMonitor", t:"Campfire Monitor", d:"Nearby campfire and your camp buffs, plus Camp Contributions for ready profession kits.", on:false},
+  {id:"foreverClassTraining", t:"Class Training", d:"Spells to learn, upcoming and learned, with trainer costs and a level-up window.", on:true},
+  {id:"combatTimer", t:"Combat Timer", d:"How long you've been in combat.", on:true},
+  {id:"cooldownProfits", t:"Cooldown Profits", d:"Ranks transmutes, Mooncloth and the Salt Shaker by gold per day from Auctionator prices.", on:false},
+  {id:"enhancedExperienceBar", t:"Experience Bar", d:"Experience, rested pool, quest log XP and session XP per hour.", on:true},
+  {id:"foreverRecruitment", t:"Guild", d:"Guild roster search and breakdowns, and Who-based recruiting.", on:false},
+  {id:"lootSparkles", t:"Loot Sparkles", d:"Highlights quest objects, herbs, ore and lootable corpses.", on:false},
+  {id:"cityLabels", t:"Map Labels", d:"Trainers, banks, auction houses, inns and flight masters on the world map.", on:true},
+  {id:"optimizations", t:"Optimizations", d:"Small game tweaks: faster looting, quieter error text and a longer camera distance.", on:true},
+  {id:"foreverQuickAccess", t:"Profession & Food Bars", d:"Movable profession shortcuts and an out-of-combat food bar.", on:false},
+  {id:"quickActions", t:"Quick Action Keyring", d:"A ring launcher for PTG windows, spells, items, mounts and other addons.", on:true},
+  {id:"threatMeter", t:"Threat Meter", d:"Threat on your current target with class-coloured bars.", on:false},
+  {id:"trinketSwap", t:"Trinket Swap", d:"Your two trinkets with cooldowns; swap from your bags.", on:false},
+];
+const byId = Object.fromEntries(MODULES.map(m=>[m.id,m]));
+const GROUPS = [
+  ["Combat","combat",["combatTimer","threatMeter","trinketSwap"]],
+  ["Buffs & Reminders","buffs",["buffReminders","campfireMonitor"]],
+  ["Questing & Leveling","quest",["foreverClassTraining","enhancedExperienceBar","lootSparkles"]],
+  ["Professions","prof",["cooldownProfits","foreverQuickAccess"]],
+  ["Utility","util",["foreverAutomation","foreverRecruitment","cityLabels","optimizations","quickActions"]],
+].map(([g,ic,ids])=>[g,ic,ids.slice().sort((a,b)=>byId[a].t.localeCompare(byId[b].t))]);
+const groupOf = id => (GROUPS.find(([,,ids])=>ids.includes(id))||[])[0]||null;
+const iconOf = g => (GROUPS.find(([n])=>n===g)||[])[1];
+
+// ---------- icons (20-unit grid, 1.5 stroke) ----------
+function gearPath(){
+  const cx=10,cy=10,ro=7.6,ri=5.9,n=8,pts=[];
+  for(let i=0;i<n;i++){
+    const a=i*2*Math.PI/n, w=0.2, gap=Math.PI/n-w;
+    const A=[[a-w,ro],[a+w,ro],[a+w+gap*0.35,ri],[a+2*Math.PI/n-w-gap*0.35,ri]];
+    for(const [t,r] of A) pts.push([(cx+r*Math.cos(t)).toFixed(2),(cy+r*Math.sin(t)).toFixed(2)]);
+  }
+  return `<path d="M${pts.map(p=>p.join(" ")).join("L")}Z"/><circle cx="10" cy="10" r="2.4"/>`;
+}
+const GLYPH = {
+  home:'<path d="M3.2 9.6 10 3.8l6.8 5.8"/><path d="M5.3 8.2v8h3.4v-4.4h2.6v4.4h3.4v-8"/>',
+  combat:'<path d="M16.6 3.4h-2.4L6.9 10.7l2.4 2.4 7.3-7.3z"/><path d="M5.5 10.8l3.7 3.7M7.3 12.7l-3.2 3.2"/><circle cx="3.6" cy="16.4" r=".9"/>'+
+         '<path d="M3.4 3.4h2.4l7.3 7.3-2.4 2.4-7.3-7.3z"/><path d="M14.5 10.8l-3.7 3.7M12.7 12.7l3.2 3.2"/><circle cx="16.4" cy="16.4" r=".9"/>',
+  buffs:'<path d="M9.4 3.4c-2.6 0-4.5 2-4.5 4.7v2.8l-1.4 2.6h11.8l-1.4-2.6V8.1c0-2.7-1.9-4.7-4.5-4.7z"/><path d="M7.7 15.6a1.8 1.8 0 0 0 3.4 0"/><path d="M16.2 2.2v3M14.7 3.7h3"/>',
+  quest:'<path d="M6.2 4.2h8.6a1.9 1.9 0 0 1 0 3.8h-1.3v6.4a2 2 0 0 1-2 2H4.9a1.9 1.9 0 0 1 0-3.8h1.3z"/><path d="M14.8 4.2a1.9 1.9 0 0 0-1.9 1.9V8"/><path d="M8.7 8.4h2.6M8.7 11h2.6"/>',
+  prof:'<path d="M2.8 8.3h10.6c1.4 0 2.6-.7 3.2-1.8v3.4h-3.3l-1.6 2.2v1.3h1.6v2.4H6.8v-2.4h1.6v-1.3L6.6 10H4.6C3.6 10 2.8 9.3 2.8 8.3z"/><path d="M10.6 5.6l3.3-3.3M12.6 2.6l1.6 1.6"/>',
+  util:'<path d="M14.7 3.3a3.9 3.9 0 0 0-4.9 4.9l-6 6a1.7 1.7 0 0 0 2.4 2.4l6-6a3.9 3.9 0 0 0 4.9-4.9l-2.2 2.2-2.1-.5-.5-2.1z"/>',
+  settings:gearPath(),
+  search:'<circle cx="8.5" cy="8.5" r="5"/><path d="m12.3 12.3 4.2 4.2"/>',
+};
+const svg = k => `<svg class="g" viewBox="0 0 20 20" aria-hidden="true">${GLYPH[k]}</svg>`;
+const ICONSET = [["home","Home"],["combat","Combat"],["buffs","Buffs & Reminders"],["quest","Questing & Leveling"],["prof","Professions"],["util","Utility"],["settings","Settings"]];
+
+// ---------- state ----------
+const PRES = {column:{name:"Icon column",rec:true},rail:{name:"Refined rail"},bar:{name:"Icon bar"}};
+const LINES = {faint:"Faint",none:"None"};
+const SELS = {path:"Lit path",node:"Node",tile:"Soft tile",bar:"Highlight bar"};
+const WIDTHS = {"232":"232","256":"256","280":"280"};
+const THEMES = {blizzard:"Blizzard",modern:"Modern"};
+const MARKERS = {socket:"Socket",ring:"Ring",grey:"Grey dot"};
+const ENTRIES = {lead:"Header leads",rise:"Fade + rise",settle:"Settle"};
+const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const state = {pres:"column", lines:"faint", selStyle:"path", collapsed:new Set(), spin:null, width:"256", theme:"blizzard", marker:"socket", entry:"lead", anim:!reduce, eyebrow:true,
+  sel:"home", focus:null, sectionOpen:true, pop:null, query:"", opt:{fastLoot:true,hideErrors:false}};
+const SAVED = ["lines","selStyle","width","theme","marker","entry"];
+try{ const s=JSON.parse(localStorage.getItem("ptg-regroup-5")||"null"); if(s) for(const k of SAVED) if(s[k]) state[k]=s[k]; }catch(e){}
+function save(){ try{ localStorage.setItem("ptg-regroup-5",JSON.stringify(Object.fromEntries(SAVED.map(k=>[k,state[k]])))); }catch(e){} }
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---------- static content ----------
+const tileHTML = () => ICONSET.map(([k,n])=>`<figure>${svg(k)}<figcaption>${esc(n)}</figcaption></figure>`).join("");
+document.getElementById("iconsBz").innerHTML = tileHTML();
+document.getElementById("iconsMd").innerHTML = tileHTML();
+document.getElementById("socketDemo").innerHTML = `
+  <figure class="mk-socket"><span class="big"><span class="mk" style="display:block"></span></span>Off: empty socket</figure>
+  <figure class="mk-socket"><span class="big on"><span class="mk" style="display:block"></span></span>On: gem set</figure>`;
+document.getElementById("socketDemo").style.setProperty("--w-on","#6BCC6B");
+document.getElementById("socketDemo").style.cssText += ";--w-off:#6d685f;--w-well:#050403";
+
+// ---------- toolbar ----------
+function seg(name,label,entries,recKey){
+  return `<fieldset class="tb"><legend>${label}</legend><div class="seg">${Object.entries(entries).map(([v,t])=>
+    `<label><input type="radio" name="${name}" id="tb-${name}-${v}" value="${v}" ${state[name]===v?"checked":""}><span>${esc(t)}${v===recKey?'<span class="r">rec</span>':""}</span></label>`).join("")}</div></fieldset>`;
+}
+document.getElementById("toolbar").innerHTML =
+  seg("lines","Branch lines",LINES,"faint") + seg("selStyle","Selected and hover",SELS,"path") +
+  seg("width","Sidebar width",WIDTHS,"256") + seg("theme","Theme",THEMES,null) +
+  seg("marker","On/off marker",MARKERS,"socket") + seg("entry","Page entrance",ENTRIES,"lead") +
+  `<fieldset class="tb"><legend>Extras</legend><div class="checks">
+    <label><input type="checkbox" id="tb-anim" ${state.anim?"checked":""}> Animations</label>
+    <label><input type="checkbox" id="tb-eyebrow" checked> Group above page title</label></div></fieldset>`;
+document.getElementById("toolbar").addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="tb-anim") state.anim=t.checked;
+  else if(t.id==="tb-eyebrow") state.eyebrow=t.checked;
+  else { state[t.name]=t.value; }
+  save(); render({noGlide:true});
+});
+
+// ---------- mock ----------
+let prev = {sel:null, hlTop:null, hlH:null, open:{}, scroll:0};
+const fitCache = {};
+const modRow = (id,i,n,selIdx,fresh) => { const m=byId[id];
+  const cls = (m.on?" on":"")+(state.sel===id?" sel":"")+(i===n-1?" last":"")+(selIdx>i?" path":"")+(fresh&&state.sel===id?" fresh":"");
+  return `<button class="w-row mod${cls}" type="button" data-id="${id}" style="--i:${i}"><span class="nd"></span><span class="lbl" data-t="${esc(m.t)}">${esc(m.t)}</span><span class="mk${state.pop===id?" pop":""}"></span></button>`; };
+const pageRow = (id,label,ic,cls) => `<button class="w-row ${cls}${state.sel===id?" sel":""}" type="button" data-id="${id}"><span class="w-gut">${svg(ic)}</span><span class="lbl">${esc(label)}</span></button>`;
+function groupsHTML(){
+  const cur=groupOf(state.sel), selChanged=prev.sel!==state.sel;
+  return GROUPS.map(([g,ic,ids],i)=>{
+    const open=!state.collapsed.has(g);
+    const was=prev.open[g], opening = was===false && open;
+    const on=ids.filter(x=>byId[x].on).length;
+    const selIdx=ids.indexOf(state.sel), fresh=selChanged&&selIdx>=0&&state.anim;
+    return `<div class="w-grp${i===0?" first":""}${cur===g?" cur":""}${selIdx>=0?" has-sel":""}${fresh?" fresh":""}${open?"":" folded"}${opening?" opening":""}">
+      <div class="w-ghead" style="--i:0">
+        <button class="w-glabel" type="button" data-focus="${esc(g)}" title="Show only ${esc(g)}"><span class="w-gut">${svg(ic)}</span><span>${esc(g)}</span></button>
+        <button class="w-fold${state.spin===g?" spin":""}" type="button" data-fold="${esc(g)}" aria-expanded="${open}" aria-label="${open?"Collapse":"Expand"} ${esc(g)}" title="${open?"Collapse":"Expand"} (${on} of ${ids.length} on)"><span class="pl"></span></button>
+      </div>
+      <div class="w-sbody${open?"":" shut"}" data-body="${esc(g)}" style="${open?"":"height:0"}">${ids.map((x,k)=>modRow(x,k,ids.length,selIdx,fresh)).join("")}</div></div>`;
+  }).join("");
+}
+function iconButtons(){
+  const cur=groupOf(state.sel);
+  const b=(k,ic,label,cls)=>`<button class="w-ib${cls}" type="button" data-icon="${esc(k)}" title="${esc(label)}" aria-label="${esc(label)}">${svg(ic)}</button>`;
+  let h=b("home","home","Home",state.sel==="home"?" pressed cur":"");
+  for(const [g,ic,ids] of GROUPS){ const on=ids.filter(x=>byId[x].on).length;
+    h+=b(g,ic,`${g}: ${on} of ${ids.length} on`,(cur===g?" cur":"")); }
+  return h+`<span class="sp"></span>`+b("settings","settings","Settings",state.sel==="settings"?" pressed cur":"");
+}
+function sideHTML(){
+  const list = inner => `<div class="w-nav" id="wnav"><div class="w-navin" id="wnavin"><div class="w-hl" id="whl"></div>${inner}</div></div>`;
+  if(state.pres==="column") return `<div class="w-navcol">${list(pageRow("home","Home","home","home")+groupsHTML())}<div class="w-foot">${pageRow("settings","Settings","settings","tall")}</div></div>`;
+  if(state.pres==="rail") return `<div class="w-rail">${iconButtons()}</div><div class="w-navcol">${list(groupsHTML())}</div>`;
+  return `<div class="w-bar">${iconButtons()}</div><div class="w-navcol">${list(groupsHTML())}</div>`;
+}
+const ghost = ws => `<div class="w-ghost">${ws.map(w=>`<div class="gr"><i style="width:${w}px"></i><b></b></div>`).join("")}</div>`;
+const set = (label,ctl) => `<div class="w-set"><span>${esc(label)}</span><span class="ctl">${ctl}</span></div>`;
+const CLASS = ["#C69B6D","#F48CBA","#AAD372","#FFF468","#FFFFFF","#0070DD","#3FC7EB","#8788EE","#FF7C0A"];
+function pageHTML(){
+  const id=state.sel;
+  if(id==="home"){
+    const total=MODULES.filter(m=>m.on).length;
+    return `<div class="w-phead"><div class="w-eyebrow"></div><div class="w-ptitle">Home</div><div class="w-pdesc">What's new, your modules and your guild.</div></div>
+    <div class="w-pbody"><div class="w-hr"></div><div class="h-grid">
+      <div class="h-col">
+        <div class="h-card" style="animation-delay:.07s"><div class="h-ct">What's new <span class="h-new">New</span><small>Release 0.4.1</small></div>
+          <ul class="h-news"><li><b>Quick Action Keyring</b>: build up to 8 keyrings of your own, in a new Obsidian look.</li><li><b>Buff Reminders</b>: finds Forever's Well Fed foods in your bags again.</li><li><b>Trinket Swap</b>: swaps play the trinket's own sounds.</li><li><b>Dungeon Loot</b> has been retired, and its old settings are cleaned up.</li></ul></div>
+        <div class="h-card" style="animation-delay:.11s"><div class="h-ct">Your modules<small>${total} of ${MODULES.length} on</small></div>
+          ${GROUPS.map(([g,ic,ids])=>`<div class="h-grp">${svg(ic)}<span class="gn">${esc(g)}</span><span class="h-chips">${ids.map(x=>`<button class="h-chip${byId[x].on?" on":""}" type="button" data-id="${x}"><span class="mk"></span>${esc(byId[x].t)}</button>`).join("")}</span></div>`).join("")}</div>
+      </div>
+      <div class="h-col">
+        <div class="h-card" style="animation-delay:.09s"><div class="h-ct">Guild<small>sample</small></div>
+          <div class="h-kv"><span>Guild</span><span>Play The Game</span><span>Rank</span><span>Member</span><span>Online</span><span>42 of 318</span></div>
+          <div class="h-motd">Raid sign-ups for Thursday are in Discord. Bring flasks.</div>
+          <div class="h-row"><button class="w-btn" type="button" data-id="foreverRecruitment">Open Guild</button></div></div>
+        <div class="h-card" style="animation-delay:.13s"><div class="h-ct">Profile</div>
+          <div class="h-kv"><span>Active</span><span>Default</span></div>
+          <div class="h-row"><button class="w-btn" type="button" data-id="settings">Manage profiles</button></div></div>
+        <div class="h-card" style="animation-delay:.15s"><div class="h-ct">About</div>
+          <div class="h-foot">Version 0.4.1, Forever Beta<br>Made by Mode and Prox<br>Bug reports: Discord NoJumperMike<br>Type /ptg to open this window</div></div>
+      </div></div></div>`;
+  }
+  if(id==="settings"){
+    return `<div class="w-phead"><div class="w-eyebrow"></div><div class="w-ptitle">Settings</div><div class="w-pdesc">How the addon looks, and your profiles.</div></div>
+    <div class="w-pbody"><div class="w-hr"></div>
+      <div class="w-sec">Appearance</div>
+      ${set("Theme",Object.entries(THEMES).map(([k,n])=>`<button class="w-card${state.theme===k?" on":""}" type="button" data-theme="${k}">${n}</button>`).join(""))}
+      ${set("Font",`<span class="w-dd">Game font</span>`)}
+      ${set("Texture",`<span class="w-dd">Default</span>`)}
+      ${set("Class colors",CLASS.map(c=>`<span class="w-sw" style="background:${c}"></span>`).join(""))}
+      ${set("Animations",`<button class="w-switch sm${state.anim?" on":""}" type="button" data-anim="1" aria-label="Animations"></button>`)}
+      <div class="w-sec" style="margin-top:14px">Profiles</div>
+      ${set("Active profile",`<span class="w-dd">Default</span><button class="w-btn" type="button">Manage</button>`)}
+      <p class="w-small" style="margin-top:12px">Map Labels data: Efficient Games (CC BY 4.0) and CMaNGOS classic-db (GPL-3.0).</p></div>`;
+  }
+  const m=byId[id], g=groupOf(id);
+  const head = `<div class="w-phead"><div class="w-eyebrow">${state.eyebrow&&g?svg(iconOf(g))+esc(g):""}</div>
+    <div class="w-ptitle">${esc(m.t)}</div><div class="w-pdesc">${esc(m.d)}</div>
+    <button class="w-switch${m.on?" on":""}" type="button" id="wswitch" aria-label="Turn ${esc(m.t)} on or off"></button></div>`;
+  if(id==="optimizations"){
+    return head+`<div class="w-pbody"><div class="w-hr"></div>
+      ${set("Fast loot",`<button class="w-switch sm${state.opt.fastLoot?" on":""}" type="button" data-opt="fastLoot" aria-label="Fast loot"></button>`)}
+      ${set("Hide red error text",`<button class="w-switch sm${state.opt.hideErrors?" on":""}" type="button" data-opt="hideErrors" aria-label="Hide red error text"></button>`)}
+      ${set("Camera distance",`<span class="w-slider"><i></i><b></b></span><span class="w-val">2.6×</span>`)}
+      <p class="w-small" style="margin-top:12px">Moved from Settings › Game. Your values carry over unchanged.</p></div>`;
+  }
+  return head+`<div class="w-pbody"><div class="w-hr"></div>
+    <div class="w-sec">Options</div>${ghost([150,110,180])}
+    <div class="w-sec">Fine-tune <button class="w-btn" type="button" id="wfold" aria-label="Fold or unfold Fine-tune"><span class="w-chev${state.sectionOpen?"":" closed"}"></span></button></div>
+    <div class="w-sbody" id="pagefold" style="${state.sectionOpen?"":"height:0"}">${ghost([120,160,100,140])}</div></div>`;
+}
+function render(opts){
+  const pageChanged = prev.sel!==state.sel;
+  const oldNav=document.getElementById("wnav"); if(oldNav) prev.scroll=oldNav.scrollTop;
+  document.getElementById("scaler").innerHTML = `
+  <div class="win t-${state.theme} mk-${state.marker} p-${state.pres} ln-${state.lines} s-${state.selStyle}${state.anim?" anim":""}" style="--sw:${state.width}px" role="group" aria-label="Mock of the Play The Game Tools settings window">
+    <div class="w-col"></div>
+    <div class="w-header"><span class="w-logo"></span><span class="w-title">Play The Game Tools</span>
+      <div class="w-searchwrap"><label class="w-search">${svg("search")}<input id="wq" type="search" placeholder="Search settings" autocomplete="off" value="${esc(state.query)}"></label><div class="w-results" id="wres" hidden></div></div>
+      <span class="w-hbtns"><button class="w-btn" type="button">Edit Mode</button><button class="w-btn" type="button" aria-label="Close">X</button></span></div>
+    <div class="w-side">${sideHTML()}</div>
+    <div class="w-page${pageChanged&&state.anim?" enter-"+state.entry:""}" id="wpage">${pageHTML()}</div>
+  </div>`;
+  const nav=document.getElementById("wnav"); nav.scrollTop=prev.scroll;
+  document.querySelectorAll("#wnav .w-sbody").forEach(b=>{
+    const g=b.dataset.body, open=!b.classList.contains("shut"), was=prev.open[g];
+    if(was===undefined||was===open||!state.anim) return;
+    const full=b.scrollHeight;
+    b.classList.remove("shut");
+    const finish=()=>{ b.addEventListener("transitionend",function done(e){
+      if(e.propertyName!=="height") return;
+      b.classList.remove("moving"); if(open) b.style.height=""; else b.classList.add("shut");
+      b.removeEventListener("transitionend",done); placeHL(false);
+    }); };
+    if(open){
+      // the list opens, then each branch draws out to its module name
+      b.style.height="0px"; b.style.opacity=1; b.classList.add("drawing");
+      void b.offsetHeight; b.classList.add("moving"); b.style.height=full+"px"; finish();
+    } else {
+      // branches retract first, then the list closes
+      b.style.height=full+"px"; b.style.opacity=1; b.classList.add("erasing");
+      setTimeout(()=>{ void b.offsetHeight; b.classList.add("moving"); b.style.height="0px"; b.style.opacity=0; finish(); },100);
+    }
+  });
+  if(opts.pageFold && state.anim){
+    const b=document.getElementById("pagefold");
+    if(b){ const open=state.sectionOpen, full=b.scrollHeight;
+      b.style.height=(open?0:full)+"px"; void b.offsetHeight; b.classList.add("moving"); b.style.height=(open?full:0)+"px";
+      b.addEventListener("transitionend",()=>{ b.classList.remove("moving"); if(open) b.style.height=""; },{once:true}); }
+  }
+  // Remember fold state from the rules, not from the screen: a group that is still closing looks open
+  // on screen, and reading that back made the next click replay its fold (snap open, then close).
+  prev.open=Object.fromEntries(GROUPS.map(([g])=>[g,!state.collapsed.has(g)]));
+  placeHL(state.anim && prev.hlTop!=null && !opts.noGlide);
+  prev.sel=state.sel; state.pop=null; state.spin=null;
+  bind(); measure();
+}
+function placeHL(glide){
+  const hl=document.getElementById("whl"), inn=document.getElementById("wnavin"); if(!hl||!inn) return;
+  const row=inn.querySelector(".w-row.sel");
+  if(!row){ hl.style.display="none"; prev.hlTop=null; return; }
+  const ir=inn.getBoundingClientRect(), scale=(ir.height/inn.offsetHeight)||1;
+  const y=(row.getBoundingClientRect().top-ir.top)/scale, h=row.offsetHeight;
+  hl.style.display=""; hl.classList.remove("go");
+  if(glide){ hl.style.transform=`translateY(${prev.hlTop}px)`; hl.style.height=prev.hlH+"px"; void hl.offsetHeight; hl.classList.add("go"); }
+  hl.style.transform=`translateY(${y}px)`; hl.style.height=h+"px";
+  prev.hlTop=y; prev.hlH=h;
+}
+function measure(){
+  const nav=document.getElementById("wnav"), inn=document.getElementById("wnavin");
+  const key=state.width+"|"+state.theme;
+  if(!state.collapsed.size) fitCache[key]={used:inn.scrollHeight, avail:nav.clientHeight};
+  const f=fitCache[key]||{used:inn.scrollHeight,avail:nav.clientHeight};
+  // names cut short at this width
+  const cut=[...document.querySelectorAll("#wnav .w-row.mod .lbl")].filter(l=>l.scrollWidth>l.clientWidth+1).map(l=>l.textContent);
+  const over=f.used>f.avail+0.5, el=document.getElementById("fit");
+  el.className="fit"+(over?" over":"");
+  el.innerHTML=`<span>List with every group open: <b>${Math.round(f.used)}</b> of <b>${Math.round(f.avail)}</b> units</span><span class="bar"><i style="width:${Math.min(100,f.used/f.avail*100)}%"></i></span>${over?`<b class="no">Scrolls by ${Math.round(f.used-f.avail)}</b>`:`<b class="ok">Fits, ${Math.round(f.avail-f.used)} to spare</b>`}<span>${cut.length?`<b class="no">Cut short:</b> ${esc(cut.join(", "))}`:`<b class="ok">Every name fits</b>`}</span>`;
+  const notes={path:"<b>Lit path.</b> The trunk from the group icon down to the open module and its branch turn gold, and the name brightens. Hover tints a branch halfway. No background at all.",
+    node:"<b>Node.</b> Each branch ends in a small bead. Hover rings it; the open module's bead fills gold with a soft glow and pops in.",
+    tile:"<b>Soft tile.</b> A quiet tile sits behind the name only, not the whole row. Hover shows a fainter tile.",
+    bar:"<b>Highlight bar.</b> Today's look: a fading wash with a gold edge, gliding between rows, now starting at the name column."};
+  document.getElementById("presNote").innerHTML=`<p>${notes[state.selStyle]} Try folding: the faint plus folds just its group; a group's name shows only that group, and clicking the name again brings the rest back.</p>`;
+}
+function results(q){
+  q=q.trim().toLowerCase(); if(!q) return null;
+  const pool=[{l:"Home",c:"Page",id:"home"},{l:"Settings",c:"Page",id:"settings"},
+    ...MODULES.map(m=>({l:m.t,c:groupOf(m.id),id:m.id})),
+    {l:"Theme",c:"Settings › Appearance",id:"settings"},{l:"Font",c:"Settings › Appearance",id:"settings"},{l:"Texture",c:"Settings › Appearance",id:"settings"},
+    {l:"Class colors",c:"Settings › Appearance",id:"settings"},{l:"Animations",c:"Settings › Appearance",id:"settings"},{l:"Profiles",c:"Settings",id:"settings"},
+    {l:"Fast loot",c:"Utility › Optimizations",id:"optimizations"},{l:"Hide red error text",c:"Utility › Optimizations",id:"optimizations"},{l:"Camera distance",c:"Utility › Optimizations",id:"optimizations"}];
+  return pool.map(p=>{const s=p.l.toLowerCase(); return {...p,score:s.startsWith(q)?0:s.includes(q)?1:(p.c||"").toLowerCase().includes(q)?2:9};})
+    .filter(p=>p.score<9).sort((a,b)=>a.score-b.score||a.l.localeCompare(b.l)).slice(0,6);
+}
+function showResults(){
+  const box=document.getElementById("wres"); const r=results(state.query);
+  if(!r){ box.hidden=true; box.classList.remove("show"); return; }
+  const was=!box.hidden; box.hidden=false;
+  box.innerHTML = r.length ? r.map(x=>`<button class="w-res" type="button" data-go="${x.id}">${esc(x.l)}<small>${esc(x.c)}</small></button>`).join("")
+                           : `<div class="w-empty">Nothing matches. Try a module or setting name.</div>`;
+  if(!was){ box.classList.remove("show"); void box.offsetHeight; box.classList.add("show"); }
+  box.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{ state.sel=b.dataset.go; state.query=""; const g=groupOf(state.sel); if(g) state.collapsed.delete(g); render({}); }));
+}
+function bind(){
+  const S=document.getElementById("scaler");
+  S.querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click",()=>{ state.sel=b.dataset.id; render({}); }));
+  // The plus folds or unfolds just its own group. Nothing else moves.
+  S.querySelectorAll("[data-fold]").forEach(b=>b.addEventListener("click",()=>{
+    const g=b.dataset.fold; state.collapsed.has(g)?state.collapsed.delete(g):state.collapsed.add(g); state.spin=g; render({noGlide:true}); }));
+  // A group's name shows only that group; clicking it again brings the others back.
+  S.querySelectorAll("[data-focus]").forEach(b=>b.addEventListener("click",()=>{
+    const g=b.dataset.focus, others=GROUPS.map(x=>x[0]).filter(x=>x!==g);
+    const alone=!state.collapsed.has(g)&&others.every(o=>state.collapsed.has(o));
+    state.collapsed = alone ? new Set() : new Set(others); render({noGlide:true}); }));
+  S.querySelectorAll("[data-icon]").forEach(b=>{
+    const k=b.dataset.icon;
+    b.addEventListener("click",()=>{ if(k==="home"||k==="settings"){ state.sel=k; } render({}); });
+    b.addEventListener("mouseenter",()=>{ const l=[...S.querySelectorAll("[data-fold]")].find(x=>x.dataset.fold===k); if(l) l.classList.add("lit"); });
+    b.addEventListener("mouseleave",()=>S.querySelectorAll(".w-glabel.lit").forEach(x=>x.classList.remove("lit")));
+  });
+  S.querySelectorAll("[data-theme]").forEach(b=>b.addEventListener("click",()=>{ state.theme=b.dataset.theme; const r=document.getElementById("tb-theme-"+state.theme); if(r) r.checked=true; save(); render({noGlide:true}); }));
+  S.querySelectorAll("[data-anim]").forEach(b=>b.addEventListener("click",()=>{ state.anim=!state.anim; document.getElementById("tb-anim").checked=state.anim; render({noGlide:true}); }));
+  S.querySelectorAll("[data-opt]").forEach(b=>b.addEventListener("click",()=>{ state.opt[b.dataset.opt]=!state.opt[b.dataset.opt]; render({noGlide:true}); }));
+  const sw=document.getElementById("wswitch");
+  if(sw) sw.addEventListener("click",()=>{ const m=byId[state.sel]; m.on=!m.on; if(m.on) state.pop=m.id; render({noGlide:true}); });
+  const pf=document.getElementById("wfold");
+  if(pf) pf.addEventListener("click",()=>{ state.sectionOpen=!state.sectionOpen; render({pageFold:true,noGlide:true}); });
+  const q=document.getElementById("wq");
+  q.addEventListener("input",()=>{ state.query=q.value; showResults(); });
+  q.addEventListener("keydown",e=>{ if(e.key==="Escape"){ state.query=""; q.value=""; showResults(); } if(e.key==="Enter"){ const f=document.querySelector("#wres [data-go]"); if(f) f.click(); } });
+  if(state.query) showResults();
+}
+function rescale(){
+  const st=document.getElementById("stage"), sc=document.getElementById("scaler");
+  const s=Math.min(1, st.clientWidth/960); sc.style.transform=`scale(${s})`; st.style.height=(640*s)+"px";
+}
+if(window.ResizeObserver) new ResizeObserver(rescale).observe(document.getElementById("stage")); else window.addEventListener("resize",rescale);
+render({}); rescale();
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>render({noGlide:true}));
+
+// ---------- research (collapsed) ----------
+document.getElementById("research").innerHTML = `
+  <p><b>Forever's own Settings panel</b> is the native model. Forever runs the modern UI, and its Settings panel groups categories under fixed headers (Gameplay, Accessibility, System) that don't collapse. Selected rows turn from gold to white over a highlight bar. Source: <a href="https://github.com/Gethe/wow-ui-source/tree/forever">Gethe/wow-ui-source, forever branch</a>.</p>
+  <p><b>EllesmereUI</b> (supports Forever) uses four named groups of 4–7 modules and dims modules that aren't loaded. It keeps group keys separate from labels, so renaming never touches saved data. <a href="https://github.com/EllesmereGaming/EllesmereUI">Repository</a>.</p>
+  <p><b>Questie, Cell and Plater</b> use tabs. Icon-only tabs need tooltips to be readable, which is why every option here keeps text labels.</p>
+  <p><b>Leatrix Plus, Details! and ElvUI</b> rely on order and spacing; <b>Ace3, Bartender4 and WeakAuras</b> use collapsible trees that grey out disabled entries.</p>
+  <p><b>Module review.</b> Combat: Combat Timer, Threat Meter, Trinket Swap. Buffs &amp; Reminders: Buff Reminders, Campfire Monitor. Questing &amp; Leveling: Class Training, Experience Bar, Loot Sparkles. Professions: Cooldown Profits, Profession &amp; Food Bars. Utility: Automation, Guild, Map Labels, Optimizations, Quick Action Keyring.</p>`;
+</script>

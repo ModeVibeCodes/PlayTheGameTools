@@ -1,5 +1,27 @@
 # Standalone Forever development
 
+Settings sidebar regroup (branch `feature/sidebar-regroup`, 2026-11-30): five
+new TOC entries, `Modules\Optimizations.lua` after `Modules\Foundation.lua`
+and `Config\Optimizations.lua`, `Config\Motion.lua`, `Config\Navigation.lua`,
+`Config\Home.lua` after `Config\GlobalSettings.lua` (131 Lua chunks; one test
+file, `tests/mode_theme.py`, retired with the theme). Fourteen new textures in
+`Media/Textures/Navigation/` from `tools/build_nav_textures.py` (Pillow; SVG
+sources in `design/navigation/`). Groups are categories with an `icon`
+(`Core/Categories.lua`); `addon:ListedConfigPages()` returns group order, A to
+Z within. The sidebar is `addon:CreateNavigation` (`window.navigation`:
+`groups`, `rows`, `buttons`, `home`, `settings`; fold state in the session-only
+`addon.navigationFolds`). `addon.Motion` is the one OnUpdate tween driver
+(tests step it with `testClock` and `Motion:Advance()`, or `Motion:Finish()`);
+`window.animations == false` turns it off. Search is
+`addon:CreateSettingsSearch(header, x, y, width)` with a results panel. Home
+is `addon:CreateHomePage`; What's new lines are `addon.WHATS_NEW`. New profile
+keys `window.lastPage`, `window.seenVersion`, `window.animations`; nothing is
+reset. `Media:GlobalStyle` reads `globalMedia.font`/`texture` again (border
+stays built in). The header button, editor title and hints say Edit Mode
+(formerly Layout); older notes below still say Layout. APIs, saved data and
+the native checklist: [Settings sidebar](SETTINGS_SIDEBAR.md). Native
+confirmation is pending; new TOC files and textures: restart the client once.
+
 Buff Reminders "make one" (branch `feature/buff-reminder-craft`, 2026-11-29):
 one new TOC entry after `Modules\BuffRemindersMenu.lua`:
 `Modules\BuffRemindersCraft.lua` (139 Lua chunks). Profile settings `craft`

@@ -39,7 +39,7 @@ function M:CreateConfigPage(parent)
 
     page:Group("Position and style")
     local c=page:Row("Move, resize and style on screen",44,{"layout","move","position","scale","style"})
-    local edit=W.Button(c,"Edit in Layout",150,28)
+    local edit=W.Button(c,"Open in Edit Mode",150,28)
     edit:SetPoint("LEFT",0,0)
     edit:SetScript("OnClick",function() if self.active then addon:EditElementAppearance(self.ID) end end)
     page.layoutButton=edit

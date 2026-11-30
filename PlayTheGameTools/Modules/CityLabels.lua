@@ -6,7 +6,7 @@ if not addon.Edition or addon.Edition.name~="Forever" then return end
 -- positions (CityLabelsClassicData.lua) where Efficient Games has none yet.
 -- Nothing is recorded or saved besides these display preferences. Drawing
 -- lives in CityLabelsMap.lua.
-local M={title="Map Labels",category="qualityOfLife",defaultEnabled=false,
+local M={title="Map Labels",category="utility",defaultEnabled=false,
     searchAliases={"points of interest labels","city labels"},
     configDescription="Trainers, banks, inns, flight masters and other services labeled on your world map."}
 addon.CityLabels=M

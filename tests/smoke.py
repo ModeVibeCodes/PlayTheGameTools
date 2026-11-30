@@ -14,8 +14,9 @@ lua, addon = load()
 lua.execute('''
     -- Campfire Monitor split from Loot Sparkles (+1); Guild Roster folded into Guild (-1); Buff Reminders (+1);
     -- Rogue Tools retired into Buff Reminders (-1, and its Class Tools category); Cooldown Profits added (+1);
-    -- Quick Actions gained its own page and Trinket Swap was added (+2); Dungeon Loot removed (-1): 15 modules.
-    assert(addon.initialized and #addon.moduleOrder==15 and #addon.categoryOrder==4)
+    -- Quick Actions gained its own page and Trinket Swap was added (+2); Dungeon Loot removed (-1);
+    -- Optimizations took Settings > Game (+1): 16 modules in five sidebar groups.
+    assert(addon.initialized and #addon.moduleOrder==16 and #addon.categoryOrder==5)
     assert(addon.modules.foreverRogue==nil and addon.retiredModules.foreverRogue=='buffReminders')
     assert(addon.modules.dungeonLoot==nil and addon.DungeonLoot==nil and addon.retiredModules.dungeonLoot=='removed')
     assert(PlayTheGameToolsOpenDungeonLoot==nil and BINDING_NAME_PTGTOOLS_DUNGEON_LOOT==nil and BINDING_HEADER_PTGTOOLS=='Play The Game Tools')
@@ -24,16 +25,17 @@ lua.execute('''
     assert(SLASH_PLAYTHEGAMETOOLS1=='/ptg' and SLASH_PLAYTHEGAMETOOLS2==nil)
     SlashCmdList.PLAYTHEGAMETOOLS()
     assert(addon.configWindow.title:GetText()=='Play The Game Tools')
-    -- v2 shell: no Dashboard; the first open lands on the first module A to Z.
+    -- The first open lands on Home; the sidebar lists the groups in order,
+    -- modules A to Z within each (Combat first).
     local first=addon:ListedConfigPages()[1]
-    assert(first=='foreverAutomation' and addon.configWindow.selectedPage==first,'opens on the first module')
-    assert(addon.configWindow.moduleHeader.title:GetText()=='Automation')
-    assert(addon.configWindow:GetWidth()==960 and addon.configWindow:GetHeight()==640 and addon.configWindow.sidebarWidth==232,'960x640 window')
+    assert(first=='combatTimer' and addon.configWindow.selectedPage=='home','opens on Home')
+    assert(addon.configWindow.moduleHeader.title:GetText()=='Home')
+    assert(addon.configWindow:GetWidth()==960 and addon.configWindow:GetHeight()==640 and addon.configWindow.sidebarWidth==256,'960x640 window')
     assert(addon.configWindow.pages.dashboard==nil and addon.configWindow.navigationButtons.dashboard==nil,'no Dashboard page')
     -- Opening redraws text set while a shared font may still be loading
     -- (mock timers fire immediately: two passes, each clearing and re-setting).
     local nav=addon.configWindow.navigationButtons[first].label
-    assert(nav:GetText()=='Automation' and nav.textWrites>=5,'sidebar text redrawn')
+    assert(nav:GetText()=='Combat Timer' and nav.textWrites>=5,'sidebar text redrawn')
     assert(addon.configWindow.title:GetText()=='Play The Game Tools' and addon.configWindow.title.textWrites>=5,'title redrawn')
     local field=CreateFrame('EditBox',nil,UIParent);field:SetText('typed')
     local changes=0;field:SetScript('OnTextChanged',function() changes=changes+1 end)
@@ -73,7 +75,7 @@ restored.execute('''
     SlashCmdList.PLAYTHEGAMETOOLS()
     addon:SelectConfigPage('globalSettings')
     local themes=addon.configWindow.pages.globalSettings.themeButtons
-    assert(#themes==3 and themes[1].selected and not themes[2].selected and themes[3].label:GetText()=='mode','theme choice')
+    assert(#themes==2 and themes[2].selected and not themes[1].selected and themes[1].label:GetText()=='Blizzard','theme choice: Blizzard and Modern only')
     -- Modern contrast: findable control edges, readable muted copy, and
     -- surfaces that step up from the recessed sidebar to hover.
     local function lum(c)
@@ -84,16 +86,16 @@ restored.execute('''
     assert(ratio(T.lineStrong,T.background)>=3 and ratio(T.lineStrong,T.sidebar)>=3,'control edges findable')
     assert(ratio(T.text,T.background)>=12 and ratio(T.muted,T.background)>=4.5 and ratio(T.muted,T.surface)>=4.5,'readable text')
     assert(lum(T.sidebar)<lum(T.background) and lum(T.background)<lum(T.surface) and lum(T.surface)<lum(T.hover),'surface steps')
-    local resting,chosen=themes[2].outline.edges[1].color,themes[1].outline.edges[1].color
+    local resting,chosen=themes[1].outline.edges[1].color,themes[2].outline.edges[1].color
     assert(resting[1]==T.lineStrong[1] and resting[4]==1,'unselected choice keeps a visible edge')
     assert(chosen[2]==T.primary[2] and chosen[4]==1,'selected choice has a full accent edge')
-    assert(addon.configWindow.navigationButtons.globalSettings.selectionEdge.height==2,'selected navigation marker: one underline style in every theme')
-    themes[2].scripts.OnClick()
-    assert(addon.db.window.theme=='blizzard' and addon.ReloadManager.requests.interfaceTheme,'theme reload request')
-    assert(themes[2].selected and T.id=='modern','theme applies only after reload')
+    assert(addon.configWindow.navigation.selected=='globalSettings','the gear row marks Settings')
     themes[1].scripts.OnClick()
-    assert(addon.db.window.theme=='modern' and not addon.ReloadManager.requests.interfaceTheme)
+    assert(addon.db.window.theme=='blizzard' and addon.ReloadManager.requests.interfaceTheme,'theme reload request')
+    assert(themes[1].selected and T.id=='modern','theme applies only after reload')
     themes[2].scripts.OnClick()
+    assert(addon.db.window.theme=='modern' and not addon.ReloadManager.requests.interfaceTheme)
+    themes[1].scripts.OnClick()
 ''')
 themed, _ = load(restored.eval('addon.ProfileCodec.Encode(PTGToolsDB)'))
 themed.execute('''
@@ -116,13 +118,13 @@ themed.execute('''
     window.closeButton:SetEnabled(true);window.closeButton:SetSelected(false)
     local toggle=window.moduleHeader.toggle
     assert(toggle.fill.texture==ART.checkbox and toggle.knob.texture==ART.check)
-    assert(window.navigationButtons.combatTimer.blizzardHighlight.shown and window.navigationButtons.combatTimer.selected)
+    assert(window.navigation.selected=='combatTimer' and window.sidebarModuleButtons.combatTimer.label.color[1]==T.highlight[1],'the open module is lit')
     -- Stock game font, drop shadows, and segmented choices without push-button art.
     assert(window.title.font[1]==GameFontHighlight:GetFont() and window.title.shadowOffset[1]==1,'global font with theme shadow')
     addon:SelectConfigPage('globalSettings')
     assert(window.pages.globalSettings.themeButtons[1].blizzardArt==nil,'choices stay flat')
     local themes=window.pages.globalSettings.themeButtons
-    assert(themes[2].selected and not addon.ReloadManager.requests.interfaceTheme)
+    assert(themes[1].selected and not addon.ReloadManager.requests.interfaceTheme)
 ''')
 missing, _ = load(themed.eval('addon.ProfileCodec.Encode(PTGToolsDB)'))
 missing.execute('''
@@ -395,7 +397,7 @@ reloaded.execute('''
     assert(addon.SetPreviewMode==nil and addon.previewMode==nil,'no separate Preview state')
     assert(M.previewing and M.editing,'Layout shows sample data and is editable')
     local bar,pm=addon.editWindow,addon.PositionManager
-    assert(bar.title:GetText()=='Layout' and bar.cue:GetText()=='Click a display to style it' and bar.doneButton.label:GetText()=='Done')
+    assert(bar.title:GetText()=='Edit Mode' and bar.cue:GetText()=='Click a display to style it' and bar.doneButton.label:GetText()=='Done')
     assert(pm.selected==nil and not bar.styleCard:IsShown(),'no card until a display is clicked')
     assert(pm:SelectElement('threatMeter') and bar.styleCard:IsShown())
     assert(pm:SetStyle('threatMeter','scale',125) and addon.db.positions.threatMeter.style.scale==125)

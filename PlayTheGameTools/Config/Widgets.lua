@@ -779,7 +779,7 @@ function W.Exclusive(parent, choices, getter, setter)
 end
 
 -- Title, up to two lines of description and the divider below them.
-W.PAGE_HEADER_HEIGHT = 76
+W.PAGE_HEADER_HEIGHT = 92
 W.PAGE_DESCRIPTION_HEIGHT = 28
 
 -- Integer by default; optional decimal precision for presentation parameters.

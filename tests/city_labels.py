@@ -21,7 +21,7 @@ for path in ('THIRD_PARTY_NOTICES.md', 'PlayTheGameTools/THIRD_PARTY_NOTICES.md'
 lua, _ = load()
 lua.execute('''
     local M,Map,D,C=addon.CityLabels,addon.CityLabelsMap,addon.CityLabelsData,addon.CityLabelsClassicData
-    assert(M and Map and D and C and M.title=='Map Labels' and M.category=='qualityOfLife')
+    assert(M and Map and D and C and M.title=='Map Labels' and M.category=='utility')
     assert(not M.enabled and addon.db.modules.cityLabels.enabled==false,'opt-in')
     -- Every bundled row is well formed and uses a known kind.
     local kinds={};for _,c in ipairs(M.CATEGORIES) do kinds[c.kind]=true end

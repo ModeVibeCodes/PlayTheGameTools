@@ -245,6 +245,8 @@ function methods:SetTextureSliceMargins(...) self.slice = {...} end
 function methods:ClearTextureSlice() self.slice = nil end
 function methods:SetTexCoord(...) self.texCoord = {...} end
 function methods:SetBlendMode(value) self.blendMode = value end
+function methods:SetSnapToPixelGrid(value) self.snapToPixelGrid = value end
+function methods:SetTexelSnappingBias(value) self.texelSnappingBias = value end
 function methods:SetAlpha(value) self.alpha = value end
 
 local function Object(parent)

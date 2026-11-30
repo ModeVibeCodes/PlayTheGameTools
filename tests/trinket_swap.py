@@ -99,7 +99,7 @@ function Combat(on) testCombat=on;testLockdown=on;FireEvent(on and 'PLAYER_REGEN
 lua, addon = load(before=SETUP)
 lua.execute(r'''
 local M,PM=addon.TrinketSwap,addon.PositionManager
-assert(addon.modules.trinketSwap==M and M.title=='Trinket Swap' and M.category=='qualityOfLife')
+assert(addon.modules.trinketSwap==M and M.title=='Trinket Swap' and M.category=='combat')
 assert(M.defaultEnabled==false and not M.db.enabled and not M.active,'opt-in: off by default')
 -- Defaults and validation.
 local db={};M.Initialize(db)
@@ -329,9 +329,9 @@ page.trinketControls.menuDirection[2].scripts.OnClick(page.trinketControls.menuD
 assert(M.db.menuDirection=='down')
 page.trinketControls.useOnly.frame.scripts.OnClick(page.trinketControls.useOnly.frame)
 assert(M.db.useOnly==true)
-assert(page.layoutButton.label:GetText()=='Edit in Layout')
+assert(page.layoutButton.label:GetText()=='Open in Edit Mode')
 page.layoutButton.scripts.OnClick(page.layoutButton)
-assert(addon.editMode and PM.selected=='trinketSwap','Edit in Layout opens its Style card')
+assert(addon.editMode and PM.selected=='trinketSwap','Open in Edit Mode opens its Style card')
 addon:SetEditMode(false)
 
 -- Off: bar, menu and buttons go away.

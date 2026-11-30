@@ -8,7 +8,7 @@ lua.execute(r'''
 local CM=addon.modules.campfireMonitor
 assert(not C.active and not C.frame and not next(C.events.events))
 -- Its own module and switch; settings stay in the lootSparkles saved table.
-assert(CM==C.module and CM.title=='Campfire Monitor' and CM.category=='questingLeveling' and not CM.enabled)
+assert(CM==C.module and CM.title=='Campfire Monitor' and CM.category=='buffsReminders' and not CM.enabled)
 assert(C.db==addon.db.modules.lootSparkles.campfire and C.store==addon.db.modules.lootSparkles)
 assert(addon.db.modules.campfireMonitor.adoptedSplit==true and C.db.enabled==nil,'no inner switch written')
 addon:ToggleConfig();addon:SelectConfigPage('campfireMonitor')
