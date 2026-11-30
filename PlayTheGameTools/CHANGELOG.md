@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Experience Bar**: in the Blizzard look, the bar's border is now a slim
+  edge around the whole bar and grows with it. It used to stop short of both
+  ends when you made the bar wider or taller.
 - **Buff Reminders**: the food you pick in the food icon's menu now stays the
   default. Eating other food (bread to heal, a mage's food) no longer replaces
   it. A new **Food icon eats** setting (General section) switches back to
