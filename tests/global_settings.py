@@ -255,6 +255,76 @@ local invalid=addon.ProfileCodec.Copy(addon.db);invalid.globalOptions.cameraZoom
 assert(not addon.ProfileValidation:Validate(invalid),'invalid profile does not publish')
 assert(AutoLootWrites()==0 and cvars.autoLootDefault=='0','Auto Loot left to the game')
 ''')
+# Chat shortcuts: /rl and /kb, each off until switched on; the module switch pauses both.
+SHORTCUTS=SETUP+r'''
+proxy={};setmetatable(SlashCmdList,{__index=proxy})
+hash_SlashCmdList={};hash_ChatTypeInfoList={}
+reloads=0;C_UI={Reload=function() reloads=reloads+1 end}
+QuickKeybindFrame=CreateFrame('Frame',nil,UIParent);QuickKeybindFrame:Hide()
+SettingsPanel=CreateFrame('Frame',nil,UIParent)
+function SettingsPanel:Close(skipTransition) settingsClosed=skipTransition;self:Hide() end
+-- The chat box: publish newly registered commands (as ImportListToHash does), then dispatch.
+function Chat(text)
+ local pending={};for k,v in pairs(SlashCmdList) do pending[k]=v end
+ for k,v in pairs(pending) do
+  local i=1;local tag=_G['SLASH_'..k..i]
+  while tag do hash_SlashCmdList[tag:upper()]=v;hash_ChatTypeInfoList[tag:upper()]=k;i=i+1;tag=_G['SLASH_'..k..i] end
+  proxy[k]=v;SlashCmdList[k]=nil
+ end
+ local run=hash_SlashCmdList[text:upper()]
+ if run then run('');return true end
+ return false
+end
+'''
+shortcuts,_=load(before=SHORTCUTS)
+shortcuts.execute(r'''
+local G=addon.GlobalSettings
+assert(G.db.slashReload==false and G.db.slashKeybind==false,'both off by default')
+assert(not Chat('/rl') and not Chat('/kb') and reloads==0 and not QuickKeybindFrame:IsShown(),'nothing registered while off')
+assert(SlashCmdList.PLAYTHEGAMETOOLS,'/ptg still registered')
+addon:ToggleConfig();addon:SelectConfigPage('optimizations')
+local page=addon.configWindow.pages.optimizations
+local titles={};for i,section in ipairs(page.sections) do titles[i]=section.title end
+assert(table.concat(titles,'|')=='Game|Chat shortcuts')
+local reload,keybind=page.shortcutControls.slashReload,page.shortcutControls.slashKeybind
+assert(not reload.selected and not keybind.selected)
+reload.scripts.OnClick();assert(G.db.slashReload and reload.selected)
+assert(Chat('/rl') and reloads==1,'/rl reloads')
+assert(Chat('/RL') and reloads==2,'any case, as the chat box upper-cases commands')
+keybind.scripts.OnClick();assert(G.db.slashKeybind and keybind.selected)
+SettingsPanel:Show()
+assert(Chat('/kb') and QuickKeybindFrame:IsShown(),'/kb opens Quick Keybind Mode')
+assert(not SettingsPanel:IsShown() and settingsClosed==true,'Settings closes first, as its own button does')
+assert(Chat('/kb') and QuickKeybindFrame:IsShown(),'again while open leaves it open')
+QuickKeybindFrame:Hide()
+local printed=#messages;testLockdown=true
+assert(Chat('/kb') and not QuickKeybindFrame:IsShown(),'no protected frame in combat')
+assert(#messages==printed+1 and messages[#messages]:find('during combat',1,true),'says why')
+testLockdown=false
+-- Off pauses both without changing them; on restores them.
+addon:SetModuleEnabled('optimizations',false)
+assert(G.db.slashReload and G.db.slashKeybind,'saved switches kept')
+assert(not Chat('/rl') and not Chat('/kb') and reloads==2,'paused')
+assert(SLASH_PLAYTHEGAMETOOLSRELOAD1==nil and hash_ChatTypeInfoList['/RL']==nil,'our entries removed')
+addon:SetModuleEnabled('optimizations',true)
+assert(Chat('/rl') and reloads==3 and Chat('/kb') and QuickKeybindFrame:IsShown(),'resumed')
+QuickKeybindFrame:Hide()
+-- Switching one off leaves the other.
+keybind.scripts.OnClick();assert(not G.db.slashKeybind and not Chat('/kb') and Chat('/rl') and reloads==4)
+-- Another addon's /kb is left alone while ours is off.
+SLASH_OTHERKEYBIND1='/kb';otherCalls=0;SlashCmdList.OTHERKEYBIND=function() otherCalls=otherCalls+1 end
+assert(Chat('/kb') and otherCalls==1)
+G:SetOption('slashReload',false);G:SetOption('slashKeybind',false)
+assert(Chat('/kb') and otherCalls==2 and SLASH_OTHERKEYBIND1=='/kb','not ours: kept')
+-- No switching in combat; no client frame says so instead of failing.
+testCombat=true;assert(not G:SetOption('slashReload',true));testCombat=false
+assert(addon:SearchSettings('keybind')[1].module.id=='optimizations','search finds the shortcuts')
+''')
+shortcutless,_=load(before=SHORTCUTS+"\nQuickKeybindFrame=nil\n")
+shortcutless.execute(r'''
+assert(addon.GlobalSettings:SetOption('slashKeybind',true) and Chat('/kb'))
+assert(messages[#messages]:find('unavailable in this client',1,true))
+''')
 # A profile saved before Auto Loot was removed keeps its keys; the game's own option is left alone.
 legacy,_=load(before=SETUP+"\ncvars.autoLootDefault='1'\n")
 legacy.execute("addon.db.globalOptions.autoLoot=false;addon.db.globalOptions.adoptAutoLoot=false")
@@ -264,4 +334,4 @@ assert(AutoLootWrites()==0 and cvars.autoLootDefault=='1','a saved Auto Loot off
 assert(addon.db.globalOptions.autoLoot==false and addon.db.globalOptions.adoptAutoLoot==false,'retired keys retained')
 assert(addon.GlobalSettings:SetOption('fastLoot',true) and AutoLootWrites()==0)
 ''')
-print('PASS Settings page (Blizzard/Modern previews, Font/Texture display defaults, class swatches, Animations, profile Manage dialogs, data sources), Optimizations page and switch, no Auto Loot writes, account profiles/import/export/delete, loot epochs, untouched UI scale, zoom readback and combat guards')
+print('PASS Settings page (Blizzard/Modern previews, Font/Texture display defaults, class swatches, Animations, profile Manage dialogs, data sources), Optimizations page and switch, /rl and /kb chat shortcuts, no Auto Loot writes, account profiles/import/export/delete, loot epochs, untouched UI scale, zoom readback and combat guards')

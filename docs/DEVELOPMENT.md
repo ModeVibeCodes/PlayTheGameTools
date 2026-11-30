@@ -1,5 +1,14 @@
 # Standalone Forever development
 
+Optimizations chat shortcuts (branch `feature/optimizations-chat-shortcuts`,
+2026-11-30): `/rl` (reload) and `/kb` (Quick Keybind Mode) on Utility >
+Optimizations, section Chat shortcuts. No new TOC files. New
+`globalOptions.slashReload`/`slashKeybind` (default `false`, filled in by
+`G:ValidateOptions`); logic is `G:ApplyShortcuts` in `Core/GlobalSettings.lua`,
+called from `G:Start`, `G:Refresh` (module switch) and `G:SetOption`. Sources,
+unknowns and native checks: [Settings sidebar](SETTINGS_SIDEBAR.md#chat-shortcuts).
+`tests/global_settings.py` covers it. Native confirmation is pending.
+
 Settings sidebar regroup (branch `feature/sidebar-regroup`, 2026-11-30): five
 new TOC entries, `Modules\Optimizations.lua` after `Modules\Foundation.lua`
 and `Config\Optimizations.lua`, `Config\Motion.lua`, `Config\Navigation.lua`,

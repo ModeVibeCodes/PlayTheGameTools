@@ -19,6 +19,10 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 - **Optimizations** (Utility): Fast loot, Hide red error text and Camera
   distance moved here from Settings > Game, with your values. It is on by
   default; off pauses all three without changing them.
+- **Chat shortcuts** (Optimizations): `/rl` reloads the interface and `/kb`
+  opens Quick Keybind Mode. Each has its own switch and is off until you turn
+  it on; Optimizations off pauses them too. `/kb` does nothing in combat and
+  says so. Another addon's `/rl` or `/kb` may answer instead.
 - **Settings**: Theme offers Blizzard and Modern (the mode theme is retired; a
   profile on it opens in Blizzard). **Font** and **Texture** are back as
   defaults for every display without its own choice (applied after a reload).

@@ -3,7 +3,8 @@ local W, T, G = addon.ConfigWidgets, addon.InterfaceTheme, addon.GlobalSettings
 local M = addon.modules.optimizations
 
 -- Utility > Optimizations: the three game tweaks, moved here from Settings >
--- Game with their saved values (globalOptions) and behavior unchanged.
+-- Game with their saved values (globalOptions) and behavior unchanged, and the
+-- chat shortcuts (/rl, /kb), each off until switched on.
 local function Switch(page, label, key, keywords)
     local controls = page:Row(label, 44, keywords)
     local toggle = W.Button(controls, "", 44, 24, "toggle"); toggle:SetPoint("LEFT")
@@ -27,6 +28,11 @@ function M:CreateConfigPage(parent)
     local blocked = W.Label(page:Row("Fast loot", 40), "Stopped after the client rejected it; loot manually.", nil, 0, -4, 360, T.primary)
     blocked:GetParent().row.visibleWhen = function() return G.lootBlocked == true end
     page.fastLootNotice = blocked
+    page:Section("Chat shortcuts", "Type these in chat. Another addon's command of the same name may answer instead.", false)
+    page.shortcutControls = {
+        slashReload = Switch(page, "/rl reloads the interface", "slashReload", { "reload", "rl", "slash", "chat", "shortcut" }),
+        slashKeybind = Switch(page, "/kb opens Quick Keybind Mode", "slashKeybind", { "keybind", "kb", "key bindings", "slash", "chat", "shortcut" }),
+    }
     -- Rows that appear or disappear on refresh.
     page.refreshers[#page.refreshers + 1] = function() page:Layout() end
     page:Finish()
