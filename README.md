@@ -130,44 +130,11 @@ additional reporting option.
 ## License and credits
 
 Original code retains its [MIT grant](LICENSE). Distributions containing the
-bundled Dungeon Loot data are provided under [GPLv3](LICENSES/GPL-3.0.txt);
-editable source and attribution ship with the package. See
+bundled Map Labels Classic positions (CMaNGOS classic-db) are provided under
+[GPLv3](LICENSES/GPL-3.0.txt); editable source and attribution ship with the
+package. See
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for training-catalog attribution
 and artwork ownership, including the Map Labels location data from Efficient
 Games (CC BY 4.0) and CMaNGOS classic-db (GPL-3.0). WoW and Blizzard assets remain the property of Blizzard
 Entertainment. Play The Game Tools is an independent community addon.
 
-## Dungeon Loot
-
-With Dungeon Loot enabled, click the Quick Actions button, then its loot icon, to open the dungeon
-index. General -> Quick Icon has size and opacity controls; the icon is in the
-ring while the module is on, and shared Edit Mode moves the ring. General -> Keybinding lets you assign or clear a key
-there; WoW Key Bindings also exposes Open Dungeon Loot. No key is assigned
-automatically. Choosing a key replaces its existing action; the field beside
-Set Keybinding shows the assigned key or Not bound. Opening and
-binding changes require being outside combat.
-
-Questing & Leveling -> Dungeon Loot is off by default and includes its own
-catalog. **DungeonJournal, Lootified and Questie are not required.** The catalog
-contains 31 browsable dungeon/wing entries and four unavailable previews, grouped
-by suggested starting level. Cards show how many faction/class-eligible quests
-are in your log, with a separate class-quest pickup line and completion status.
-Fully finished dungeons show All quests completed. Repeated quest-chain stages
-count as one task with their details retained. A compact bracket strip jumps to
-level groups. Quest lists and
-prerequisites automatically exclude other factions/classes. Totals are catalog
-coverage, not checks of current level or prerequisite availability.
-Boss loot, quest steps, prerequisites, rewards and
-native map/copy controls retain the accepted Shadowfang Keep layout.
-
-Recorded pickup/turn-in positions use native map conversion, with the owned SFK
-planning points retained. Missing positions keep their text without map controls.
-Optional Questie APIs can supplement locations; quest-log ownership never gates
-our pins. Copy Coordinates selects text for Ctrl+C. Artwork uses native client
-textures only, with an icon fallback.
-
-The licensed snapshot predates some newest Forever additions. Classic reference
-records and incomplete entries are labeled; this is not a completeness or current
-server-availability guarantee. See [coverage and native checks](docs/DUNGEON_LOOT.md)
-and [catalog sources and license terms](CATALOG_SOURCES.md). Standalone native
-review and real screenshots remain pending.

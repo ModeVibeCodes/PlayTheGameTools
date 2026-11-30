@@ -71,7 +71,7 @@ addon:SetEditMode(false);assert(bar[1]:GetAttribute('type1')=='macro','armed aga
 local shown=Ring()
 assert(#shown==2,'Alchemy and First Aid; Skinning has no window')
 assert(shown[1].button:GetParent()==Q.ring and shown[1].button.icon.texture==136240)
-assert(shown[1].order>30 and shown[2].order>shown[1].order,'after Class Training, Dungeon Loot and Guild')
+assert(shown[1].order>30 and shown[2].order>shown[1].order,'after Class Training and Guild')
 assert(shown[1].button:GetAttribute('macrotext1')=='/stopmacro [combat]\n/cast Alchemy')
 -- Hide and order on the Quick Actions page follow the profession, not the slot.
 assert(shown[1].key=='profession:171' and shown[2].key=='profession:129')

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Dungeon Loot is removed.** Its page, window, map pins, Quick Action
+  Keyring icon and the Open Dungeon Loot key binding are gone. Each profile's
+  Dungeon Loot settings are cleared when it is next loaded, its icon leaves
+  your keyrings (other icons keep their order) and a key you had bound to Open
+  Dungeon Loot is unbound at login, with one chat line naming the key. Other modules are unchanged. Restart the game
+  client after updating; `/reload` is not enough.
+
 - **Buff Reminders**: Forever's Well Fed foods (Grilled Squid, Poached
   Sunscale Salmon and the like) are found in your bags again, so the food icon
   isn't dimmed and its menu no longer says "No food in your bags." while you

@@ -33,10 +33,8 @@ assert(Inventory()==expectedInventory,'all original module setting rows retained
 for _,id in ipairs(addon.moduleOrder) do
  addon:SelectConfigPage(id)
  local p=addon:EnsureConfigPage(id)
- -- Campfire Monitor routes its own rows on its own page (CampfireMonitor.lua);
- -- Dungeon Loot's page holds settings only, its browser is a window.
- if id=='dungeonLoot' then assert(not p.modeBrowser and not p.rootPane and p==addon.DungeonLoot.settingsPage,'Dungeon Loot settings only; its browser is a window')
- elseif id=='campfireMonitor' then assert(not p.campfirePilot and not p.modeLayout and p.modeFooterLayout)
+ -- Campfire Monitor routes its own rows on its own page (CampfireMonitor.lua).
+ if id=='campfireMonitor' then assert(not p.campfirePilot and not p.modeLayout and p.modeFooterLayout)
  else assert(p.modeLayout,'Mode rollout missing '..id) end
  assert(not p.sectionTabs and not p.SelectSectionTab and not p.SelectModePanel,'no tab navigation '..id)
  if p.modeLayout then assert(not p.modeLayout.bar and not p.modeLayout.buttons and not p.modeLayout.panels,'no pills or panel tabs '..id) end
@@ -199,17 +197,6 @@ for _,width in ipairs({1000,560}) do
  for _,cells in ipairs(p.toggleGrids or {}) do for _,cell in ipairs(cells) do assert(cell.frame:GetParent().row,'toggle stays in its row') end end
 end
 assert(p.sections[1].header:IsShown() and p.sections[2].header:IsShown() and p.sections[2].header.offset>p.sections[1].header.offset)
--- Dungeon Loot: the settings page holds the former General content; the
--- index and lists are the window's, which has no General tab.
-local D=addon.DungeonLoot;addon:SetModuleEnabled('dungeonLoot',true)
-addon:SelectConfigPage('dungeonLoot')
-local d=D.settingsPage
-assert(d:IsShown() and d.bindingControl and d.reload and d.dataSource:GetText()~='','settings page has its original General content')
-assert(not d.sectionTabs and #d.sections==3 and d.sections[3].header:IsShown(),'one scroll: Quick Icon, Keybinding, Dungeon Data')
-d.iconOpacity.slider:SetValue(60);assert(D.db.shortcutOpacity==60,'settings slider keeps native setter')
-assert(D:OpenDungeonLoot() and D.window:IsShown() and D.page:IsShown() and D.page:GetParent()==D.window.body)
-assert(D.page.general==nil and D.page.modeBrowser==nil,'no General tab in the window')
-D.window:Hide()
 -- Campfire Monitor has its own one-scroll page since the split, with no pills.
 addon:SelectConfigPage('campfireMonitor');local c=addon:EnsureConfigPage('campfireMonitor')
 assert(not c.campfirePilot and not c.SelectCampfirePanel and not c.sectionTabs,'no Campfire element pills or panel tabs')
@@ -223,7 +210,7 @@ blizzard,_=load(lua.eval('addon.ProfileCodec.Encode(PTGToolsDB)'),before=SETUP)
 blizzard.execute(inventory+'''
 addon:ToggleConfig();Inventory()
 for _,id in ipairs(addon.moduleOrder) do
- local p=addon:EnsureConfigPage(id);assert(p.modeLayout or (id=='dungeonLoot' and p==addon.DungeonLoot.settingsPage) or (id=='campfireMonitor' and p.campfireControls and not p.campfirePilot),'Blizzard uses the same layout '..id)
+ local p=addon:EnsureConfigPage(id);assert(p.modeLayout or (id=='campfireMonitor' and p.campfireControls and not p.campfirePilot),'Blizzard uses the same layout '..id)
  for _,color in ipairs(p.settingsColors or {}) do assert(not color.hex:IsShown() and color.pick:GetWidth()==80,'same picker-only color rows') end
 end
 ''')

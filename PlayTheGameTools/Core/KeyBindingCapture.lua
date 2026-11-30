@@ -2,7 +2,7 @@ local _,addon=...
 -- Shared hardware-driven keybinding editor for Bindings.xml actions.
 -- Set Key opens a small dialog; the next key press (with modifiers) replaces
 -- that key's current action. Failed writes restore both that action and the
--- binding's previous keys. Used by Dungeon Loot and Quick Actions.
+-- binding's previous keys. Used by Quick Actions.
 local K={}
 addon.KeyBindingCapture=K
 
@@ -137,3 +137,30 @@ function Binder:Capture(onDone)
     if not ok then self:Cancel();return false end
     return true
 end
+
+-- Bindings.xml actions whose feature was removed. A key still bound to one is
+-- unbound (Blizzard has no per-key default to restore, so the key is left
+-- free) in the binding set in use, outside combat. Nothing is written when no
+-- key is bound or the client no longer reports one; a character-specific set
+-- is cleared when that character logs in.
+K.RETIRED={{action="PTGTOOLS_DUNGEON_LOOT",name="Dungeon Loot"}}
+function K.ClearRetired()
+    if not OutsideCombat() then return false end
+    for _,spec in ipairs(K.RETIRED) do
+        local binder=K.New(spec)
+        local keys=binder:Keys()
+        if keys and #keys>0 and binder:Save(nil) then
+            print("Play The Game Tools: "..spec.name.." was removed; its keybinding ("..table.concat(keys,", ")..") is now unbound.")
+        end
+    end
+    return true
+end
+-- Checked at login and whenever bindings load or change (UPDATE_BINDINGS);
+-- a check deferred by combat runs when combat ends.
+local retired=CreateFrame("Frame")
+retired:RegisterEvent("PLAYER_LOGIN")
+retired:RegisterEvent("UPDATE_BINDINGS")
+retired:SetScript("OnEvent",function(self,event)
+    if K.ClearRetired() then self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    else self:RegisterEvent("PLAYER_REGEN_ENABLED") end
+end)

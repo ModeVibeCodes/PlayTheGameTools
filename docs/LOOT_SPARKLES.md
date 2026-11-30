@@ -5,7 +5,7 @@
 Research completed November 7, 2026 against the installed **Forever Loot Sparkles
 v1.3.1**, Interface 16001. The new independent module lives at **Questing &
 Leveling → Gameplay Enhancements → Loot Sparkles**. Its module-header toggle
-starts **Disabled**. It neither changes Class Training/Dungeon Loot navigation
+starts **Disabled**. It neither changes Class Training navigation
 nor adds Retail code. No live deployment, release or native acceptance is implied.
 
 The installed reference's `ForeverLootSparkles.lua` keeps the native quest-loot
@@ -100,7 +100,7 @@ there is no import/write of those addons' settings or code.
 ## Validation and exact native checklist
 
 Static commands: `python tests/smoke.py`, `python tests/loot_sparkles.py`,
-`python tools/build_release.py`. Also run the existing Dungeon Loot fixtures for
+`python tools/build_release.py`. Also run the full test suite for
 navigation/profile regressions. Fixtures cover categories, public/secret/unknown
 range/loot, atlas/path/fileID classification, plate identity, animation lifetime,
 combat cleanup, conflicts, settings preservation, reload restoration, profile
@@ -117,7 +117,7 @@ other players' names and chat. No mock screenshot substitutes.
    Sparkles and Lueur in AddOns and reload, then enable the module. **Required
    state:** OOC, separately installed feature branch, existing settings retained.
    **Confirmation:** Enabled, readable Loot Sparkles/Appearance/Availability
-   headings, no Lua errors; Class Training and Dungeon Loot remain available.
+   headings, no Lua errors; Class Training remains available.
 2. **Navigation:** Play The Game Tools → Questing & Leveling → Gameplay
    Enhancements → Loot Sparkles → Ore Veins / Herbs / Quest Objects.
    **Action:** approach a known ore vein, herb and eligible active-quest object;

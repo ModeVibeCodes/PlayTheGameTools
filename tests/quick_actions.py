@@ -6,7 +6,9 @@ and the owners' icons. Mock only: not native rendering, timing or binding accept
 from harness import load
 
 SETUP = r'''
-    Q,pm,CT,DL=addon.QuickActions,addon.PositionManager,addon.ForeverClassTraining,addon.DungeonLoot
+    Q,pm,CT,CP=addon.QuickActions,addon.PositionManager,addon.ForeverClassTraining,addon.CooldownProfits
+    -- Cooldown Profits reads the server clock (tests/cooldown_profits.py covers its content).
+    function GetServerTime() return 1000000 end
     -- Fixture-level training data; the catalog reader has its own coverage.
     function ForceTraining()
         CT.RefreshTraining=function(self) self.snapshot={class=addon.ForeverTrainingData.class};self.rows=self.rows or {};self:SyncTrainingDisplays();return true end
@@ -85,9 +87,9 @@ lua.execute(r'''
     assert(Q:CurrentPreset()=='obsidian')
     -- The keyring: built-ins, then the Professions keyring.
     local slots=db.rings.main.slots
-    assert(#slots==5 and slots[1].key=='classTraining' and slots[2].key=='dungeonLoot' and slots[3].key=='recruitment' and slots[4].key=='cooldownProfits')
-    assert(slots[5].kind=='ring' and slots[5].ring=='professions' and db.rings.professions.auto=='professions')
-    assert(BINDING_NAME_PTGTOOLS_QUICK_ACTIONS=='Open Quick Action Keyring')
+    assert(#slots==4 and slots[1].key=='classTraining' and slots[2].key=='recruitment' and slots[3].key=='cooldownProfits')
+    assert(slots[4].kind=='ring' and slots[4].ring=='professions' and db.rings.professions.auto=='professions')
+    assert(BINDING_NAME_PTGTOOLS_QUICK_ACTIONS=='Open Quick Action Keyring' and BINDING_HEADER_PTGTOOLS=='Play The Game Tools')
 
     ForceTraining()
     local b,ring,dial=Q.launcher,Q.ring,Q.dial
@@ -130,7 +132,7 @@ lua.execute(r'''
     -- Connector styles.
     local function Shown(pool) local n=0 for _,l in ipairs(pool.lines) do if l.shown then n=n+1 end end return n end
     local function Rings(pool) local n=0 for _,t in ipairs(pool.rings) do if t.shown then n=n+1 end end return n end
-    addon:SetModuleEnabled('dungeonLoot',true)
+    addon:SetModuleEnabled('cooldownProfits',true)
     Click(b);Advance(1)
     for _,style in ipairs({'segments','splitring','chain','spokes','hangers','orbit','line','ticks'}) do
         assert(Q:SetOption('ringLine',style));Click(b);Advance(1)
@@ -149,24 +151,24 @@ lua.execute(r'''
     assert(Q:ApplyPreset('obsidian') and Q:CurrentPreset()=='obsidian' and not Q:ApplyPreset('nope'))
 
     -- Two icons sit opposite each other; the smart ring fans from edges; drawer and full ring.
-    assert(Q.count==2 and Visible(Q.visible)=='classTraining,dungeonLoot')
+    assert(Q.count==2 and Visible(Q.visible)=='classTraining,cooldownProfits')
     Click(b);Advance(1)
-    local x1,y1=Offset(CT.shortcut);local x2,y2=Offset(DL.shortcut)
+    local x1,y1=Offset(CT.shortcut);local x2,y2=Offset(CP.shortcut)
     assert(Near(x1,0) and y1==72 and Near(x2,0) and y2==-72)
     assert(b.clampInsets[1]==0,'smart ring never pushes the button inward')
     Click(b);Advance(1)
-    b.centerX=30;Click(b);Advance(1);x1=Offset(CT.shortcut);x2=Offset(DL.shortcut);assert(x1>=0 and x2>=0,'opens away from the left edge')
+    b.centerX=30;Click(b);Advance(1);x1=Offset(CT.shortcut);x2=Offset(CP.shortcut);assert(x1>=0 and x2>=0,'opens away from the left edge')
     Click(b);Advance(1);b.centerX=nil
     assert(Q:SetOption('shape','circle') and b.clampInsets[2]==72+20+10-24,'full ring keeps the clamp')
     assert(Q:SetOption('shape','drawer'));Click(b);Advance(1)
-    x1,y1=Offset(CT.shortcut);x2,y2=Offset(DL.shortcut);assert(x1>0 and x2>x1 and Near(y1,y2) and not dial.panel:IsShown(),'drawer without a panel by default')
+    x1,y1=Offset(CT.shortcut);x2,y2=Offset(CP.shortcut);assert(x1>0 and x2>x1 and Near(y1,y2) and not dial.panel:IsShown(),'drawer without a panel by default')
     Click(b);Advance(1);assert(Q:SetOption('backdrop','dark'));assert(dial.panel:IsShown());assert(Q:SetOption('backdrop','none') and Q:SetOption('shape','smart'))
 
     -- Clicking an icon closes the ring and runs it; Close After Using an Icon off keeps it open.
-    Click(b);Advance(1);Click(DL.shortcut);Advance(1)
-    assert(not ring:IsShown() and DL.window:IsShown());DL.window:Hide()
-    assert(Q:SetOption('closeOnUse',false));Click(b);Advance(1);Click(DL.shortcut)
-    assert(Q:IsOpen() and DL.window:IsShown());DL.window:Hide();Click(b);Advance(1);assert(Q:SetOption('closeOnUse',true))
+    Click(b);Advance(1);Click(CP.shortcut);Advance(1)
+    assert(not ring:IsShown() and CP.window:IsShown());CP.window:Hide()
+    assert(Q:SetOption('closeOnUse',false));Click(b);Advance(1);Click(CP.shortcut)
+    assert(Q:IsOpen() and CP.window:IsShown());CP.window:Hide();Click(b);Advance(1);assert(Q:SetOption('closeOnUse',true))
 
     -- Open window marker.
     Click(b);Advance(1);Click(CT.shortcut);Advance(1)
@@ -196,30 +198,29 @@ lua.execute(r'''
     Click(b);assert(not ring:IsShown())
     testCombat=false;FireEvent('PLAYER_REGEN_ENABLED')
     assert(Q:SetOption('openInCombat',true));testCombat=true;FireEvent('PLAYER_REGEN_DISABLED')
-    Click(b);Advance(1);assert(Q:IsOpen() and CT.shortcut.icon.desaturated and not DL.shortcut.icon.desaturated)
+    Click(b);Advance(1);assert(Q:IsOpen() and CT.shortcut.icon.desaturated and not CP.shortcut.icon.desaturated)
     Click(b);Advance(1);testCombat=false;FireEvent('PLAYER_REGEN_ENABLED');assert(Q:SetOption('openInCombat',false))
 
     -- Editing the main keyring.
     local list=Q:EditorSlots('main')
-    assert(#list==5 and list[3].info.title=='Guild' and not list[3].info.available and list[3].info.reason=='Turn on Guild to use it.')
-    assert(list[5].info.ring and list[5].info.title=='Professions' and list[5].info.count==0)
-    assert(Q:RemoveSlot('main',2) and Visible(Q.visible)=='classTraining' and DL.active,'removed from the ring, module still on')
+    assert(#list==4 and list[2].info.title=='Guild' and not list[2].info.available and list[2].info.reason=='Turn on Guild to use it.')
+    assert(list[4].info.ring and list[4].info.title=='Professions' and list[4].info.count==0)
+    assert(Q:RemoveSlot('main',3) and Visible(Q.visible)=='classTraining' and CP.active,'removed from the ring, module still on')
     local picks=Q:PickerItems('main');local found
-    for _,item in ipairs(picks) do if item.slot and item.slot.key=='dungeonLoot' then found=item end end
-    assert(found and found.label=='Dungeon Loot','the + slot offers it back')
-    assert(Q:AddSlot('main',found.slot) and db.rings.main.slots[5].key=='dungeonLoot' and Visible(Q.visible)=='classTraining,dungeonLoot')
-    assert(not Q:AddSlot('main',{kind='action',key='dungeonLoot'}),'no duplicates')
-    assert(Q:MoveSlot('main',5,-1) and db.rings.main.slots[4].key=='dungeonLoot')
-    for _=1,3 do Q:MoveSlot('main',db.rings.main.slots[1].key=='dungeonLoot' and 1 or 4,-1) end
-    while db.rings.main.slots[1].key~='dungeonLoot' do local i;for k,sl in ipairs(db.rings.main.slots) do if sl.key=='dungeonLoot' then i=k end end;Q:MoveSlot('main',i,-1) end
-    assert(Visible(Q.visible)=='dungeonLoot,classTraining','order follows the keyring')
-    Click(b);Advance(1);local _,top=Offset(DL.shortcut);assert(top==72);Click(b);Advance(1)
-    while db.rings.main.slots[2].key~='dungeonLoot' do Q:MoveSlot('main',1,1) end
+    for _,item in ipairs(picks) do if item.slot and item.slot.key=='cooldownProfits' then found=item end end
+    assert(found and found.label=='Cooldown Profits','the + slot offers it back')
+    assert(Q:AddSlot('main',found.slot) and db.rings.main.slots[4].key=='cooldownProfits' and Visible(Q.visible)=='classTraining,cooldownProfits')
+    assert(not Q:AddSlot('main',{kind='action',key='cooldownProfits'}),'no duplicates')
+    assert(Q:MoveSlot('main',4,-1) and db.rings.main.slots[3].key=='cooldownProfits')
+    while db.rings.main.slots[1].key~='cooldownProfits' do local i;for k,sl in ipairs(db.rings.main.slots) do if sl.key=='cooldownProfits' then i=k end end;Q:MoveSlot('main',i,-1) end
+    assert(Visible(Q.visible)=='cooldownProfits,classTraining','order follows the keyring')
+    Click(b);Advance(1);local _,top=Offset(CP.shortcut);assert(top==72);Click(b);Advance(1)
+    while db.rings.main.slots[2].key~='cooldownProfits' do Q:MoveSlot('main',1,1) end
 
     -- A keyring of your own with custom actions.
     local key=Q:NewRing();assert(key=='ring1' and db.rings.ring1.title=='Keyring 1' and db.rings.main.slots[#db.rings.main.slots].ring=='ring1')
-    assert(Visible(Q.visible)=='classTraining,dungeonLoot','an empty keyring stays off the ring')
-    assert(not Q:AddSlot('ring1',{kind='action',key='dungeonLoot'}),'already on the main keyring')
+    assert(Visible(Q.visible)=='classTraining,cooldownProfits','an empty keyring stays off the ring')
+    assert(not Q:AddSlot('ring1',{kind='action',key='cooldownProfits'}),'already on the main keyring')
     assert(not Q:AddSlot('ring1',{kind='ring',ring='professions'}),'one level deep')
     cursor={'spell',5,'spell',2061}
     assert(Q:AcceptCursor('ring1') and clearedCursor==1 and db.rings.ring1.slots[1].kind=='spell' and db.rings.ring1.slots[1].id==2061)
@@ -232,7 +233,7 @@ lua.execute(r'''
     assert(Q:RenameRing('ring1','Travel') and db.rings.ring1.title=='Travel' and not Q:RenameRing('ring1','') and not Q:RenameRing('main','X'))
     -- The keyring's slot shows on the main ring with its first icon and a count.
     local entry=Q.ringEntries.ring1
-    assert(Visible(Q.visible)=='classTraining,dungeonLoot,ring:ring1' and entry.button.icon.texture==3061 and entry.button.count:GetText()=='5')
+    assert(Visible(Q.visible)=='classTraining,cooldownProfits,ring:ring1' and entry.button.icon.texture==3061 and entry.button.count:GetText()=='5')
     local info=Q:SlotInfo({kind='item',id=6948});assert(info.title=='Hearthstone' and info.texture==8948)
 
     -- Fan out: clicking the keyring's slot blooms its ring outward; the main ring stays.
@@ -291,13 +292,13 @@ lua.execute(r'''
     assert(Q:SetOption('subRingStyle','replace'))
     Click(b);Advance(1);Click(rb)
     assert(Q.replaced=='ring1' and Visible(Q.visible):find('spell:2061',1,true) and not CT.shortcut:IsShown() and b.back:IsShown())
-    Advance(1);Click(b);assert(not Q.replaced and Visible(Q.visible)=='classTraining,dungeonLoot,ring:ring1' and not b.back:IsShown() and Q:IsOpen(),'launcher goes back')
+    Advance(1);Click(b);assert(not Q.replaced and Visible(Q.visible)=='classTraining,cooldownProfits,ring:ring1' and not b.back:IsShown() and Q:IsOpen(),'launcher goes back')
     Click(rb);Advance(1);addon.Dialogs:CloseTop();assert(not Q.replaced and Q:IsOpen(),'Escape goes back first')
     Click(b);Advance(1);assert(Q:SetOption('subRingStyle','fan'))
 
     -- Removing a keyring that has slots keeps it; the + slot offers it back.
     local index=#db.rings.main.slots
-    assert(Q:RemoveSlot('main',index) and db.rings.ring1 and Visible(Q.visible)=='classTraining,dungeonLoot')
+    assert(Q:RemoveSlot('main',index) and db.rings.ring1 and Visible(Q.visible)=='classTraining,cooldownProfits')
     found=nil;for _,item in ipairs(Q:PickerItems('main')) do if item.slot and item.slot.ring=='ring1' then found=item end end
     assert(found and found.label=='Travel (keyring)' and Q:AddSlot('main',found.slot))
     -- Combat: no editing by drag.
@@ -316,11 +317,11 @@ lua.execute(r'''
     assert(editorRow:GetHeight()==232+8,'idle editor: the ring sets the height, no dead space')
     local field=page.bindingControl.field
     assert(field:GetWidth()==112 and field.justifyH=='CENTER','short, centred keybind field')
-    assert(#ed.list==6 and ed.slots[1].tip=='Class Training' and ed.slots[6].count:GetText()=='5' and ed.plus:IsShown())
-    Click(ed.slots[2]);assert(ed.sel==2 and ed.title:GetText()=='Dungeon Loot' and ed.buttons.Remove:IsShown())
-    Click(ed.buttons.Earlier);assert(db.rings.main.slots[1].key=='dungeonLoot' and ed.sel==1)
-    Click(ed.buttons.Later);assert(db.rings.main.slots[2].key=='dungeonLoot')
-    ed.slots[6].scripts.OnDoubleClick(ed.slots[6]);assert(ed.key=='ring1' and #ed.list==5 and ed.name:IsShown(),'double-click edits the keyring')
+    assert(#ed.list==5 and ed.slots[1].tip=='Class Training' and ed.slots[5].count:GetText()=='5' and ed.plus:IsShown())
+    Click(ed.slots[2]);assert(ed.sel==2 and ed.title:GetText()=='Cooldown Profits' and ed.buttons.Remove:IsShown())
+    Click(ed.buttons.Earlier);assert(db.rings.main.slots[1].key=='cooldownProfits' and ed.sel==1)
+    Click(ed.buttons.Later);assert(db.rings.main.slots[2].key=='cooldownProfits')
+    ed.slots[5].scripts.OnDoubleClick(ed.slots[5]);assert(ed.key=='ring1' and #ed.list==5 and ed.name:IsShown(),'double-click edits the keyring')
     ed.name:SetText('Travel Kit');ed.name.scripts.OnEnterPressed(ed.name);assert(db.rings.ring1.title=='Travel Kit')
     Click(ed.center);assert(ed.key=='main','centre goes back')
     Click(ed.plus);assert(ed.picking and ed.picks[1]:IsShown())
@@ -339,7 +340,7 @@ lua.execute(r'''
     assert(Choices('mounts','ring1')=='','already on that keyring')
     assert(Choices('actions','main')=='New Keyring' and Choices('items','professions')=='')
     -- The + picker: category tabs, then what you have; it adds to the keyring in the editor.
-    ed.slots[7].scripts.OnDoubleClick(ed.slots[7]);assert(ed.key=='ring2')
+    ed.slots[6].scripts.OnDoubleClick(ed.slots[6]);assert(ed.key=='ring2')
     Click(ed.plus);assert(ed.picking and ed.cats[1]:IsShown() and #ed.cats==6)
     local tabs={};for _,c in ipairs(ed.cats) do tabs[#tabs+1]=c.label:GetText() end
     assert(table.concat(tabs,'|')=='Actions|Items|Mounts|Toys|Macros|Addons','visible category tabs')
@@ -431,7 +432,7 @@ lua.execute(r'''
     CT.db.shortcutPosition={x=11,y=22}
 ''')
 state = lua.eval('addon.ProfileCodec.Encode(PTGToolsDB)')
-restored, _ = load(state)
+restored, _ = load(state, before='function GetServerTime() return 1000000 end')
 restored.execute(SETUP)
 restored.execute(r'''
     ForceTraining()
@@ -455,28 +456,81 @@ restored.execute(r'''
     assert(addon.ProfileValidation:Validate(candidate),'removed experimental border reads as double')
 ''')
 # A revision 1 profile: order and hidden choices become the keyring once; sizes adopt.
+# Its removed Dungeon Loot entries leave the lists, settings and positions.
 upgrade, _ = load(before='''
     PTGToolsDB={modules={foreverClassTraining={enabled=true,shortcutPosition={x=250,y=-60},shortcutSize=56},
         dungeonLoot={enabled=true,shortcutPosition={x=9,y=9}},
-        quickActions={enabled=true,order={'dungeonLoot','classTraining'},hidden={cooldownProfits=true,['profession:171']=true},border='double'}},
+        quickActions={enabled=true,order={'dungeonLoot','classTraining'},hidden={dungeonLoot=true,cooldownProfits=true,['profession:171']=true},border='double'}},
         positions={dungeonLootShortcut={target="screen",placement="center",x=9,y=9}}}
 ''')
 upgrade.execute(SETUP)
 upgrade.execute(r'''
     ForceTraining()
     local slots=Q.db.rings.main.slots
-    assert(slots[1].key=='dungeonLoot' and slots[2].key=='classTraining' and slots[3].key=='recruitment' and slots[4].ring=='professions' and #slots==4)
+    assert(slots[1].key=='classTraining' and slots[2].key=='recruitment' and slots[3].ring=='professions' and #slots==3)
     assert(Q.db.rings.professions.hidden['profession:171'] and Q.db.hidden.cooldownProfits,'revision 1 lists kept')
     assert(Q.db.knownActions.cooldownProfits,'a hidden built-in is not re-added later')
+    assert(#Q.db.order==1 and Q.db.order[1]=='classTraining' and Q.db.hidden.dungeonLoot==nil and Q.db.knownActions.dungeonLoot==nil,'removed icon leaves the lists')
     local e=pm.elements.quickActionsLauncher
     assert(e.position.x==250 and e.position.y==-60,'seeded from the Class Training icon')
     assert(Q.db.iconSize==56 and CT.shortcut:GetWidth()==56,'size adopted')
-    assert(addon.db.positions.dungeonLootShortcut.x==9 and DL.db.shortcutPosition.x==9,'older settings untouched')
+    assert(addon.db.modules.dungeonLoot==nil and addon.db.positions.dungeonLootShortcut==nil,'removed module leaves no settings')
+    assert(PTGToolsDB.profiles.Default.modules.dungeonLoot==nil,'stored profile too')
     assert(pm:ResetPosition(e.id) and e.position.x==-180 and e.position.y==-140,'reset uses the factory spot')
+''')
+# A keyring profile from before the removal: the Dungeon Loot slots leave every
+# keyring; the icon size it alone had changed is still adopted first.
+retired, _ = load(before='''
+    PTGToolsDB={schemaVersion=1,profileVersion=1,defaultProfile='Default',characters={},profiles={Default={modules={
+        dungeonLoot={enabled=true,shortcutSize=60},
+        quickActions={enabled=true,knownActions={classTraining=true,dungeonLoot=true,recruitment=true,cooldownProfits=true},
+            rings={main={slots={{kind='action',key='classTraining'},{kind='action',key='dungeonLoot'},{kind='action',key='recruitment'},
+                {kind='action',key='cooldownProfits'},{kind='ring',ring='professions'},{kind='ring',ring='ring1'}}},
+                professions={title='Professions',auto='professions',hidden={}},
+                ring1={title='Travel',slots={{kind='action',key='dungeonLoot'},{kind='item',id=6948}}}}}},
+        positions={dungeonLootShortcut={target="screen",placement="center",x=9,y=9}}}}}
+''')
+retired.execute(SETUP)
+retired.execute(r'''
+    local main,ring1=Q.db.rings.main.slots,Q.db.rings.ring1.slots
+    assert(#main==5 and main[1].key=='classTraining' and main[2].key=='recruitment' and main[3].key=='cooldownProfits' and main[4].ring=='professions' and main[5].ring=='ring1')
+    assert(#ring1==1 and ring1[1].kind=='item' and Q.db.knownActions.dungeonLoot==nil,'no Dungeon Loot slot anywhere')
+    assert(Q.db.iconSize==60,'size adopted before its settings left')
+    assert(addon.db.modules.dungeonLoot==nil and addon.db.positions.dungeonLootShortcut==nil)
+    for _,entry in ipairs(Q:EditorSlots('main')) do assert(entry.info.title~='dungeonLoot','no unavailable leftover in the editor') end
+    -- Older profile strings still import; the removed module's table is dropped.
+    local P=addon.ProfileManager
+    local text=addon.ProfileCodec.Encode({version=1,name='Old',profile={schemaVersion=1,modules={dungeonLoot={enabled=true,shortcutOpacity=60},
+        quickActions={enabled=true,order={'dungeonLoot'}}},positions={dungeonLootShortcut={target="screen",placement="center",x=1,y=1}}}})
+    local ok,message,name=P:Import(text)
+    assert(ok and name=='Old',message)
+    local imported=PTGToolsDB.profiles.Old
+    assert(imported.modules.dungeonLoot==nil and imported.positions.dungeonLootShortcut==nil and #imported.modules.quickActions.order==0)
+    assert(addon.ProfileCodec.Decode(P:Export('Old')).profile.modules.dungeonLoot==nil,'exports leave it out')
+''')
+# A key still bound to the removed Dungeon Loot binding is unbound once, outside
+# combat, without touching other keys.
+binds, _ = load(before='''
+    bindings={['CTRL-L']='PTGTOOLS_DUNGEON_LOOT',F9='PTGTOOLS_DUNGEON_LOOT',F10='PTGTOOLS_QUICK_ACTIONS'};saves={}
+    function GetBindingKey(action) local out={} for _,k in ipairs({'CTRL-L','F9','F10'}) do if bindings[k]==action then out[#out+1]=k end end return unpack(out) end
+    function GetBindingAction(key) return bindings[key] or '' end
+    function SetBinding(key,action) bindings[key]=action;return true end
+    function GetCurrentBindingSet() return 2 end
+    function SaveBindings(set) saves[#saves+1]=set end
+    testCombat=true;testLockdown=true
+''')
+binds.execute(r'''
+    assert(bindings.F9=='PTGTOOLS_DUNGEON_LOOT' and #saves==0,'logging in during combat writes nothing')
+    testCombat=false;testLockdown=false;FireEvent('PLAYER_REGEN_ENABLED')
+    assert(bindings['CTRL-L']==nil and bindings.F9==nil and bindings.F10=='PTGTOOLS_QUICK_ACTIONS' and #saves==1 and saves[1]==2,'unbound in the current set')
+    local said=false;for _,text in ipairs(messages) do if tostring(text):find('Dungeon Loot was removed',1,true) then said=true end end
+    assert(said,'one chat line names the freed keys')
+    FireEvent('UPDATE_BINDINGS');FireEvent('PLAYER_LOGIN');assert(#saves==1,'nothing more to clear')
 ''')
 # Malformed saved data is reported and retried without building new frames.
 broken, _ = load(before='''
-    PTGToolsDB={modules={dungeonLoot={enabled=true}}}
+    function GetServerTime() return 1000000 end
+    PTGToolsDB={modules={cooldownProfits={enabled=true}}}
     local register=addon.PositionManager.RegisterElement
     addon.PositionManager.RegisterElement=function(self,id,...)
         if id=='quickActionsLauncher' then return false,'invalid-offsets' end
@@ -485,7 +539,7 @@ broken, _ = load(before='''
 ''')
 broken.execute(SETUP)
 broken.execute(r'''
-    assert(DL.shortcut and Q.launcher and not Q.element and Q.launcherFailure=='invalid-offsets')
+    assert(CP.shortcut and Q.launcher and not Q.element and Q.launcherFailure=='invalid-offsets')
     assert(Q.launcher:IsShown() and Q.launcher.mouse,'still usable at its starting spot')
     local launcher,before=Q.launcher,#frames
     for _=1,3 do FireEvent('PLAYER_REGEN_ENABLED') end
@@ -493,12 +547,12 @@ broken.execute(r'''
     local noop=Q:ResetPosition();assert(noop==false)
 ''')
 # Logging in during combat defers construction to the owners' next safe sync.
-deferred, _ = load(before='testCombat=true;PTGToolsDB={modules={dungeonLoot={enabled=true}}}')
+deferred, _ = load(before='testCombat=true;function GetServerTime() return 1000000 end;PTGToolsDB={modules={cooldownProfits={enabled=true}}}')
 deferred.execute(SETUP)
 deferred.execute(r'''
-    assert(not Q.launcher and not DL.shortcut)
+    assert(not Q.launcher and not CP.shortcut)
     testCombat=false;FireEvent('PLAYER_REGEN_ENABLED')
-    assert(Q.launcher and Q.launcher:IsShown() and DL.shortcut:IsShown() and Q.element)
+    assert(Q.launcher and Q.launcher:IsShown() and CP.shortcut:IsShown() and Q.element)
 ''')
 # The Guild icon follows its module, shows the guild crest and toggles the Guild window.
 recruiter, _ = load()
@@ -506,7 +560,7 @@ recruiter.execute(SETUP)
 recruiter.execute(r'''
     local R=addon.ForeverRecruitment
     assert(not Q.actions.recruitment,'Guild starts off, so no icon')
-    ForceTraining();addon:SetModuleEnabled('dungeonLoot',true)
+    ForceTraining();addon:SetModuleEnabled('cooldownProfits',true)
     local b,ring=Q.launcher,Q.ring
     addon:SetModuleEnabled('foreverRecruitment',true)
     assert(Q.count==3 and R.shortcut:GetParent()==ring and R.shortcut:IsShown())
@@ -522,10 +576,10 @@ recruiter.execute(r'''
     C_GuildInfo={GetGuildTabardInfo=function() return nil end};FireEvent('PLAYER_GUILD_UPDATE')
     assert(not crest.emblem:IsShown() and crest.icon.texture=='Interface\\Icons\\INV_Shirt_GuildTabard_01')
     C_GuildInfo=nil
-    -- Clockwise from the top: Class Training, Dungeon Loot, Guild.
+    -- Clockwise from the top: Class Training, Guild, Cooldown Profits.
     Click(b);Advance(1)
-    local x1=Offset(CT.shortcut);local x2=Offset(DL.shortcut);local x3=Offset(R.shortcut)
-    assert(math.abs(x1)<0.01 and x2>0 and x3<0,'third in ring order')
+    local x1=Offset(CT.shortcut);local x2=Offset(R.shortcut);local x3=Offset(CP.shortcut)
+    assert(math.abs(x1)<0.01 and x2>0 and x3<0,'second in ring order')
     Click(R.shortcut);Advance(1)
     assert(not ring:IsShown() and R.window:IsShown() and R.shortcut.pip:IsShown())
     Click(b);Advance(1);Click(R.shortcut);Advance(1)
@@ -551,4 +605,5 @@ deferred_recruiter.execute(r'''
 ''')
 print('PASS Quick Action Keyring look, connectors, presets, layouts, motion, closing rules, keybind and number keys, '
       'keyrings and sub-rings (fan out, replace, hover intent, keyboard), custom spell/item/toy/macro/mount and addon-button slots, '
-      'condensed page and editor, saved settings and validation, revision 1 adoption, Edit Mode and the Guild crest (mock only)')
+      'condensed page and editor, saved settings and validation, revision 1 adoption, removed Dungeon Loot cleanup (slots, settings, imports, keybinding), '
+      'Edit Mode and the Guild crest (mock only)')

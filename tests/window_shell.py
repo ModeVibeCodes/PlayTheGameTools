@@ -110,14 +110,14 @@ assert(w.settingsButton.selected)
 local before=Encode()
 for _,id in ipairs(listed) do Click(w.navigationButtons[id]) end
 Click(w.settingsButton)
-addon:SelectConfigPage('dungeonLoot');w:Hide();w:Show()
-assert(w.selectedPage=='dungeonLoot' and w.pages.dungeonLoot:IsShown())
+addon:SelectConfigPage('cooldownProfits');w:Hide();w:Show()
+assert(w.selectedPage=='cooldownProfits' and w.pages.cooldownProfits:IsShown())
 assert(Encode()==before,'navigation writes no saved settings')
 
 -- Reload banner: hidden until ReloadManager has a request.
 local banner,R=w.reloadBanner,addon.ReloadManager
 assert(not banner:IsShown() and not R:IsPending())
-local host=w.pages.dungeonLoot:GetParent()
+local host=w.pages.cooldownProfits:GetParent()
 local function HostTop() return host.points[#host.points-1][5] end
 local resting=HostTop()
 addon:SelectConfigPage('globalSettings')

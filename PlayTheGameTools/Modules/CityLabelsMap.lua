@@ -53,7 +53,7 @@ end
 function Pin:OnAcquired(entry,style)
     self.entry=entry
     self:UseFrameLevelType("PIN_FRAME_LEVEL_AREA_POI")
-    -- Constant on-screen size at every zoom level, like the Dungeon Loot marker.
+    -- Constant on-screen size at every zoom level.
     self:SetIgnoreGlobalPinScale(true)
     self:SetScalingLimits(1,1,1)
     self:SetSize(style.iconSize,style.iconSize)
