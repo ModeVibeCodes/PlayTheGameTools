@@ -12,11 +12,21 @@ local Public,Number=M.Public,M.Number
 -- rebinds it. In combat nothing in that layer is shown, hidden, moved or
 -- rebound. The swap menu is a plain frame of icons: picking one only equips out
 -- of combat (C_Item.EquipItemByName, not protected then) or queues the pick.
-local ICON,GAP,PAD=36,4,4
+--
+-- Look (user choice, 2026-11-29): no panel behind the bar. In the Blizzard
+-- theme each icon wears Forever's own action-button frame; in the other
+-- themes the icons stand bare with a thin black edge and a soft shadow.
+local ICON,GAP,PAD=36,6,0
 local MENU_ICON,MENU_GAP,MENU_PAD,MENU_LINE=32,4,4,6
 local WIDTH,HEIGHT=PAD*2+ICON*2+GAP,PAD*2+ICON
 local GOLD={1,0.82,0}
 local FALLBACK_ICON=134400 -- the question-mark icon (INV_Misc_QuestionMark)
+-- Forever's action buttons (Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml,
+-- the [Family] template the Camelot game type loads): a 46x45 frame over a
+-- 45x45 icon, rounded off by the icon mask.
+local FRAME_ATLAS,MASK_ATLAS,HOVER_ATLAS="UI-HUD-ActionBar-IconFrame","UI-HUD-ActionBar-IconFrame-Mask","UI-HUD-ActionBar-IconFrame-Mouseover"
+-- Three widening dark rings, a pixel low: darkest next to the icon.
+local SHADOW={0.22,0.13,0.07}
 
 local function Paint(texture,color,alpha) texture:SetColorTexture(color[1],color[2],color[3],alpha or color[4] or 1) end
 
@@ -44,6 +54,50 @@ local function Edges(frame,layer)
 end
 
 local function Native() local T=addon.InterfaceTheme;return T and T.blizzardArt==true end
+
+local function HasAtlas(atlas)
+    if not C_Texture or type(C_Texture.GetAtlasInfo)~="function" then return false end
+    local ok,info=pcall(C_Texture.GetAtlasInfo,atlas)
+    return ok and Public(info) and type(info)=="table"
+end
+
+-- The Blizzard look needs the frame art; without it the icons stay bare.
+local function Framed() return Native() and HasAtlas(FRAME_ATLAS) end
+
+-- What an icon holder (a bar slot or a menu icon) wears around its icon:
+-- "frame" (the action-button frame and mask), "shadow" (the black edge and a
+-- soft shadow) or "edge" (the black edge alone). Art is made on first use; a
+-- frame the client refuses falls back to the shadow.
+local function Dress(b,size,look)
+    if look=="frame" and not b.art then
+        b.art=b:CreateTexture(nil,"OVERLAY")
+        b.art:SetPoint("TOPLEFT");b.art:SetSize(size*46/45,size)
+        if not pcall(b.art.SetAtlas,b.art,FRAME_ATLAS,false) then b.art:Hide();b.art.failed=true end
+        if not b.art.failed and b.CreateMaskTexture and b.icon.AddMaskTexture and HasAtlas(MASK_ATLAS) then
+            local ok,mask=pcall(b.CreateMaskTexture,b)
+            if ok and mask and pcall(mask.SetAtlas,mask,MASK_ATLAS,false) then mask:SetAllPoints(b.icon);b.mask=mask end
+        end
+    end
+    if look=="frame" and b.art.failed then look="shadow" end
+    if look=="shadow" and not b.shadow then
+        b.shadow={}
+        for i,alpha in ipairs(SHADOW) do
+            local t=b:CreateTexture(nil,"BACKGROUND",nil,-i)
+            t:SetPoint("TOPLEFT",-i,i-1);t:SetPoint("BOTTOMRIGHT",i,-i-1)
+            t:SetColorTexture(0,0,0,alpha)
+            b.shadow[i]=t
+        end
+    end
+    local framed=look=="frame"
+    for _,t in ipairs(b.shadow or {}) do t:SetShown(look=="shadow") end
+    if b.art then b.art:SetShown(framed) end
+    if b.mask then
+        if framed and not b.masked then b.icon:AddMaskTexture(b.mask);b.masked=true
+        elseif not framed and b.masked then b.icon:RemoveMaskTexture(b.mask);b.masked=false end
+    end
+    b.edge:SetShown(not framed)
+    b.look=look
+end
 
 -- The bar ----------------------------------------------------------------------
 
@@ -78,16 +132,13 @@ end
 
 function M:CreateFrame()
     if self.frame then return end
-    local T=addon.InterfaceTheme
     local f=CreateFrame("Frame","PlayTheGameToolsTrinketSwapFrame",UIParent)
     self.frame=f
     f:Hide();f:SetSize(WIDTH,HEIGHT);f:SetFrameStrata("MEDIUM");f:SetClampedToScreen(true)
     if f.SetFrameLevel then f:SetFrameLevel(5) end
     -- Position Manager owns dragging; clicks go to the secure layer above.
     f:EnableMouse(false)
-    f.background=f:CreateTexture(nil,"BACKGROUND");f.background:SetAllPoints()
-    addon.Media:PaintSurface(f.background,T.panel,0.9,M.ID)
-    -- No outline around the bar (user choice, 2026-11-29): just the panel and the icons.
+    -- No panel and no outline (user choice, 2026-11-29): just the icons.
     f.slots={}
     for i,slot in ipairs(self.SLOTS) do f.slots[slot]=self:CreateSlot(f,slot,i) end
     -- Cooldown text counts down only while something is cooling down.
@@ -110,16 +161,18 @@ function M:ApplyPosition()
     self.frame:SetPoint("CENTER",UIParent,"CENTER",self.db.x,self.db.y)
 end
 
--- Layout's Style card: Text size rescales the labels, Background hides the panel.
+-- Layout's Style card: Text size rescales the labels. Background is the icons'
+-- backing: the action-button frame in the Blizzard theme, the shadow otherwise;
+-- off leaves each icon with its thin black edge.
 function M:ApplyStyle()
     local f=self.frame
     if not f then return end
     local PM=addon.PositionManager
+    local look=not PM:StyleBackground(M.ID) and "edge" or Framed() and "frame" or "shadow"
     for _,s in pairs(f.slots) do
         for _,t in ipairs({s.time,s.number}) do addon.Media:BindInterfaceFont(t,GameFontHighlight,PM:StyleFontSize(M.ID,t.baseSize),M.ID) end
+        Dress(s,ICON,look)
     end
-    local background=PM:StyleBackground(M.ID)
-    f.background:SetShown(background)
     self:LayoutSecure()
 end
 
@@ -304,16 +357,13 @@ end
 -- line and cooldown are in each icon's tooltip and cooldown swipe.
 function M:CreateMenu()
     if self.menu then return self.menu end
-    local T=addon.InterfaceTheme
     local menu=CreateFrame("Frame","PlayTheGameToolsTrinketSwapMenu",UIParent)
     menu:Hide();menu:SetFrameStrata("DIALOG");menu:SetClampedToScreen(true);menu:EnableMouse(true)
+    -- The Blizzard theme opens it on the tooltip backdrop; the other themes
+    -- show bare shadowed icons, like the bar. The menu frame still takes the
+    -- mouse between them, so moving from icon to icon keeps it open.
     local W=addon.ConfigWidgets
     menu.native=(Native() and W and type(W.BlizzardBackdrop)=="function" and W.BlizzardBackdrop(menu,"tooltip")) and true or false
-    if not menu.native then
-        menu.bg=menu:CreateTexture(nil,"BACKGROUND");menu.bg:SetAllPoints()
-        addon.Media:PaintSurface(menu.bg,T.panel,0.96,M.ID)
-        menu.edge=Edges(menu,"BORDER");menu.edge:SetColor(T.lineStrong)
-    end
     menu.buttons={}
     -- It closes once the mouse has been over neither the bar nor the menu for a moment.
     menu:SetScript("OnUpdate",function(frame,elapsed)
@@ -355,9 +405,16 @@ function M:MenuButton(index)
     b.over=CreateFrame("Frame",nil,b);b.over:SetAllPoints();b.over:EnableMouse(false)
     if b.over.SetFrameLevel and b.GetFrameLevel then b.over:SetFrameLevel(b:GetFrameLevel()+3) end
     b.waiting=Edges(b.over);b.waiting:SetColor(GOLD);b.waiting:SetShown(false)
-    -- The item button highlight (Blizzard_ItemButton/Shared/ItemButtonTemplate.xml).
-    b.highlight=b:CreateTexture(nil,"HIGHLIGHT");b.highlight:SetAllPoints()
-    b.highlight:SetTexture("Interface\\Buttons\\ButtonHilight-Square");b.highlight:SetBlendMode("ADD")
+    Dress(b,MENU_ICON,Framed() and "frame" or "shadow")
+    -- Framed, the action button's own highlight; otherwise the item button
+    -- highlight (Blizzard_ItemButton/Shared/ItemButtonTemplate.xml).
+    b.highlight=b:CreateTexture(nil,"HIGHLIGHT")
+    if b.look=="frame" and HasAtlas(HOVER_ATLAS) and pcall(b.highlight.SetAtlas,b.highlight,HOVER_ATLAS,false) then
+        b.highlight:SetPoint("TOPLEFT");b.highlight:SetSize(MENU_ICON*46/45,MENU_ICON)
+    else
+        b.highlight:SetAllPoints()
+        b.highlight:SetTexture("Interface\\Buttons\\ButtonHilight-Square");b.highlight:SetBlendMode("ADD")
+    end
     b:SetScript("OnClick",function(button)
         if not button.entry or not self.menuSlot then return end
         if self:Pick(self.menuSlot,button.entry) then

@@ -25,8 +25,10 @@
   one to see the trinkets in your bags and click one to put it in that slot.
   In combat your pick waits on the slot and goes on when combat ends;
   right-click the slot to cancel it. Shows each trinket's icon and cooldown,
-  including the 30-second wait after equipping. Turn it on from sidebar
-  **Trinket Swap**; move and style it in **Layout**.
+  including the 30-second wait after equipping. No dark panel behind it: in
+  the Blizzard theme each icon has the action bar's own button frame, in the
+  other themes the icons stand bare with a soft shadow. Turn it on from
+  sidebar **Trinket Swap**; move and style it in **Layout**.
 - **Quick Action Keyring**: the new name for Quick Actions. A cleaner
   default look (thin steel borders, short dark lines between icons, no dark
   circle behind them), with style presets and several connector styles.
