@@ -78,6 +78,9 @@ for _,group in ipairs(nav.groups) do
         local px,x=nav.px,row.up.points[#row.up.points][4]
         assert(math.abs(x+px/2-9)<1e-9,'trunk centred under the icon')
         assert(row.branch:GetHeight()==px and row.up:GetWidth()==px,'trunk and branch share one pixel weight')
+        assert(row.up.snapToPixelGrid==false and row.branch.snapToPixelGrid==false,'unsnapped: a one-pixel line never rounds away')
+        local branchEnd=row.branch.points[#row.branch.points][4]+row.branch:GetWidth()
+        assert(math.abs(branchEnd-(x+16.5))<1e-9,'branches end 16.5 units from the trunk')
         local upEnd=-row.up:GetHeight()
         local branchTop=row.branch.points[#row.branch.points][5]
         if row.last then

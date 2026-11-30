@@ -77,9 +77,12 @@ works for later Lua changes.
   and `globalMedia.texture` are read again; `globalMedia.border` and
   `overrides` stay kept and unread. Category IDs are not saved; `timers`,
   `qualityOfLife` and `guildTools` retired.
-- **Branch lines** are plain colour textures snapped to whole pixels, at least
-  one physical pixel thick (`PixelUtil.GetNearestPixelSize`), and re-measured
-  when the window opens or the UI scale changes. A line thinner than a pixel
+- **Branch lines** are plain colour textures exactly one physical pixel thick
+  (`PixelUtil.GetNearestPixelSize`), re-measured when the window opens or the
+  UI scale changes, and drawn with pixel snapping off: snapping could round a
+  one-pixel line at a fractional position to nothing (the centred trunk
+  vanished in game), while an unsnapped one-pixel solid line always covers
+  exactly one pixel. Branches run 16.5 units from the trunk. A line thinner than a pixel
   is rounded away by the client and does not draw; the first native test
   showed missing branches and brighter textured corners, so the last row now
   ends in an elbow drawn from the same lines. Pieces butt together and never

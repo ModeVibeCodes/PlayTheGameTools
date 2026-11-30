@@ -21,7 +21,7 @@ local ICON, ICON_X = 16, 1                    -- icons sit flush left; their cen
 local TRUNK_CENTER = ICON_X + ICON / 2       -- the trunk is centred under the icon (x = 9)
 local TRUNK_TOP = HEAD_H / 2 + ICON / 2 - 1    -- it starts just under the glyph, inside the icon's empty foot
 local GROUP_NAME_X, NAME_X = 24, 42           -- group names follow the icon; module names are indented
-local BRANCH_END = 34                         -- branches stop 8 units short of the name
+local BRANCH_LENGTH = 16.5                    -- from the trunk toward the name (65% of the first build's)
 local MARK, MARK_RIGHT = 9, 10                -- the on/off socket
 local FOLD = 20                               -- the plus's hit area; centred on the socket column
 local FOLD_RIGHT = MARK_RIGHT + MARK / 2 - FOLD / 2
@@ -185,11 +185,16 @@ function addon:CreateNavigation(parent, select)
     function home:Paint() PaintPageRow(self, "home") end
     function settings:Paint() PaintPageRow(self, "globalSettings") end
 
-    -- Every line is a plain colour texture snapped to whole pixels, so a
-    -- trunk piece, a branch and an elbow always share one weight.
+    -- Every line is a plain colour texture exactly one physical pixel thick
+    -- (PixelSize), so a trunk piece, a branch and an elbow share one weight.
+    -- Pixel snapping is off on purpose: snapping rounds each edge on its own,
+    -- and a one-pixel line at a fractional position could round to no width
+    -- and vanish (the centred trunk did, in game). Unsnapped, a one-pixel-wide
+    -- solid quad always covers exactly one pixel column wherever it sits, and
+    -- a plain colour has nothing to blur.
     local function LineTexture(parent, layer)
         local texture = parent:CreateTexture(nil, layer or "BORDER")
-        if texture.SetSnapToPixelGrid then texture:SetSnapToPixelGrid(true) end
+        if texture.SetSnapToPixelGrid then texture:SetSnapToPixelGrid(false) end
         if texture.SetTexelSnappingBias then texture:SetTexelSnappingBias(0) end
         Solid(texture, line)
         return texture
@@ -209,10 +214,10 @@ function addon:CreateNavigation(parent, select)
         local g = { center = center }
         if row.last then
             g.up = center - 2 * px
-            g.branchX, g.branch = x + 2 * px, BRANCH_END - x - 2 * px
+            g.branchX, g.branch = x + 2 * px, BRANCH_LENGTH - 2 * px
         else
             g.up = center
-            g.branchX, g.branch = x, BRANCH_END - x
+            g.branchX, g.branch = x, BRANCH_LENGTH
             g.down = ROW_STEP - center - px
         end
         return g
