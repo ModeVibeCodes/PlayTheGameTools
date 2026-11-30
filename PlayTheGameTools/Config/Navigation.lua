@@ -18,7 +18,8 @@ local Motion = addon.Motion
 local ROW_H, ROW_STEP = 24, 25                -- module rows, 1 unit apart
 local HEAD_H, HEAD_GAP, GROUP_GAP = 22, 1, 4  -- group heads and the space between groups
 local ICON, ICON_X = 16, 1                    -- icons sit flush left; their centre is x = 9
-local TRUNK_X = 8                             -- the trunk runs under the icon's centre
+local TRUNK_CENTER = ICON_X + ICON / 2       -- the trunk is centred under the icon (x = 9)
+local TRUNK_TOP = HEAD_H / 2 + ICON / 2 - 1    -- it starts just under the glyph, inside the icon's empty foot
 local GROUP_NAME_X, NAME_X = 24, 42           -- group names follow the icon; module names are indented
 local BRANCH_END = 34                         -- branches stop 8 units short of the name
 local MARK, MARK_RIGHT = 9, 10                -- the on/off socket
@@ -194,19 +195,50 @@ function addon:CreateNavigation(parent, select)
         return texture
     end
 
-    -- Places one module row's lines at a given draw-in state. vertical and
-    -- branch run 0..1 (how much of each line is drawn); alpha fades the name
-    -- and socket. Lit segments scale with the selection's own draw-in.
+    -- Line geometry, in whole pixels (px is one physical pixel). Pieces butt
+    -- together and never overlap: two translucent lines drawn over the same
+    -- pixel read brighter, which showed as a knot at every join.
+    --   up     the trunk from the row's top down to the branch
+    --   branch from the trunk out toward the name, at the row's centre line
+    --   down   the trunk from under the branch to the next row (not the last row)
+    --   soft   the last row only: one diagonal pixel that rounds the elbow. Its
+    --          trunk stops two pixels short and its branch starts two pixels in.
+    local function Geometry(row)
+        local px, center = nav.px, ROW_H / 2
+        local x = nav.trunkX
+        local g = { center = center }
+        if row.last then
+            g.up = center - 2 * px
+            g.branchX, g.branch = x + 2 * px, BRANCH_END - x - 2 * px
+        else
+            g.up = center
+            g.branchX, g.branch = x, BRANCH_END - x
+            g.down = ROW_STEP - center - px
+        end
+        return g
+    end
+    local function PlaceRow(row)
+        local px, x, g = nav.px, nav.trunkX, Geometry(row)
+        row.up:ClearAllPoints(); row.up:SetPoint("TOPLEFT", x, 0)
+        row.branch:ClearAllPoints(); row.branch:SetPoint("TOPLEFT", g.branchX, -g.center)
+        if row.down then row.down:ClearAllPoints(); row.down:SetPoint("TOPLEFT", x, -(g.center + px)) end
+        if row.soft then
+            row.soft:ClearAllPoints(); row.soft:SetPoint("TOPLEFT", x + px, -(g.center - px)); row.soft:SetSize(px, px)
+        end
+        row.geometry = g
+    end
+
+    -- Sizes one module row's lines for its draw-in state. vertical and branch
+    -- run 0..1 (how much of each line is drawn); fade fades the name and
+    -- socket. Lit segments scale with the selection's own draw-in.
     local function DrawRow(row)
-        local px = nav.px
+        local px, g = nav.px, row.geometry
         local vertical, branch = row.drawVertical or 1, row.drawBranch or 1
         local litUp, litDown, litBranch = row.litUp or 1, row.litDown or 1, row.litBranch or 1
-        local center = ROW_H / 2
-        -- The piece above the branch reaches one line-width past it, so the
-        -- trunk and branch always meet (the last row's elbow is the same join).
-        row.up:SetSize(px, math.max(0.001, (center + px) * vertical * litUp))
-        if row.down then row.down:SetSize(px, math.max(0.001, (ROW_STEP - center) * vertical * litDown)) end
-        row.branch:SetSize(math.max(0.001, (BRANCH_END - TRUNK_X) * branch * litBranch), px)
+        row.up:SetSize(px, math.max(0.001, g.up * vertical * litUp))
+        if row.down then row.down:SetSize(px, math.max(0.001, g.down * vertical * litDown)) end
+        row.branch:SetSize(math.max(0.001, g.branch * branch * litBranch), px)
+        if row.soft then row.soft:SetShown(vertical * litUp >= 1 and branch * litBranch > 0) end
         row.label:SetAlpha(row.fade or 1)
         row.socket:SetAlpha(row.fade or 1)
     end
@@ -223,14 +255,11 @@ function addon:CreateNavigation(parent, select)
         row.label:SetText(module.title)
         row.socket = Socket(row)
         row.socket:SetPoint("RIGHT", -MARK_RIGHT, 0)
-        -- Lines: a trunk piece above the branch, one below it (not on the last
-        -- row, where the trunk ends in an elbow), and the branch, which starts
-        -- on the trunk so the two always join.
-        row.up = LineTexture(row); row.up:SetPoint("TOPLEFT", TRUNK_X, 0)
-        row.branch = LineTexture(row); row.branch:SetPoint("TOPLEFT", TRUNK_X, -(ROW_H / 2))
-        if not row.last then
-            row.down = LineTexture(row); row.down:SetPoint("TOPLEFT", TRUNK_X, -(ROW_H / 2))
-        end
+        -- Lines (placed in whole pixels by PlaceRow): the trunk above the
+        -- branch, the branch, and the trunk below it; the last row ends the
+        -- trunk in a softened elbow instead.
+        row.up, row.branch = LineTexture(row), LineTexture(row)
+        if row.last then row.soft = LineTexture(row) else row.down = LineTexture(row) end
         row:SetScript("OnClick", function() select(id) end)
         row:SetScript("OnEnter", function(self) self.hovered = true; nav:PaintRow(self) end)
         row:SetScript("OnLeave", function(self) self.hovered = false; nav:PaintRow(self) end)
@@ -255,6 +284,8 @@ function addon:CreateNavigation(parent, select)
         -- Hover tints a branch partway toward the lit colour.
         local branchColor = selected and lit or (row.hovered and { lit[1], lit[2], lit[3], 0.35 }) or base
         Solid(row.branch, branchColor)
+        -- The elbow's corner pixel joins the trunk and branch: lit with the path.
+        if row.soft then Solid(row.soft, upLit and lit or branchColor) end
     end
 
     local function Group(categoryID, ids)
@@ -293,7 +324,7 @@ function addon:CreateNavigation(parent, select)
         group.fold = fold
         -- The trunk starts just under the icon.
         group.connector = LineTexture(head)
-        group.connector:SetPoint("TOPLEFT", TRUNK_X, -(HEAD_H / 2 + ICON / 2 + 1))
+        -- Placed by Layout, centred under the icon in whole pixels.
         local body = CreateFrame("Frame", nil, block)
         body:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -HEAD_GAP); body:SetPoint("TOPRIGHT", head, "BOTTOMRIGHT", 0, -HEAD_GAP)
         if body.SetClipsChildren then body:SetClipsChildren(true) end
@@ -321,7 +352,16 @@ function addon:CreateNavigation(parent, select)
     function nav:Layout()
         local width = math.max(1, scroll:GetWidth())
         content:SetWidth(width)
-        self.px = PixelSize(content)
+        -- Re-place the lines whenever the pixel size changes (window scale,
+        -- UI scale): the trunk's centre stays under the icon's centre.
+        local px = PixelSize(content)
+        if px ~= self.px then
+            self.px, self.trunkX = px, TRUNK_CENTER - px / 2
+            for _, group in ipairs(self.groups) do
+                group.connector:ClearAllPoints(); group.connector:SetPoint("TOPLEFT", self.trunkX, -TRUNK_TOP)
+                for _, row in ipairs(group.rows) do PlaceRow(row) end
+            end
+        end
         local y = ROW_STEP + GROUP_GAP
         for _, group in ipairs(self.groups) do
             local bodyHeight = group.full * group.p
@@ -332,7 +372,7 @@ function addon:CreateNavigation(parent, select)
             group.body:SetShown(group.p > 0)
             local height = HEAD_H + HEAD_GAP + bodyHeight
             group.block:SetHeight(height)
-            group.connector:SetSize(self.px, math.max(0.001, (HEAD_H / 2 - ICON / 2 - 1 + HEAD_GAP) * Clamp(group.connectorDraw or 1)))
+            group.connector:SetSize(self.px, math.max(0.001, (HEAD_H - TRUNK_TOP + HEAD_GAP) * Clamp(group.connectorDraw or 1)))
             for _, row in ipairs(group.rows) do DrawRow(row) end
             y = y + height + GROUP_GAP
         end

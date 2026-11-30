@@ -74,9 +74,22 @@ for _,group in ipairs(nav.groups) do
         assert(row==w.sidebarModuleButtons[row.id] and row==w.navigationButtons[row.id])
         assert(row.label:GetText()==addon.modules[row.id].title and row.label.points[1][4]==42,'module names indented past the group name')
         if i>1 then assert(group.rows[i-1].label:GetText():lower()<row.label:GetText():lower(),'A to Z within '..group.id) end
-        assert(row.socket and row.last==(i==#group.rows) and (row.down==nil)==row.last and row.corner==nil,'socket; the last row ends the trunk in an elbow')
-        assert(row.branch.points[1][4]==row.up.points[1][4],'every branch starts on the trunk')
-        assert(row.branch:GetHeight()>0 and row.up:GetWidth()==row.branch:GetHeight(),'trunk and branch share one weight')
+        assert(row.socket and row.last==(i==#group.rows) and (row.down==nil)==row.last and (row.soft~=nil)==row.last,'socket; the last row ends the trunk in a softened elbow')
+        local px,x=nav.px,row.up.points[#row.up.points][4]
+        assert(math.abs(x+px/2-9)<1e-9,'trunk centred under the icon')
+        assert(row.branch:GetHeight()==px and row.up:GetWidth()==px,'trunk and branch share one pixel weight')
+        local upEnd=-row.up:GetHeight()
+        local branchTop=row.branch.points[#row.branch.points][5]
+        if row.last then
+            local soft=row.soft.points[#row.soft.points]
+            assert(math.abs(upEnd-(branchTop+2*px))<1e-9 and row.branch.points[#row.branch.points][4]==x+2*px,'elbow: trunk stops two pixels short, branch starts two pixels in')
+            assert(soft[4]==x+px and math.abs(soft[5]-(branchTop+px))<1e-9 and row.soft:GetWidth()==px,'one diagonal pixel rounds the elbow')
+        else
+            local downTop=row.down.points[#row.down.points][5]
+            assert(math.abs(upEnd-branchTop)<1e-9 and math.abs(downTop-(branchTop-px))<1e-9,'trunk pieces butt against the branch, never overlap it')
+            assert(row.branch.points[#row.branch.points][4]==x,'the branch starts on the trunk')
+            assert(math.abs(downTop-row.down:GetHeight()-(-25))<1e-9,'the lower piece reaches the next row exactly')
+        end
     end
 end
 assert(seen==#listed)
@@ -92,8 +105,8 @@ assert(math.abs(socketCenter-foldCenter)<0.01,'plus centred on the socket column
 -- Branch lines are faint; the line under the icon starts the trunk.
 local T=addon.InterfaceTheme
 assert(T.navLine[4]<T.navLineActive[4] and combat.rows[1].branch.color[4]==T.navLine[4],'faint branches while Home is open')
-local last=combat.rows[#combat.rows]
-assert(math.abs(last.up:GetHeight()-(12+nav.px))<1e-6,'the elbow: the last trunk piece meets its branch')
+local con=combat.connector.points[#combat.connector.points]
+assert(con[5]==-(11+8-1) and math.abs(con[4]+nav.px/2-9)<1e-9 and math.abs(combat.connector:GetHeight()-(22-18+1))<1e-9,'the trunk starts just under the icon, centred, and reaches the first row')
 
 -- Sockets follow the module switch; the name dims when off.
 local timerRow=w.navigationButtons.combatTimer

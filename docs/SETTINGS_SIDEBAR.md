@@ -82,7 +82,11 @@ works for later Lua changes.
   when the window opens or the UI scale changes. A line thinner than a pixel
   is rounded away by the client and does not draw; the first native test
   showed missing branches and brighter textured corners, so the last row now
-  ends in a plain elbow drawn from the same lines.
+  ends in an elbow drawn from the same lines. Pieces butt together and never
+  overlap (overlapping translucent lines showed as bright knots); the trunk is
+  centred under the icon at any scale and starts just under its glyph; and
+  the elbow is softened by one diagonal pixel (the trunk stops two pixels
+  short, the branch starts two pixels in).
 - **Line strength** (`navLine`, `navLineActive` in Config/Theme.lua): faint
   everywhere (Blizzard 0.24, Modern 0.10), full strength (0.38, 0.16) in the
   active group, the one holding the open module or the only group left open.
