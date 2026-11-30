@@ -26,6 +26,10 @@ local MARK, MARK_RIGHT = 9, 10                -- the on/off socket
 local FOLD = 20                               -- the plus's hit area; centred on the socket column
 local FOLD_RIGHT = MARK_RIGHT + MARK / 2 - FOLD / 2
 local OPEN_TIME, RETRACT_TIME, STAGGER = 0.2, 0.1, 0.05
+local CONNECTOR = HEAD_H - TRUNK_TOP + HEAD_GAP -- the trunk under the icon, down to the first row
+-- The lit path's trace: the old branch pulls back, the head runs along the
+-- trunk (LIT_STEP per row it passes), then the new branch draws out.
+local LIT_RETRACT, LIT_STEP, LIT_GROW = 0.08, 0.045, 0.22
 
 local N = {}
 addon.Navigation = N
@@ -200,6 +204,27 @@ function addon:CreateNavigation(parent, select)
         return texture
     end
 
+    -- Each line is two textures end to end: the lit part (from the start of
+    -- the line) and the faint rest. They butt, never overlap, so the gold path
+    -- can stop partway along a line while the faint line carries on past it.
+    local function LitTexture(parent)
+        local texture = LineTexture(parent)
+        Solid(texture, lit)
+        return texture
+    end
+    -- Places one part of a line at (x, y) below the parent's top left; a part
+    -- with no length hides. Points move only when the offset changes.
+    local function Span(texture, x, y, width, height)
+        if width < 0.001 or height < 0.001 then texture:Hide(); return end
+        if texture.spanX ~= x or texture.spanY ~= y then
+            texture:ClearAllPoints(); texture:SetPoint("TOPLEFT", x, -y)
+            texture.spanX, texture.spanY = x, y
+        end
+        texture:SetSize(width, height)
+        texture:Show()
+    end
+    local function Part(value, length) return math.max(0, math.min(length, value)) end
+
     -- Line geometry, in whole pixels (px is one physical pixel). Pieces butt
     -- together and never overlap: two translucent lines drawn over the same
     -- pixel read brighter, which showed as a knot at every join.
@@ -226,26 +251,61 @@ function addon:CreateNavigation(parent, select)
     end
     local function PlaceRow(row)
         local px, x, g = nav.px, nav.trunkX, Geometry(row)
-        row.up:ClearAllPoints(); row.up:SetPoint("TOPLEFT", x, 0)
-        row.branch:ClearAllPoints(); row.branch:SetPoint("TOPLEFT", g.branchX, -g.center)
-        if row.down then row.down:ClearAllPoints(); row.down:SetPoint("TOPLEFT", x, -(g.center + px)) end
         if row.soft then
             row.soft:ClearAllPoints(); row.soft:SetPoint("TOPLEFT", x + px, -(g.center - px)); row.soft:SetSize(px, px)
         end
         row.geometry = g
     end
 
-    -- Sizes one module row's lines for its draw-in state. vertical and branch
-    -- run 0..1 (how much of each line is drawn); fade fades the name and
-    -- socket. Lit segments scale with the selection's own draw-in.
-    local function DrawRow(row)
-        local px, g = nav.px, row.geometry
+    -- The lit path is a head running along the trunk. group.litPos counts
+    -- rows: 0 lights nothing, k lights the trunk from the icon down to row
+    -- k's junction, and fractions sit between. Head(group) turns it into a
+    -- distance down the trunk from the top of the icon's connector.
+    local function Junction(group, k)
+        if k <= 0 then return 0 end
+        return CONNECTOR + (k - 1) * ROW_STEP + group.rows[k].geometry.up
+    end
+    local function Head(group)
+        local count = #group.rows
+        local pos = math.max(0, math.min(count, group.litPos or 0))
+        local k = math.floor(pos)
+        if k >= count then return Junction(group, count) end
+        return Junction(group, k) + (Junction(group, k + 1) - Junction(group, k)) * (pos - k)
+    end
+
+    -- The elbow's corner pixel joins the trunk and branch: lit with the path.
+    local function SoftColor(row, on)
+        row.softLit = on
+        Solid(row.soft, on and lit or row.branchBase or line)
+    end
+
+    -- Sizes one module row's lines. vertical and branch run 0..1 (how much
+    -- of each line is drawn in); fade fades the name and socket. head is the
+    -- lit path's distance down the trunk; row.litBranch (0..1) is how much of
+    -- this row's branch is lit. A lit part never outruns its drawn line.
+    local function DrawRow(row, head)
+        local px, x, g = nav.px, nav.trunkX, row.geometry
         local vertical, branch = row.drawVertical or 1, row.drawBranch or 1
-        local litUp, litDown, litBranch = row.litUp or 1, row.litDown or 1, row.litBranch or 1
-        row.up:SetSize(px, math.max(0.001, g.up * vertical * litUp))
-        if row.down then row.down:SetSize(px, math.max(0.001, g.down * vertical * litDown)) end
-        row.branch:SetSize(math.max(0.001, g.branch * branch * litBranch), px)
-        if row.soft then row.soft:SetShown(vertical * litUp >= 1 and branch * litBranch > 0) end
+        local top = CONNECTOR + (row.index - 1) * ROW_STEP
+        local drawn = g.up * vertical
+        local litLength = math.min(drawn, Part(head - top, g.up))
+        Span(row.upLit, x, 0, px, litLength)
+        Span(row.up, x, litLength, px, drawn - litLength)
+        if row.down then
+            drawn = g.down * vertical
+            litLength = math.min(drawn, Part(head - top - g.up, g.down))
+            Span(row.downLit, x, g.up, px, litLength)
+            Span(row.down, x, g.up + litLength, px, drawn - litLength)
+        end
+        drawn = g.branch * branch
+        litLength = math.min(drawn, g.branch * Clamp(row.litBranch or 0))
+        Span(row.branchLit, g.branchX, g.center, litLength, px)
+        Span(row.branch, g.branchX + litLength, g.center, drawn - litLength, px)
+        if row.soft then
+            row.soft:SetShown(vertical >= 1 and drawn > 0)
+            local on = head >= top + g.up and (row.litBranch or 0) > 0
+            if on ~= row.softLit then SoftColor(row, on) end
+        end
         row.label:SetAlpha(row.fade or 1)
         row.socket:SetAlpha(row.fade or 1)
     end
@@ -266,7 +326,8 @@ function addon:CreateNavigation(parent, select)
         -- branch, the branch, and the trunk below it; the last row ends the
         -- trunk in a softened elbow instead.
         row.up, row.branch = LineTexture(row), LineTexture(row)
-        if row.last then row.soft = LineTexture(row) else row.down = LineTexture(row) end
+        row.upLit, row.branchLit = LitTexture(row), LitTexture(row)
+        if row.last then row.soft = LineTexture(row) else row.down, row.downLit = LineTexture(row), LitTexture(row) end
         row:SetScript("OnClick", function() select(id) end)
         row:SetScript("OnEnter", function(self) self.hovered = true; nav:PaintRow(self) end)
         row:SetScript("OnLeave", function(self) self.hovered = false; nav:PaintRow(self) end)
@@ -279,20 +340,17 @@ function addon:CreateNavigation(parent, select)
     function nav:PaintRow(row)
         local selected = self.selected == row.id
         local group = row.group
-        local selIndex = group.selIndex
         local color = selected and T.highlight or (row.hovered and T.text) or (row.on and rest) or T.muted
         row.label:SetTextColor(color[1], color[2], color[3], 1)
-        -- Lit path: the trunk from the group icon down to the open module, and its branch.
-        local upLit = selIndex and row.index <= selIndex
-        local downLit = selIndex and row.index < selIndex
+        -- The faint parts. The lit path (the trunk from the group icon down to
+        -- the open module, and its branch) is laid along them by DrawRow.
         local base = Base(group)
-        Solid(row.up, upLit and lit or base)
-        if row.down then Solid(row.down, downLit and lit or base) end
+        Solid(row.up, base)
+        if row.down then Solid(row.down, base) end
         -- Hover tints a branch partway toward the lit colour.
-        local branchColor = selected and lit or (row.hovered and { lit[1], lit[2], lit[3], 0.35 }) or base
-        Solid(row.branch, branchColor)
-        -- The elbow's corner pixel joins the trunk and branch: lit with the path.
-        if row.soft then Solid(row.soft, upLit and lit or branchColor) end
+        row.branchBase = row.hovered and { lit[1], lit[2], lit[3], 0.35 } or base
+        Solid(row.branch, row.branchBase)
+        if row.soft then SoftColor(row, row.softLit == true) end
     end
 
     local function Group(categoryID, ids)
@@ -330,7 +388,8 @@ function addon:CreateNavigation(parent, select)
         fold:SetScript("OnLeave", function(self) self.hovered = false; nav:PaintGroup(group) end)
         group.fold = fold
         -- The trunk starts just under the icon.
-        group.connector = LineTexture(head)
+        group.connector, group.connectorLit = LineTexture(head), LitTexture(head)
+        group.litPos = 0
         -- Placed by Layout, centred under the icon in whole pixels.
         local body = CreateFrame("Frame", nil, block)
         body:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -HEAD_GAP); body:SetPoint("TOPRIGHT", head, "BOTTOMRIGHT", 0, -HEAD_GAP)
@@ -350,9 +409,7 @@ function addon:CreateNavigation(parent, select)
         name.label:SetTextColor(heading[1], heading[2], heading[3], 1)
         Tint(name.icon, group.selIndex and T.primary or T.secondary)
         Tint(fold.plus, T.text, fold.hovered and 0.8 or (group.open and 0.3 or 0.55))
-        local connectorLit = group.selIndex ~= nil
-        Solid(group.connector, connectorLit and lit or Base(group))
-        group.connector:SetShown(group.p > 0)
+        Solid(group.connector, Base(group))
     end
 
     -- Positions every group for the current open fractions (animated or not).
@@ -365,7 +422,6 @@ function addon:CreateNavigation(parent, select)
         if px ~= self.px then
             self.px, self.trunkX = px, TRUNK_CENTER - px / 2
             for _, group in ipairs(self.groups) do
-                group.connector:ClearAllPoints(); group.connector:SetPoint("TOPLEFT", self.trunkX, -TRUNK_TOP)
                 for _, row in ipairs(group.rows) do PlaceRow(row) end
             end
         end
@@ -379,8 +435,13 @@ function addon:CreateNavigation(parent, select)
             group.body:SetShown(group.p > 0)
             local height = HEAD_H + HEAD_GAP + bodyHeight
             group.block:SetHeight(height)
-            group.connector:SetSize(self.px, math.max(0.001, (HEAD_H - TRUNK_TOP + HEAD_GAP) * Clamp(group.connectorDraw or 1)))
-            for _, row in ipairs(group.rows) do DrawRow(row) end
+            -- The trunk under the icon shows while any of the group does.
+            local head = Head(group)
+            local drawn = group.p > 0 and CONNECTOR * Clamp(group.connectorDraw or 1) or 0
+            local litLength = math.min(drawn, Part(head, CONNECTOR))
+            Span(group.connectorLit, self.trunkX, TRUNK_TOP, self.px, litLength)
+            Span(group.connector, self.trunkX, TRUNK_TOP + litLength, self.px, drawn - litLength)
+            for _, row in ipairs(group.rows) do DrawRow(row, head) end
             y = y + height + GROUP_GAP
         end
         content:SetHeight(y)
@@ -495,10 +556,26 @@ function addon:CreateNavigation(parent, select)
         end
     end
 
-    -- Marks the open page. A new module selection lights its path from the
-    -- group icon down to its branch.
+    -- The lit path at rest: each group's head stops at its open module, whose
+    -- branch alone is lit; a group without the open module has no lit path.
+    local function SettleLit()
+        for _, group in ipairs(nav.groups) do
+            group.litPos = group.selIndex or 0
+            for index, row in ipairs(group.rows) do row.litBranch = index == group.selIndex and 1 or 0 end
+        end
+    end
+
+    -- Marks the open page. A new module selection traces its lit path. From
+    -- another module of the same group the path never resets: the old branch
+    -- pulls back, the head runs up or down the trunk to the new row and its
+    -- branch draws out. Otherwise it draws down from the group icon, and the
+    -- group that held the old selection goes faint.
     function nav:SetSelected(id)
+        -- A trace still running lands first, so the next one starts from the
+        -- path the last selection settled on.
+        Motion:Finish("navigation:lit")
         local previous = self.selected
+        local before = previous and self.rows[previous]
         self.selected = id
         for _, group in ipairs(self.groups) do
             group.selIndex = nil
@@ -506,34 +583,26 @@ function addon:CreateNavigation(parent, select)
                 if row.id == id then group.selIndex = index end
             end
         end
+        SettleLit()
         local row = self.rows[id]
         if row and previous ~= id then
             local group = row.group
-            local selIndex = group.selIndex
-            Motion:Start("navigation:lit", { duration = 0.06 + STAGGER * selIndex + 0.25, ease = Motion.Linear, update = function(_, t)
-                local now = t * (0.06 + STAGGER * selIndex + 0.25)
-                group.connectorDraw = Clamp(now / 0.06)
-                for index, each in ipairs(group.rows) do
-                    local base = 0.06 + (index - 1) * STAGGER * 0.9
-                    if index < selIndex then
-                        each.litUp = Clamp((now - base) / 0.09); each.litDown = each.litUp; each.litBranch = 1
-                    elseif index == selIndex then
-                        each.litUp = Clamp((now - base) / 0.09); each.litDown = 1
-                        each.litBranch = Motion.OutQuint(Clamp((now - base - 0.05) / 0.2))
-                    else
-                        each.litUp, each.litDown, each.litBranch = 1, 1, 1
-                    end
-                end
+            local to = group.selIndex
+            local old = before and before.group == group and before or nil
+            local from = old and old.index or 0
+            local retract = old and LIT_RETRACT or 0
+            local travel = math.abs(to - from) * LIT_STEP
+            local duration = retract + travel + LIT_GROW
+            Motion:Start("navigation:lit", { duration = duration, ease = Motion.Linear, update = function(_, t)
+                local now = t * duration
+                if old then old.litBranch = 1 - Clamp(now / retract) end
+                group.litPos = from + (to - from) * Clamp((now - retract) / travel)
+                row.litBranch = Motion.OutQuint(Clamp((now - retract - travel) / LIT_GROW))
                 nav:Layout()
-            end, done = function()
-                for _, group2 in ipairs(nav.groups) do
-                    group2.connectorDraw = 1
-                    for _, each in ipairs(group2.rows) do each.litUp, each.litDown, each.litBranch = 1, 1, 1 end
-                end
-                nav:Layout()
-            end })
+            end, done = function() SettleLit(); nav:Layout() end })
         end
         self:Refresh()
+        self:Layout()
     end
 
     -- Colours, socket states and lit path; animates a socket that just turned on.

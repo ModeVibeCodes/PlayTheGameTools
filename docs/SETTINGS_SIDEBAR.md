@@ -56,7 +56,9 @@ works for later Lua changes.
   value is not rewritten.
 - **Motion.** Page entrance (header fades and rises 8 units over 220 ms, the
   body follows 70 ms later over 280 ms), branches drawing out on unfold and
-  pulling back on fold, the lit path tracing to a newly opened module, the
+  pulling back on fold, the lit path tracing to a newly opened module (within
+  one group it never resets: the old branch pulls back, the gold runs up or
+  down the trunk to the new row, then its branch draws out), the
   gem setting when a module turns on, the plus spinning and the search list
   unfolding. All answer a click; nothing moves on its own. **Settings >
   Appearance > Animations** turns them all off.
@@ -99,7 +101,8 @@ works for later Lua changes.
 - **Line strength** (`navLine`, `navLineActive` in Config/Theme.lua): faint
   everywhere (Blizzard 0.24, Modern 0.10), full strength (0.38, 0.16) in the
   active group, the one holding the open module or the only group left open.
-  The lit path to the open module stays gold.
+  The lit path to the open module stays gold. Each line is a lit part and a
+  faint part end to end, so the gold can stop partway along a line.
 - **Fold state** is `addon.navigationFolds` (session only). Animations always
   start from that state, never from what a half-finished animation shows.
 - **Forever APIs used**, checked in the `forever` branch of Blizzard's UI source
@@ -152,7 +155,14 @@ Font/Texture defaults and Optimizations' pause. Run `python tools/run_tests.py`.
    state:** out of combat. **Confirmation:** the name lights and a gold line
    traces from the Combat icon to Threat Meter's branch; the page header shows
    the Combat icon and name above the title; off empties the socket and mutes
-   other off names, on sets the gem with a short drop-in.
+   other off names, on sets the gem with a short drop-in. Then click Combat's
+   first module, its last, and the first again, then a Utility module (with
+   Settings > Appearance > Animations on): going to the last, the first
+   module's gold branch pulls back and the gold runs on down the trunk from
+   there (the line from the icon stays gold; nothing redraws from the top),
+   then the last branch draws out; going back, the gold runs back up the
+   trunk and leaves it faint below. The Utility click turns Combat's path
+   faint and draws from the Utility icon.
 3. **Navigation:** `/ptg` → sidebar → Buffs & Reminders. **Action:** click the
    plus twice, then click the group name twice. **Required state:** out of
    combat. **Confirmation:** the plus spins and folds only that group (branches

@@ -13,6 +13,9 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
   and Settings (a gear) at the bottom. Search moved to the window header, and
   the header button is **Edit Mode** again. Pages show their group above the
   title. See docs/SETTINGS_SIDEBAR.md.
+- **Sidebar**: opening another module in the same group no longer redraws the
+  gold line from the group icon. The old branch pulls back and the line runs
+  up or down from where it was to the new module.
 - **Home**: What's new, your modules, your guild (name, rank, online, message
   of the day), your profile and About. The window opens on Home after an addon
   update; otherwise it reopens on the page you last used, also after a reload.
