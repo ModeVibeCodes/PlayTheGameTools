@@ -49,7 +49,7 @@ local MODERN = {
     secondary = RGB(180, 185, 193),
     muted = RGB(146, 152, 161),
     -- Settings sidebar branch lines: barely there; the lit path is the accent.
-    navLine = { 1, 1, 1, 0.075 },
+    navLine = { 1, 1, 1, 0.14 },
     navLit = RGB(127, 219, 151, 0.75),
 }
 
@@ -77,7 +77,7 @@ local BLIZZARD = {
     heading = { 0.98, 0.80, 0.12, 1 },     -- stock gold, headings only
     secondary = { 0.76, 0.70, 0.55, 1 },   -- parchment for labels and values
     muted = { 0.58, 0.56, 0.52, 1 },
-    navLine = { 0.667, 0.569, 0.373, 0.2 }, -- sidebar branch lines, faint
+    navLine = { 0.667, 0.569, 0.373, 0.34 }, -- sidebar branch lines, faint
     navLit = { 0.90, 0.74, 0.26, 0.8 },      -- the lit path to the open module
 }
 

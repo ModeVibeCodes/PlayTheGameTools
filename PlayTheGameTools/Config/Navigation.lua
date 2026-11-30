@@ -20,7 +20,7 @@ local HEAD_H, HEAD_GAP, GROUP_GAP = 22, 1, 4  -- group heads and the space betwe
 local ICON, ICON_X = 16, 1                    -- icons sit flush left; their centre is x = 9
 local TRUNK_X = 8                             -- the trunk runs under the icon's centre
 local GROUP_NAME_X, NAME_X = 24, 42           -- group names follow the icon; module names are indented
-local BRANCH_END, CORNER = 34, 7              -- branches stop 8 units short of the name
+local BRANCH_END = 34                         -- branches stop 8 units short of the name
 local MARK, MARK_RIGHT = 9, 10                -- the on/off socket
 local FOLD = 20                               -- the plus's hit area; centred on the socket column
 local FOLD_RIGHT = MARK_RIGHT + MARK / 2 - FOLD / 2
@@ -34,15 +34,23 @@ local function Mix(a, b, f) return { a[1] * f + b[1] * (1 - f), a[2] * f + b[2] 
 local function Tint(texture, color, alpha) texture:SetVertexColor(color[1], color[2], color[3], alpha or color[4] or 1) end
 local function Solid(texture, color, alpha) texture:SetColorTexture(color[1], color[2], color[3], alpha or color[4] or 1) end
 
--- One physical pixel in this frame's units, so the faint lines stay crisp.
+-- Line thickness: one whole physical pixel in this frame's units, never
+-- less. A line thinner than a pixel is rounded away by the client's pixel
+-- snapping and simply does not draw, so the faint lines went missing at
+-- fractional UI scales. PixelUtil.GetNearestPixelSize (Blizzard_SharedXML,
+-- also in Forever) rounds to whole pixels with a one-pixel minimum.
 local function PixelSize(frame)
+    local scale = frame.GetEffectiveScale and frame:GetEffectiveScale() or 1
+    if (issecretvalue and issecretvalue(scale)) or type(scale) ~= "number" or scale <= 0 then scale = 1 end
+    if PixelUtil and PixelUtil.GetNearestPixelSize then
+        local ok, size = pcall(PixelUtil.GetNearestPixelSize, 1, scale, 1)
+        if ok and not (issecretvalue and issecretvalue(size)) and type(size) == "number" and size > 0 then return size end
+    end
     local factor = 1
     if PixelUtil and PixelUtil.GetPixelToUIUnitFactor then
         local ok, value = pcall(PixelUtil.GetPixelToUIUnitFactor)
         if ok and not (issecretvalue and issecretvalue(value)) and type(value) == "number" and value > 0 then factor = value end
     end
-    local scale = frame.GetEffectiveScale and frame:GetEffectiveScale() or 1
-    if (issecretvalue and issecretvalue(scale)) or type(scale) ~= "number" or scale <= 0 then scale = 1 end
     return factor / scale
 end
 
@@ -164,8 +172,12 @@ function addon:CreateNavigation(parent, select)
     function home:Paint() PaintPageRow(self, "home") end
     function settings:Paint() PaintPageRow(self, "globalSettings") end
 
+    -- Every line is a plain colour texture snapped to whole pixels, so a
+    -- trunk piece, a branch and an elbow always share one weight.
     local function LineTexture(parent, layer)
         local texture = parent:CreateTexture(nil, layer or "BORDER")
+        if texture.SetSnapToPixelGrid then texture:SetSnapToPixelGrid(true) end
+        if texture.SetTexelSnappingBias then texture:SetTexelSnappingBias(0) end
         Solid(texture, line)
         return texture
     end
@@ -178,16 +190,11 @@ function addon:CreateNavigation(parent, select)
         local vertical, branch = row.drawVertical or 1, row.drawBranch or 1
         local litUp, litDown, litBranch = row.litUp or 1, row.litDown or 1, row.litBranch or 1
         local center = ROW_H / 2
-        if row.last then
-            local upHeight = center + 0.5 - CORNER
-            row.up:SetSize(px, math.max(0.001, (upHeight + 1) * vertical * litUp))
-            row.corner:SetAlpha(branch * litBranch * (vertical >= 1 and 1 or 0))
-            row.branch:SetSize(math.max(0.001, (BRANCH_END - TRUNK_X - CORNER) * branch * litBranch), px)
-        else
-            row.up:SetSize(px, math.max(0.001, (center + 1) * vertical * litUp))
-            row.down:SetSize(px, math.max(0.001, (ROW_STEP - center) * vertical * litDown))
-            row.branch:SetSize(math.max(0.001, (BRANCH_END - TRUNK_X - 1) * branch * litBranch), px)
-        end
+        -- The piece above the branch reaches one line-width past it, so the
+        -- trunk and branch always meet (the last row's elbow is the same join).
+        row.up:SetSize(px, math.max(0.001, (center + px) * vertical * litUp))
+        if row.down then row.down:SetSize(px, math.max(0.001, (ROW_STEP - center) * vertical * litDown)) end
+        row.branch:SetSize(math.max(0.001, (BRANCH_END - TRUNK_X) * branch * litBranch), px)
         row.label:SetAlpha(row.fade or 1)
         row.socket:SetAlpha(row.fade or 1)
     end
@@ -205,18 +212,12 @@ function addon:CreateNavigation(parent, select)
         row.socket = Socket(row)
         row.socket:SetPoint("RIGHT", -MARK_RIGHT, 0)
         -- Lines: a trunk piece above the branch, one below it (not on the last
-        -- row, which turns its rounded corner instead), and the branch.
+        -- row, where the trunk ends in an elbow), and the branch, which starts
+        -- on the trunk so the two always join.
         row.up = LineTexture(row); row.up:SetPoint("TOPLEFT", TRUNK_X, 0)
-        row.branch = LineTexture(row)
-        if row.last then
-            row.corner = row:CreateTexture(nil, "BORDER")
-            row.corner:SetSize(CORNER, CORNER)
-            row.corner:SetPoint("TOPLEFT", TRUNK_X, -(ROW_H / 2 + 0.5 - CORNER))
-            addon.Media:ApplyTexture(row.corner, "NavCorner")
-            row.branch:SetPoint("TOPLEFT", TRUNK_X + CORNER, -(ROW_H / 2 - 0.5))
-        else
+        row.branch = LineTexture(row); row.branch:SetPoint("TOPLEFT", TRUNK_X, -(ROW_H / 2))
+        if not row.last then
             row.down = LineTexture(row); row.down:SetPoint("TOPLEFT", TRUNK_X, -(ROW_H / 2))
-            row.branch:SetPoint("TOPLEFT", TRUNK_X + 1, -(ROW_H / 2 - 0.5))
         end
         row:SetScript("OnClick", function() select(id) end)
         row:SetScript("OnEnter", function(self) self.hovered = true; nav:PaintRow(self) end)
@@ -241,7 +242,6 @@ function addon:CreateNavigation(parent, select)
         -- Hover tints a branch partway toward the lit colour.
         local branchColor = selected and lit or (row.hovered and { lit[1], lit[2], lit[3], 0.35 }) or line
         Solid(row.branch, branchColor)
-        if row.corner then Tint(row.corner, branchColor) end
     end
 
     local function Group(categoryID, ids)

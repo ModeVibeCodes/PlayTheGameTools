@@ -525,10 +525,14 @@ function addon:CreateConfig()
         self:FinishWindowInteraction(); self:UpdateWindowBounds()
         if self.UpdateModulePreviewBounds then self:UpdateModulePreviewBounds() end
         if self.EditMode then self.EditMode:ViewportChanged() end
+        -- Line thickness is one whole pixel at the new scale.
+        if window.navigation then window.navigation:Layout() end
     end)
     window:SetScript("OnShow", function()
         if self.ReloadManager.prompt then self.ReloadManager.prompt:Hide() end
         self:UpdateWindowBounds()
+        -- The window's scale may have changed since the sidebar was laid out.
+        if window.navigation then window.navigation:Layout() end
         Select(OpenPageOnShow())
         -- Fills in labels left blank by a font still loading on a fresh launch.
         addon.Media:ScheduleTextRedraw()

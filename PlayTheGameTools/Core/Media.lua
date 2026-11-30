@@ -81,7 +81,6 @@ M.Textures = {
     NavSettings = { file = "Navigation/IconSettings.tga", transparent = true },
     NavSearch = { file = "Navigation/IconSearch.tga", transparent = true },
     NavPlus = { file = "Navigation/Plus.tga", transparent = true },
-    NavCorner = { file = "Navigation/Corner.tga", transparent = true },
     NavSocketRim = { file = "Navigation/SocketRim.tga", transparent = true },
     NavSocketWell = { file = "Navigation/SocketWell.tga", transparent = true },
     NavGem = { file = "Navigation/Gem.tga", transparent = true },

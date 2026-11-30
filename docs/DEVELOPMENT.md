@@ -4,7 +4,7 @@ Settings sidebar regroup (branch `feature/sidebar-regroup`, 2026-11-30): five
 new TOC entries, `Modules\Optimizations.lua` after `Modules\Foundation.lua`
 and `Config\Optimizations.lua`, `Config\Motion.lua`, `Config\Navigation.lua`,
 `Config\Home.lua` after `Config\GlobalSettings.lua` (131 Lua chunks; one test
-file, `tests/mode_theme.py`, retired with the theme). Fifteen new textures in
+file, `tests/mode_theme.py`, retired with the theme). Fourteen new textures in
 `Media/Textures/Navigation/` from `tools/build_nav_textures.py` (Pillow; SVG
 sources in `design/navigation/`). Groups are categories with an `icon`
 (`Core/Categories.lua`); `addon:ListedConfigPages()` returns group order, A to

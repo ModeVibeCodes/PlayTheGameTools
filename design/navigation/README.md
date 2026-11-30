@@ -9,5 +9,5 @@ Blizzard art was copied.
 `python tools/build_nav_textures.py` (Pillow) writes these SVG sources from the
 path data it holds and rasterizes them, 4x supersampled, to white 32x32 RGBA
 TGAs in `PlayTheGameTools/Media/Textures/Navigation/`. It also draws the fold
-plus, the rounded branch corner and the on/off socket (rim, well, gem, glint,
-glow). The game tints every texture with SetVertexColor.
+plus and the on/off socket (rim, well, gem, glint, glow). Branch lines are not
+art: they are pixel-snapped colour textures drawn in Config/Navigation.lua. The game tints every texture with SetVertexColor.

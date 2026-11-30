@@ -4,7 +4,7 @@ The group icons were drawn on a 20-unit grid with a 1.5-unit round stroke in the
 sidebar design artifact. This script keeps their path data, writes each icon as
 an SVG source under design/navigation/ and rasterizes it, 4x supersampled, to a
 32x32 uncompressed RGBA TGA under PlayTheGameTools/Media/Textures/Navigation/.
-It also draws the fold plus, the rounded branch corner and the on/off socket
+It also draws the fold plus and the on/off socket
 (rim, well, gem, glint, glow). Every pixel is white; alpha carries the shape,
 so the theme tints each texture with SetVertexColor. Needs Pillow only.
 
@@ -231,17 +231,6 @@ def build():
     stroke(draw, [(0.75 * s, 4 * s), (7.25 * s, 4 * s)], 1.5 * s)
     stroke(draw, [(4 * s, 0.75 * s), (4 * s, 7.25 * s)], 1.5 * s)
     save(white(mask.resize((32, 32), Image.Resampling.LANCZOS)), 'Plus')
-    # Rounded branch corner: a 7-unit box (4 px per unit). The 1-unit stroke
-    # enters at the top along x = 0.5 and leaves on the right along y = 6.5,
-    # meeting the 1-unit trunk and branch fills exactly.
-    big = 28 * SUPER
-    mask = Image.new('L', (big, big), 0)
-    draw = ImageDraw.Draw(mask)
-    u = big / 7
-    pts = [(0.5 * u, 0)] + [(px * u, py * u) for px, py in arc_points(0.5, 0.5, 6, 6, 0, 0, 0, 6.5, 6.5, 32)] + [(7 * u, 6.5 * u)]
-    pts.insert(1, (0.5 * u, 0.5 * u))
-    stroke(draw, pts, u)
-    save(white(mask.resize((28, 28), Image.Resampling.LANCZOS)), 'Corner')
     # Socket, 32 px for a 9-unit marker: rim ring, dark well, gem body with a
     # soft top-left light, a small glint and a soft glow.
     save(white(disc(32, 13.5, ring=2.4)), 'SocketRim')

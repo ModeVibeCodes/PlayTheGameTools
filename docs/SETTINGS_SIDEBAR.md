@@ -77,6 +77,12 @@ works for later Lua changes.
   and `globalMedia.texture` are read again; `globalMedia.border` and
   `overrides` stay kept and unread. Category IDs are not saved; `timers`,
   `qualityOfLife` and `guildTools` retired.
+- **Branch lines** are plain colour textures snapped to whole pixels, at least
+  one physical pixel thick (`PixelUtil.GetNearestPixelSize`), and re-measured
+  when the window opens or the UI scale changes. A line thinner than a pixel
+  is rounded away by the client and does not draw; the first native test
+  showed missing branches and brighter textured corners, so the last row now
+  ends in a plain elbow drawn from the same lines.
 - **Fold state** is `addon.navigationFolds` (session only). Animations always
   start from that state, never from what a half-finished animation shows.
 - **Forever APIs used**, checked in the `forever` branch of Blizzard's UI source
@@ -105,7 +111,7 @@ Font/Texture defaults and Optimizations' pause. Run `python tools/run_tests.py`.
    after one client restart (new files). **Confirmation:** Home, then Combat,
    Buffs & Reminders, Questing & Leveling, Professions and Utility, each icon and
    name against the left edge, module names indented, faint branch lines with a
-   rounded last corner, sockets in one column with the plus centred on it, and
+   the last branch turning off the trunk in a clean elbow (no gaps or brighter corners), sockets in one column with the plus centred on it, and
    Settings with a gear at the bottom; no scrollbar.
 2. **Navigation:** `/ptg` → sidebar → Combat → Threat Meter. **Action:** click
    the row, then switch it off and on with the page header switch. **Required

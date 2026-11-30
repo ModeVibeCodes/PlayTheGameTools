@@ -74,7 +74,9 @@ for _,group in ipairs(nav.groups) do
         assert(row==w.sidebarModuleButtons[row.id] and row==w.navigationButtons[row.id])
         assert(row.label:GetText()==addon.modules[row.id].title and row.label.points[1][4]==42,'module names indented past the group name')
         if i>1 then assert(group.rows[i-1].label:GetText():lower()<row.label:GetText():lower(),'A to Z within '..group.id) end
-        assert(row.socket and row.last==(i==#group.rows) and (row.corner~=nil)==row.last,'socket and rounded last branch')
+        assert(row.socket and row.last==(i==#group.rows) and (row.down==nil)==row.last and row.corner==nil,'socket; the last row ends the trunk in an elbow')
+        assert(row.branch.points[1][4]==row.up.points[1][4],'every branch starts on the trunk')
+        assert(row.branch:GetHeight()>0 and row.up:GetWidth()==row.branch:GetHeight(),'trunk and branch share one weight')
     end
 end
 assert(seen==#listed)
@@ -89,7 +91,9 @@ local foldCenter=combat.fold.points[1][4]-20/2
 assert(math.abs(socketCenter-foldCenter)<0.01,'plus centred on the socket column')
 -- Branch lines are faint; the line under the icon starts the trunk.
 local T=addon.InterfaceTheme
-assert(T.navLine[4]<=0.2 and combat.rows[1].branch.color[4]==T.navLine[4],'faint branches')
+assert(T.navLine[4]<=0.35 and combat.rows[1].branch.color[4]==T.navLine[4],'faint branches')
+local last=combat.rows[#combat.rows]
+assert(math.abs(last.up:GetHeight()-(12+nav.px))<1e-6,'the elbow: the last trunk piece meets its branch')
 
 -- Sockets follow the module switch; the name dims when off.
 local timerRow=w.navigationButtons.combatTimer
