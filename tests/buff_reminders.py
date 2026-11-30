@@ -688,6 +688,52 @@ assert(Keys(B.shown).food.resource=='ok','food icon no longer dimmed')
 FireEvent('ITEM_DATA_LOAD_RESULT',1179,true);Advance(1)
 assert(loads[1179]==1,'never asks twice')
 """)
+# Forever's Well Fed foods use "Nutritious Food" (one spell ID per stat), not the
+# Classic "Food" spells; and an item's use text can arrive after the item itself,
+# with no event: a tooltip read before it is not kept, the bag is read again.
+lua, _ = load(before=SETUP + BR + REV + "testClass='ROGUE'")
+lua.execute(r"""
+local B=addon.BuffReminders
+spells[1249522]={name='Nutritious Food',iconID=312};spells[1249599]={name='Nutritious Food',iconID=312}
+spells[7778]={name='Hearty Meal',iconID=313};spells[7779]={name='Odd Effect',iconID=314}
+items[13928]={name='Grilled Squid',icon=215,effect=1249522}
+items[13932]={name='Poached Sunscale Salmon',icon=216,effect=1249599}
+items[8953]={name='Mystery Meat',icon=217,effect=7778};items[8954]={name='Odd Snack',icon=218,effect=7779}
+for _,id in ipairs({13928,13932,8953,8954}) do table.insert(bags[0],{itemID=id,stackCount=4,isLocked=false}) end
+local instant=C_Item.GetItemInfoInstant
+function C_Item.GetItemInfoInstant(id)
+ if id==13928 or id==13932 or id==8953 or id==8954 then return id,'Consumable','Food & Drink','',items[id].icon,0,5 end
+ return instant(id)
+end
+-- Item loaded, use text not yet: the tooltip has no "eating" line.
+local tips={[13928]='Use: ',[13932]='Use: ',[8953]='Use: ',[8954]='Use: something'}
+local tipReads={}
+C_TooltipInfo={GetItemByID=function(id) tipReads[id]=(tipReads[id] or 0)+1
+ return {lines={{leftText=items[id] and items[id].name or '?'},{leftText=tips[id] or 'Use: something'}}} end}
+local queue={}
+local after=C_Timer.After;C_Timer.After=function(_,fn) queue[#queue+1]=fn end
+local function Flush() local q=queue;queue={};for _,fn in ipairs(q) do fn() end;return #q end
+addon:SetModuleEnabled('buffReminders',true)
+local function Found() local f={};for _,x in ipairs(B.bagFoods) do f[x.id]=true end;return f end
+local found=Found()
+assert(found[13928],'Nutritious Food by its spell')
+assert(found[13932],'another Nutritious Food stat version, by the shared name')
+assert(not found[8953] and not found[8954],'unknown spell and no eating text yet')
+-- The use text arrives; no bag changes, no item event.
+tips[8953]='Use: Restores 2065 health over 30 sec. Must remain seated while eating.'
+local reads=bagReads
+assert(Flush()>0,'a bag read again is waiting')
+assert(Found()[8953],'found once its use text arrives, without a bag change')
+assert(bagReads-reads==1,'only that bag is read again: '..(bagReads-reads))
+assert(Keys(B.shown).food.resource=='ok')
+-- An item that never says eating or drinking: settled after a few looks, then left alone.
+for _=1,10 do if Flush()==0 then break end end
+assert(#queue==0 and B.itemKinds[8954]==false,'never food: settled, no endless re-reads')
+reads=tipReads[8954];Flush()
+FireEvent('BAG_UPDATE',0);FireEvent('BAG_UPDATE_DELAYED')
+assert(tipReads[8954]==reads and #queue==0,'a settled item costs no tooltip reads')
+C_Timer.After=after
+""")
 # Bag changes mid-session: food you loot or use up is picked up on every change, and
 # only the bags that changed are read again.
 lua, _ = load(before=SETUP + BR + REV + "testClass='ROGUE'")

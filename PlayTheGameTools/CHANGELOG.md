@@ -9,6 +9,10 @@
   Dungeon Loot is unbound at login, with one chat line naming the key. Other modules are unchanged. Restart the game
   client after updating; `/reload` is not enough.
 
+- **Buff Reminders**: Forever's Well Fed foods (Grilled Squid, Poached
+  Sunscale Salmon and the like) are found in your bags again, so the food icon
+  isn't dimmed and its menu no longer says "No food in your bags." while you
+  carry them.
 - **Experience Bar**: in the Blizzard look, the bar's border is now a slim
   edge around the whole bar and grows with it. It used to stop short of both
   ends when you made the bar wider or taller.
