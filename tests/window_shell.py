@@ -166,11 +166,20 @@ assert(nav.selected=='globalSettings' and w.settingsButton.icon.vertexColor[1]==
 Click(nav.home);Motion:Finish()
 local home=w.pages.home
 assert(w.selectedPage=='home' and home:IsShown() and not h.toggle:IsShown())
-assert(#home.news.lines==#addon.WHATS_NEW and #addon.WHATS_NEW>=3 and #addon.WHATS_NEW<=5,'three to five What\'s new lines')
+assert(#home.news.lines==#addon.WHATS_NEW and #addon.WHATS_NEW==3,'three What\'s new lines, so the card fits beside the guild')
 assert(home.news.note:GetText()=='Release '..addon.buildVersion)
 local chips=0
 for _,group in ipairs(home.modules.groups) do chips=chips+#group.chips end
 assert(chips==#listed and home.modules.note:GetText():find(' on$'),'every module as a chip')
+-- Group names sit on their own line above the chips; chips stay inside the card.
+for _,group in ipairs(home.modules.groups) do
+    assert(group.name.points[1][2]==group.icon,'group name beside its icon, on its own line')
+    for _,c in ipairs(group.chips) do
+        local x=c.points[1][4]
+        assert(x>=12 and x+c:GetWidth()<=home.modules:GetWidth()-12+0.01,'chip inside the card: '..c.module.title)
+    end
+end
+assert(home.scroll and home.content:GetHeight()>0 and home.scrollbar,'Home scrolls when the page is short')
 local chip=home.modules.groups[1].chips[1]
 Click(chip);assert(w.selectedPage==chip.module.id,'a chip opens its page')
 Click(nav.home)

@@ -70,9 +70,28 @@ function addon:CreateHomePage(parent)
     local page = CreateFrame("Frame", nil, parent)
     page:SetAllPoints()
     page.cards = {}
+    -- The cards scroll when the page is shorter than they are (a small
+    -- window, a reload banner above the page, a long message of the day).
+    local scroll = CreateFrame("ScrollFrame", nil, page)
+    scroll:SetPoint("TOPLEFT"); scroll:SetPoint("BOTTOMRIGHT", -12, 0)
+    scroll:EnableMouseWheel(true)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(400, 1)
+    scroll:SetScrollChild(content)
+    local bar = CreateFrame("Slider", nil, page)
+    bar:SetPoint("TOPRIGHT", 0, -2); bar:SetPoint("BOTTOMRIGHT", 0, 2)
+    bar:SetWidth(3); bar:SetOrientation("VERTICAL"); bar:SetValueStep(24)
+    W.ScrollThumb(bar, 40)
+    bar:SetMinMaxValues(0, 0); bar:SetValue(0)
+    bar:SetScript("OnValueChanged", function(_, value) scroll:SetVerticalScroll(value) end)
+    local function Wheel(_, delta) bar:SetValue(bar:GetValue() - delta * 48) end
+    scroll:SetScript("OnMouseWheel", Wheel)
+    content:EnableMouseWheel(true); content:SetScript("OnMouseWheel", Wheel)
+    page.scroll, page.content, page.scrollbar = scroll, content, bar
+    scroll:SetScript("OnSizeChanged", function() if page:IsShown() and page.Layout then page:Layout() end end)
 
     -- What's new.
-    local news = Card(page, "What's new")
+    local news = Card(content, "What's new")
     news.tag = news:CreateTexture(nil, "ARTWORK")
     news.tagText = Line(news, T.fontSize.small, T.ink)
     news.tagText:SetText("New")
@@ -88,7 +107,7 @@ function addon:CreateHomePage(parent)
     page.news = news
 
     -- Your modules: every group with its modules as chips; a chip opens the page.
-    local modules = Card(page, "Your modules")
+    local modules = Card(content, "Your modules")
     modules.groups = {}
     for _, categoryID in ipairs(addon.categoryOrder) do
         local category = addon.categories[categoryID]
@@ -132,7 +151,7 @@ function addon:CreateHomePage(parent)
     page.modules = modules
 
     -- Guild.
-    local guild = Card(page, "Guild")
+    local guild = Card(content, "Guild")
     guild.facts = Line(guild)
     guild.facts:SetWordWrap(true)
     guild.motdBar = guild:CreateTexture(nil, "ARTWORK")
@@ -149,7 +168,7 @@ function addon:CreateHomePage(parent)
     page.guild = guild
 
     -- Profile.
-    local profile = Card(page, "Profile")
+    local profile = Card(content, "Profile")
     profile.active = Line(profile)
     profile.manage = W.Button(profile, "Manage profiles", 132, 24, "secondary")
     profile.manage:SetScript("OnClick", function()
@@ -160,7 +179,7 @@ function addon:CreateHomePage(parent)
     page.profile = profile
 
     -- About.
-    local about = Card(page, "About")
+    local about = Card(content, "About")
     about.text = Line(about, T.fontSize.body, T.muted)
     about.text:SetWordWrap(true)
     page.about = about
@@ -189,13 +208,15 @@ function addon:CreateHomePage(parent)
         end
         return y + PAD - 6
     end
+    -- Each group: its icon and full name on one line, its chips below
+    -- across the card's whole width.
     local function LayoutModules(width)
         local on, total = 0, 0
-        local y, nameWidth = PAD + 26, 112
+        local y = PAD + 26
         for _, group in ipairs(modules.groups) do
-            group.icon:ClearAllPoints(); group.icon:SetPoint("TOPLEFT", PAD, -y - 3)
-            group.name:ClearAllPoints(); group.name:SetPoint("TOPLEFT", PAD + 20, -y - 4); group.name:SetWidth(nameWidth - 20)
-            local x, rowY, left = 0, y, PAD + nameWidth
+            group.icon:ClearAllPoints(); group.icon:SetPoint("TOPLEFT", PAD, -y)
+            group.name:ClearAllPoints(); group.name:SetPoint("LEFT", group.icon, "RIGHT", 6, 0); group.name:SetWidth(width - PAD * 2 - 20)
+            local x, rowY, left = 0, y + 18, PAD
             local room = width - left - PAD
             for _, chip in ipairs(group.chips) do
                 total = total + 1
@@ -206,10 +227,10 @@ function addon:CreateHomePage(parent)
                 chip:ClearAllPoints(); chip:SetPoint("TOPLEFT", left + x, -rowY)
                 x = x + chipWidth + 4
             end
-            y = rowY + CHIP_H + 8
+            y = rowY + CHIP_H + 10
         end
         modules.note:SetText(("%d of %d on"):format(on, total))
-        return y + PAD - 8
+        return y + PAD - 10
     end
     local function LayoutGuild(width)
         local inner, y = width - PAD * 2, PAD + 26
@@ -269,15 +290,24 @@ function addon:CreateHomePage(parent)
         for _, entry in ipairs(cards) do
             local card, layout = entry[1], entry[2]
             local height = layout(width)
-            card:ClearAllPoints(); card:SetPoint("TOPLEFT", page, "TOPLEFT", x, -y); card:SetSize(width, height)
+            card:ClearAllPoints(); card:SetPoint("TOPLEFT", content, "TOPLEFT", x, -y); card:SetSize(width, height)
             y = y + height + GAP
         end
+        return y - GAP
     end
     function page:Layout()
-        local width = math.max(400, self:GetWidth())
-        local left = math.floor((width - GAP) * 0.55)
-        Stack({ { news, LayoutNews }, { modules, LayoutModules } }, 0, left)
-        Stack({ { guild, LayoutGuild }, { profile, LayoutProfile }, { about, LayoutAbout } }, left + GAP, width - left - GAP)
+        local width = math.max(400, scroll:GetWidth())
+        content:SetWidth(width)
+        local left = math.floor((width - GAP) * 0.58)
+        local leftHeight = Stack({ { news, LayoutNews }, { modules, LayoutModules } }, 0, left)
+        local rightHeight = Stack({ { guild, LayoutGuild }, { profile, LayoutProfile }, { about, LayoutAbout } }, left + GAP, width - left - GAP)
+        local height = math.max(leftHeight, rightHeight)
+        content:SetHeight(height)
+        local range = math.max(0, math.ceil(height - math.max(1, scroll:GetHeight())))
+        bar:SetMinMaxValues(0, range)
+        bar:SetShown(range > 0)
+        if bar:GetValue() > range then bar:SetValue(range) end
+        self.contentHeight = height
     end
     function page:Refresh()
         self.guildInfo = nil
