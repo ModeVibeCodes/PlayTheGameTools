@@ -203,9 +203,11 @@ function addon:CreateNavigation(parent, select)
     -- Line geometry, in whole pixels (px is one physical pixel). Pieces butt
     -- together and never overlap: two translucent lines drawn over the same
     -- pixel read brighter, which showed as a knot at every join.
-    --   up     the trunk from the row's top down to the branch
-    --   branch from the trunk out toward the name, at the row's centre line
-    --   down   the trunk from under the branch to the next row (not the last row)
+    --   up     the trunk from the row's top down through the junction pixel
+    --   branch from beside the trunk out toward the name, at the centre line
+    --   down   the trunk from under the junction to the next row (not the last row)
+    -- The junction pixel belongs to the trunk, so a gold path running past a
+    -- faint branch stays unbroken; the branch starts one pixel to the right.
     --   soft   the last row only: one diagonal pixel that rounds the elbow. Its
     --          trunk stops two pixels short and its branch starts two pixels in.
     local function Geometry(row)
@@ -216,8 +218,8 @@ function addon:CreateNavigation(parent, select)
             g.up = center - 2 * px
             g.branchX, g.branch = x + 2 * px, BRANCH_LENGTH - 2 * px
         else
-            g.up = center
-            g.branchX, g.branch = x, BRANCH_LENGTH
+            g.up = center + px
+            g.branchX, g.branch = x + px, BRANCH_LENGTH - px
             g.down = ROW_STEP - center - px
         end
         return g

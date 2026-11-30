@@ -89,8 +89,8 @@ for _,group in ipairs(nav.groups) do
             assert(soft[4]==x+px and math.abs(soft[5]-(branchTop+px))<1e-9 and row.soft:GetWidth()==px,'one diagonal pixel rounds the elbow')
         else
             local downTop=row.down.points[#row.down.points][5]
-            assert(math.abs(upEnd-branchTop)<1e-9 and math.abs(downTop-(branchTop-px))<1e-9,'trunk pieces butt against the branch, never overlap it')
-            assert(row.branch.points[#row.branch.points][4]==x,'the branch starts on the trunk')
+            assert(math.abs(upEnd-(branchTop-px))<1e-9 and math.abs(downTop-(branchTop-px))<1e-9,'the trunk owns the junction pixel; pieces butt, never overlap')
+            assert(row.branch.points[#row.branch.points][4]==x+px,'the branch starts beside the trunk, so a lit trunk runs unbroken')
             assert(math.abs(downTop-row.down:GetHeight()-(-25))<1e-9,'the lower piece reaches the next row exactly')
         end
     end
