@@ -126,8 +126,15 @@ assert(w.selectedPage=='threatMeter' and w.pages.threatMeter:IsShown() and nav.s
 local threat=w.navigationButtons.threatMeter
 assert(threat.label.color[1]==T.highlight[1],'the open module is lit')
 assert(timerRow.label.color[1]~=T.highlight[1] and timerRow.label.color[1]~=T.muted[1],'other on modules sit back a step')
-assert(threat.branch.color[1]==T.navLit[1] and combat.connector.color[1]==T.navLit[1],'the lit path runs from the icon to the open module')
-assert(timerRow.up.color[1]==T.navLit[1] and timerRow.down.color[1]==T.navLit[1] and timerRow.branch.color[1]~=T.navLit[1],'trunk above it is lit, other branches stay faint')
+local function Full(lit,faint,length,horizontal)
+    local size=horizontal and lit:GetWidth() or lit:GetHeight()
+    return lit:IsShown() and not faint:IsShown() and math.abs(size-length)<1e-9 and lit.color[1]==T.navLit[1]
+end
+assert(Full(threat.branchLit,threat.branch,threat.geometry.branch,true) and Full(combat.connectorLit,combat.connector,22-18+1),'the lit path runs from the icon to the open module')
+assert(Full(timerRow.upLit,timerRow.up,timerRow.geometry.up) and Full(timerRow.downLit,timerRow.down,timerRow.geometry.down),'trunk above it is lit')
+assert(timerRow.branch:IsShown() and not timerRow.branchLit:IsShown() and timerRow.branch.color[1]~=T.navLit[1],'other branches stay faint')
+assert(threat.upLit:IsShown() and not threat.up:IsShown(),'the trunk is lit down to the open module')
+if threat.down then assert(threat.down:IsShown() and not threat.downLit:IsShown(),'the trunk below the open module stays faint') end
 assert(combat.name.icon.vertexColor[1]==T.primary[1],'its group icon takes the accent')
 local lastCombat=combat.rows[#combat.rows]
 assert(lastCombat.branch.color[4]==T.navLineActive[4] and lastCombat.down==nil,'the open module\'s group draws at full strength')
@@ -285,6 +292,38 @@ testClock=102;Motion:Advance();assert(buffs.p==0 and not Motion:Running('navigat
 Click(buffs.fold);testClock=102.02;Motion:Advance()
 assert(buffs.p>0 and buffs.p<1 and buffs.rows[#buffs.rows].drawBranch<1,'branches draw while the list opens')
 testClock=103;Motion:Advance();assert(buffs.p==1 and buffs.rows[1].drawBranch==1)
+-- The lit path traces between modules of one group without resetting: the
+-- old branch pulls back, the head runs along the trunk, the new branch draws.
+local first,last=combat.rows[1],combat.rows[#combat.rows]
+local n=#combat.rows
+assert(n>=3,'Combat has room to trace across rows')
+testClock=104;Click(first);testClock=105;Motion:Advance()
+assert(not Motion:Running('navigation:lit') and combat.litPos==1 and first.litBranch==1)
+Click(last)
+assert(Motion:Running('navigation:lit') and combat.litPos==1 and first.litBranch==1 and last.litBranch==0,'down: the trace starts from the open module, not the icon')
+assert(Full(combat.connectorLit,combat.connector,22-18+1) and Full(first.upLit,first.up,first.geometry.up),'the trunk above stays lit')
+testClock=105.04;Motion:Advance()
+assert(first.litBranch>0 and first.litBranch<1 and combat.litPos==1,'the old branch pulls back first')
+testClock=105.08+0.045*(n-1)/2;Motion:Advance()
+assert(first.litBranch==0 and combat.litPos>1 and combat.litPos<n and last.litBranch==0,'then the head runs down the trunk')
+assert(Full(combat.connectorLit,combat.connector,22-18+1),'the trunk under the icon never resets')
+testClock=106;Motion:Advance()
+assert(not Motion:Running('navigation:lit') and combat.litPos==n and Full(last.branchLit,last.branch,last.geometry.branch,true),'the new branch draws out')
+assert(last.soft:IsShown() and last.soft.color[1]==T.navLit[1],'the elbow lights with the last row')
+assert(first.branch:IsShown() and not first.branchLit:IsShown() and Full(first.downLit,first.down,first.geometry.down),'the old branch is faint; the trunk past it lit')
+Click(first)
+testClock=106.08+0.045*(n-1)/2;Motion:Advance()
+assert(last.litBranch==0 and last.soft.color[1]~=T.navLit[1] and combat.litPos>1 and combat.litPos<n,'up: the head runs back up the trunk')
+assert(not last.upLit:IsShown() and last.up:IsShown(),'the trunk below the head turns faint')
+testClock=107;Motion:Advance()
+assert(combat.litPos==1 and first.litBranch==1 and not first.downLit:IsShown() and first.down:IsShown(),'up lands on the new module')
+-- Another group's module draws from its icon; the old group goes faint.
+local other=nav.groups.utility.rows[1]
+Click(other)
+assert(combat.litPos==0 and not combat.connectorLit:IsShown() and combat.connector:IsShown(),'the old group goes faint')
+assert(nav.groups.utility.litPos==0 and not nav.groups.utility.connectorLit:IsShown(),'the new group draws from its icon')
+testClock=108;Motion:Advance()
+assert(nav.groups.utility.litPos==1 and other.litBranch==1 and not Motion:Running('navigation:lit'))
 addon.db.window.animations=false
 addon:SelectConfigPage('combatTimer')
 assert(not Motion:Running('page:header') and h.alpha==1 and host.alpha==1,'Animations off: no entrance')
