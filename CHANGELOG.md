@@ -11,6 +11,9 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
   Dungeon Loot is unbound at login, with one chat line naming the key. Other modules are unchanged. Restart the game
   client after updating; `/reload` is not enough.
 
+- **Trinket Swap**: a swap from the menu now plays the trinket's own pick-up
+  and put-down sounds, as a swap on the character sheet does (it goes through
+  the cursor the same way). See docs/TRINKET_SWAP.md.
 - **Quick Action Keyring (revision 2)**: renamed from Quick Actions; the Guild
   icon shows your guild's crest. New Obsidian look by default: steel 1 px
   borders, a segmented connector and no backdrop (Style presets and eight
@@ -34,6 +37,23 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
   Class Training and Dungeon Loot sizes (a changed size is adopted once; the
   old saved values are kept). Right-click the launcher for its settings. See
   docs/QUICK_ACTIONS.md.
+- **Experience Bar**: the session clock and XP/hr now survive `/reload` and
+  a logout of up to 30 minutes (time logged out is not counted); longer breaks
+  start a new session. New first session line, **Show time this level**: your
+  class icon and time played at this level, from `/played`, saved per
+  character and restarted on level-up. The session line now reads
+  `Session: 00:42:10 - 6000 XP/hr`. See docs/ENHANCED_EXPERIENCE_BAR.md.
+- **Experience Bar → Bar Look**: new **Blizzard** choice that draws Forever's
+  own experience bar art (frame, 20 segments, rested marker, status bar text)
+  at Blizzard's height. **Play The Game** stays the default and is unchanged.
+- **Experience Bar → Customize Bar** (Layout Style card): width, height,
+  texture, colours and, for the bar text, session text and time this level
+  each, position (inside, above or below; left, centre or right), X/Y offset,
+  font, size, outline, colour and opacity. New defaults: bar text inside at
+  the left, session under the bar at the left, time this level on the same
+  line at the right. Reset on the card restores them. The Blizzard look has
+  its own **Height** (Blizzard's 17 px by default); taller, its art and bar
+  grow with it.
 - **Buff Reminders** (new, off by default): warns when your class buffs,
   poisons, imbues, totems, group buffs or food are missing or about to run
   out, for your class only. Timers are read out of combat and keep counting
@@ -75,6 +95,14 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
   after the number box.
 - Layout's Style card can carry extra groups for a display; Reset restores
   them too.
+- **Buff Reminders: make one**: with none of a reminder's item in your bags,
+  left-click makes one. Rogue poisons, weapon oils and sharpening stones are
+  crafted from your reagents (the profession window opens, one is made and it
+  closes again); Warlocks cast Create Firestone or Create Spellstone.
+  Finished items are always used first. Choice menus get a **Make one** group.
+  New **Left-click makes one** setting (on) and, for Warlocks, **Soulstone
+  when solo** (off). Recipes seen in an open profession window are remembered
+  per character in `PTGToolsDB.buffReminderRecipes`. See docs/BUFF_REMINDERS.md.
 
 ## 0.4.1
 

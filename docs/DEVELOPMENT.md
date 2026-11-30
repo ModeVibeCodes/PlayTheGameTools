@@ -1,5 +1,51 @@
 # Standalone Forever development
 
+Buff Reminders "make one" (branch `feature/buff-reminder-craft`, 2026-11-29):
+one new TOC entry after `Modules\BuffRemindersMenu.lua`:
+`Modules\BuffRemindersCraft.lua` (139 Lua chunks). Profile settings `craft`
+and `soulstoneSolo` are validated in `BuffRemindersData.Initialize`. Learned
+recipes are remembered per character outside profiles in
+`PTGToolsDB.buffReminderRecipes` (only `true` entries are read; an open window that
+says a recipe isn't learned clears that one entry).
+Profession crafts use `C_TradeSkillUI` (OpenTradeSkill from the click,
+CraftRecipe once ready); Warlock stones use the secure click layer. APIs,
+sources and manual checks: [Buff Reminders](BUFF_REMINDERS.md#making-one).
+`tests/buff_reminders.py` covers it. Native confirmation is pending; new TOC
+file: restart the client once.
+
+Test suite speed (branch `t3/test-suite-speed`, 2026-11-29): `tests/harness.py`
+holds `load()` (moved verbatim from `tests/smoke.py`, which imports it) and reads
+and validates `build_release.payload()` once per process. Shared mocks moved out
+of test bodies, as `tests/weapon_fixture.py` did: `tests/camp_fixture.py`
+(`FIXTURE`, `EXTRA`) and `tests/experience_fixture.py` (`SETUP`). Importing a
+test file used to run that whole test again (every file re-ran smoke, ZIP
+included); now each test runs once. `python tools/run_tests.py` runs every file in
+its own process in parallel and prints full output for failures. New shared setup
+goes in a `*_fixture.py` module (the runner skips those and `harness.py`), never
+in a test file that others import.
+
+Trinket Swap (branch `t3/trinket-swap-ui`, 2026-11-28): new opt-in module
+`trinketSwap` (Quality of Life), designed in the PTG v2 design artifact. Three
+new TOC entries: `Modules\TrinketSwap.lua` (settings, slot and bag reads,
+equip and combat queue, events) and `Modules\TrinketSwapDisplay.lua` (bar,
+secure click layer, swap menu) after `Modules\CooldownProfits.lua`;
+`Config\TrinketSwap.lua` after `Config\CooldownProfits.lua` (134 Lua
+chunks then; 138 after merging Quick Action Keyring revision 2). Profile settings (`showTime`, `tooltips`, `hideOutOfCombat`,
+`menuDirection`, `useOnly`, `queue`, mirrored `x`/`y`) are validated in
+`M.Initialize`, called from `ProfileValidation:Normalize`; ModePlans routes
+rows by group. The bar (`PlayTheGameToolsTrinketSwapFrame`) is a plain Layout
+display; clicks go to two `SecureActionButtonTemplate` buttons on their own
+layer (`type1="item"`, `item1="13"`/`"14"`: SecureCmdItemParse reads a bare
+number as an inventory slot), laid out out of combat only, as Buff Reminders
+does. The menu (`PlayTheGameToolsTrinketSwapMenu`) is a plain frame of icons
+only (a column or row by direction; 2026-11-29 simplified from named rows); picks
+equip with `C_Item.EquipItemByName` out of combat or queue until
+`PLAYER_REGEN_ENABLED`. Hide out of combat fades the bar (alpha 0) and a state
+driver shows the click layer only in combat. User decisions: one menu per
+slot, hover to open, no auto swap, no key bindings, the carrot listed like any
+trinket. APIs, sources and manual checks: [Trinket Swap](TRINKET_SWAP.md).
+`tests/trinket_swap.py` covers it. Native confirmation is pending; new TOC
+files: restart the client once.
 Quick Action Keyring revision 2 (same branch, 2026-11-29): two new TOC
 entries after `Modules\QuickActions.lua`: `Modules\QuickActionsConnectors.lua`
 (connector drawing) and `Modules\QuickActionsRings.lua` (rings, sub-rings,

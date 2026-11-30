@@ -1,5 +1,5 @@
 """Class Training and Cooldown Profits browsers as standalone windows (v2)."""
-from smoke import load
+from harness import load
 
 SCRIPT = r'''
     -- Cooldown Profits reads the server clock (tests/cooldown_profits.py covers its content).

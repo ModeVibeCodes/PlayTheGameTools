@@ -1,5 +1,5 @@
 """Settings page, predefined themes, account profiles and game options contracts; not native WoW."""
-from smoke import load
+from harness import load
 
 SETUP=r'''
 screenWidth,screenHeight=1920,1080

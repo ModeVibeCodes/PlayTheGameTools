@@ -37,6 +37,7 @@ W.ModeLayoutPlans={
     -- Cooldown Profits: the reminder switches and a note; the ranking is the
     -- Cooldown Profits window. A plan without a route only compacts the page.
     cooldownProfits={},
+    trinketSwap={route=function(row) return row.settingsGroupTitle or row.settingsGroup or "Bar" end},
     -- Quick Action Keyring: one feature per section. The collapsed Customize
     -- Look and Fine-Tune Animations sections keep their own rows (unrouted).
     quickActions={route=function(row)

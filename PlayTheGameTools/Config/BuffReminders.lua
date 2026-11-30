@@ -72,7 +72,8 @@ function M:CreateConfigPage(parent)
         {label="Charge reminder",get=function() return self.db.chargeReminder end,set=function(v) self:SetOption("chargeReminder",v) end},
         {label="Show charges",get=function() return self.db.showCharges end,set=function(v) self:SetOption("showCharges",v) end},
         {label="Left-click reapplies",get=function() return self.db.click end,set=function(v) self:SetOption("click",v) end},
-        {label="Right-click dismisses",get=function() return self.db.dismiss end,set=function(v) self:SetOption("dismiss",v) end}})
+        {label="Right-click dismisses",get=function() return self.db.dismiss end,set=function(v) self:SetOption("dismiss",v) end},
+        {label="Left-click makes one",get=function() return self.db.craft end,set=function(v) self:SetOption("craft",v) end}})
     Picker("When","when",{{id="needed",label="When Needed"},{id="neededOOC",label="When Needed (OOC)"},
         {id="alwaysOOC",label="Always Outside Combat"},{id="always",label="Always, Including Combat"}},{"visibility","combat"});Visible(Reminding)
     local warn={}
@@ -107,6 +108,10 @@ function M:CreateConfigPage(parent)
                 Slider("Poison charge warning","poisonCharges",D.ranges.poisonCharges[1],D.ranges.poisonCharges[2],"charges")
                 Visible(function() return self.db.chargeReminder and (self.db.buffs.poisonMain or self.db.buffs.poisonOff) end)
             end
+            if class=="WARLOCK" then
+                Toggles({{label="Soulstone when solo",get=function() return self.db.soulstoneSolo end,set=function(v) self:SetOption("soulstoneSolo",v) end}})
+                Visible(function() return self.db.buffs.soulstone end)
+            end
             if class=="SHAMAN" then
                 for _,element in ipairs(D.ELEMENTS) do
                     local list={{id="",label="None"}}
@@ -131,6 +136,8 @@ function M:CreateConfigPage(parent)
     local general={}
     for _,b in ipairs(D.buffs) do if b.class=="ALL" then general[#general+1]=Chip(b) end end
     page.generalChips=W.Chips(page,general)
+    Picker("Food icon eats","foodDefault",{{id="pick",label="Food picked in its menu"},{id="eaten",label="Last food eaten"}},{"food","well fed","default food"})
+    Visible(function() return self.db.buffs.food end)
 
     page:Section("Where to Show",nil,false)
     page.placeChips=W.Chips(page,{

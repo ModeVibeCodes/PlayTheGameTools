@@ -9,6 +9,20 @@
   Dungeon Loot is unbound at login, with one chat line naming the key. Other modules are unchanged. Restart the game
   client after updating; `/reload` is not enough.
 
+- **Experience Bar**: in the Blizzard look, the bar's border is now a slim
+  edge around the whole bar and grows with it. It used to stop short of both
+  ends when you made the bar wider or taller.
+- **Buff Reminders**: the food you pick in the food icon's menu now stays the
+  default. Eating other food (bread to heal, a mage's food) no longer replaces
+  it. A new **Food icon eats** setting (General section) switches back to
+  **Last food eaten** if you prefer.
+- New **Trinket Swap** module (off by default): a small bar with your two
+  trinkets that stays on screen. Click one to use it, in combat too. Point at
+  one to see the trinkets in your bags and click one to put it in that slot.
+  In combat your pick waits on the slot and goes on when combat ends;
+  right-click the slot to cancel it. Shows each trinket's icon and cooldown,
+  including the 30-second wait after equipping. Turn it on from sidebar
+  **Trinket Swap**; move and style it in **Layout**.
 - **Quick Action Keyring**: the new name for Quick Actions. A cleaner
   default look (thin steel borders, short dark lines between icons, no dark
   circle behind them), with style presets and several connector styles.
@@ -42,6 +56,12 @@
 - **Rogue Tools** is retired: Buff Reminders now shows your poison reminders
   and lets you pick poisons. If Rogue Tools was on, Buff Reminders turns on
   with the same poison warning settings.
+- Buff Reminders can make what you're out of: with no poison, weapon oil or
+  sharpening stone left but the reagents in your bags, left-click the
+  reminder to craft one, then click again to apply it. Warlocks get Create
+  Firestone and Create Spellstone the same way. Items you already have are
+  always used first. Turn it off with **Left-click makes one**. Warlocks can
+  also show the Soulstone reminder while solo (**Soulstone when solo**).
 - Loot Sparkles: a greyed node that is only too far away now reads **Out of
   reach** instead of "Can't gather". A node you stand next to and still can't
   gather reads **Skill too low**; quest objects still read **Can't use**.

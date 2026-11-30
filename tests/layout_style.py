@@ -2,9 +2,9 @@
 display, validated storage in the display's position record, generic Scale and
 Opacity, each display's Text size/Background hook, Reset, combat deferral,
 persistence and profile export (mock only; not native rendering acceptance)."""
-from camp_contributions import EXTRA
-from campfire_monitor import FIXTURE
-from smoke import load
+from camp_fixture import EXTRA
+from camp_fixture import FIXTURE
+from harness import load
 
 COMMON = r'''
 PM,P=addon.PositionManager,addon.Positioning

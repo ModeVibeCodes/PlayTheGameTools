@@ -1,7 +1,7 @@
 """One Edit Mode standard: every display is managed, resets go home after reload,
 settings pages carry no placement rows, and idle timers stay off (mock only)."""
-from campfire_monitor import FIXTURE
-from smoke import load
+from camp_fixture import FIXTURE
+from harness import load
 
 lua, _ = load(before=FIXTURE)
 lua.execute(r'''
@@ -31,8 +31,9 @@ addon:SetModuleEnabled('enhancedExperienceBar',true)
 local X=addon.EnhancedExperienceBar
 assert(X.tick,'clock runs while session text is shown')
 X:SetOption('showSession',false);assert(X.tick,'XP/hr still needs the clock')
-X:SetOption('showRate',false);assert(X.tick==nil,'no clock when nothing uses it')
-X:SetOption('showRate',true);assert(X.tick)
+X:SetOption('showRate',false);assert(X.tick,'time this level still needs the clock')
+X:SetOption('showLevelTime',false);assert(X.tick==nil,'no clock when nothing uses it')
+X:SetOption('showLevelTime',true);X:SetOption('showRate',true);assert(X.tick)
 ''')
 state = lua.eval('addon.ProfileCodec.Encode(PTGToolsDB)')
 restored, _ = load(state, before=FIXTURE)

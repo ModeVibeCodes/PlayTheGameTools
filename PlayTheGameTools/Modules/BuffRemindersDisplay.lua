@@ -166,6 +166,9 @@ function M:EntryName(e)
     return b.name
 end
 
+-- Dimmed when it can't be applied now; one you can make (none carried) is not.
+function M.Dim(e) return e.resource~="ok" and e.resource~="craft" end
+
 -- Missing Main-hand and Off-hand reminders of one kind read as one line in text mode.
 function M:TextLines(shown,keepSlots)
     local lines,used={},{}
@@ -178,7 +181,7 @@ function M:TextLines(shown,keepSlots)
         if #hands>0 then
             local tags={}
             for _,e in ipairs(hands) do tags[#tags+1]=self:HandLabel(e.buff);used[e.key]=true end
-            lines[#lines+1]={entry=hands[1],keys=hands[1].key..(hands[2] and ","..hands[2].key or ""),label=pair[3].." Missing ("..table.concat(tags,"/")..")",value="",status="missing",dim=hands[1].resource~="ok"}
+            lines[#lines+1]={entry=hands[1],keys=hands[1].key..(hands[2] and ","..hands[2].key or ""),label=pair[3].." Missing ("..table.concat(tags,"/")..")",value="",status="missing",dim=M.Dim(hands[1])}
         end
     end
     for _,e in ipairs(shown) do
@@ -190,7 +193,7 @@ function M:TextLines(shown,keepSlots)
             if e.status=="missing" and not e.combined then label=name.." Missing";value=""
             else label=name..(e.who and e.who~="you" and " ("..e.who..")" or "");value=self:TimerText(e) end
             if e.combined then label=e.combined;value=e.combinedDetail or "" end
-            lines[#lines+1]={entry=e,keys=e.slotKeys or e.dismissKeys or e.key,label=label,value=value,status=e.status,dim=e.resource~="ok",estimated=e.estimated}
+            lines[#lines+1]={entry=e,keys=e.slotKeys or e.dismissKeys or e.key,label=label,value=value,status=e.status,dim=M.Dim(e),estimated=e.estimated}
         end
     end
     return lines
@@ -490,7 +493,7 @@ function M:PaintIcon(index,e,withText)
     local icon=self:IconFor(e)
     b.icon:SetTexture(icon or FALLBACK_ICON)
     SquareArt(b.icon,look.iconWidth,look.iconHeight)
-    local dim=e.resource~="ok" and not e.sample
+    local dim=M.Dim(e) and not e.sample
     b.icon:SetDesaturated(dim or e.status=="missing" or e.frozen==true)
     local shade=dim and 0.45 or (e.status=="missing" and 0.75 or 1)
     b.icon:SetVertexColor(shade,shade,shade)
@@ -755,7 +758,13 @@ function M:ShowTooltip(owner)
         if e.estimated and e.left then GameTooltip:AddLine("Counted from the last read before combat.",0.7,0.7,0.7) end
         if e.resource=="mana" then GameTooltip:AddLine("Not enough mana right now.",0.8,0.5,0.5)
         elseif e.resource=="none" then GameTooltip:AddLine("Nothing to apply it with.",0.8,0.5,0.5) end
-        if self.db.click and not e.buff.noClick then GameTooltip:AddLine(e.late and "Click to reapply works once combat ends." or "Left-click to reapply.",0.7,0.7,0.7) end
+        if self.db.click and not e.buff.noClick then
+            if e.late then GameTooltip:AddLine("Click to reapply works once combat ends.",0.7,0.7,0.7)
+            elseif e.make then
+                GameTooltip:AddLine("You have none: left-click to "..(e.make.create and e.make.label or ("make "..e.make.label))..", then click again to apply it.",0.7,0.7,0.7,true)
+            elseif e.resource=="craft" then GameTooltip:AddLine("You have none: left-click to choose one to make.",0.7,0.7,0.7,true)
+            else GameTooltip:AddLine("Left-click to reapply.",0.7,0.7,0.7) end
+        end
         if self.db.dismiss then GameTooltip:AddLine("Right-click to dismiss until your next loading screen.",0.7,0.7,0.7) end
     end
     GameTooltip:Show()

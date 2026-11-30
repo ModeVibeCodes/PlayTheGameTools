@@ -50,7 +50,8 @@ local chains={
     dampen={604,8450,8451,10173,10174},amplify={1008,8455,10169,10170},
     demonSkin={687,696},demonArmor={706,1086,11733,11734,11735},
     imp={688},voidwalker={697},succubus={712},felhunter={691},
-    createSoulstone={693,20752,20755,20756,20757},soulstoneAura={20707,20762,20763,20764,20765},
+    createSoulstone={693,20752,20755,20756,20757},createFirestone={6366,17951,17952,17953},createSpellstone={2362,17727,17728},
+    soulstoneAura={20707,20762,20763,20764,20765},
     demonicSacrifice={18789,18790,18791,18792},
     markOfTheWild={1126,5232,6756,5234,8907,9884,9885},giftOfTheWild={21849,21850},
     thorns={467,782,1075,8914,9756,9910},
@@ -72,6 +73,37 @@ D.items={
     firestone={13701,13700,13699,1254},spellstone={13603,13602,5522},
     weaponOil={20749,20748,20750,20747,20746,20745,20744,18262,12404,7964,2871,2863,2862,12643,7965,3241,3240,3239},
 }
+
+-- Making what you have none of. Warlock stones come from a class spell that
+-- costs one Soul Shard; poisons, oils and sharpening stones are profession
+-- recipes (skill lines: Poisons 40, Enchanting 333, Blacksmithing 164).
+-- Recipe and item IDs: Wowhead's Forever database and the Rogue trainer
+-- catalog. Reagents are read from the game (C_TradeSkillUI.GetRecipeSchematic),
+-- since Forever's differ from Classic.
+D.CREATE={firestone="createFirestone",spellstone="createSpellstone"}
+D.SKILL_POISONS,D.SKILL_ENCHANTING,D.SKILL_BLACKSMITHING=40,333,164
+-- Poison families: {recipe, item}, lowest rank first.
+D.recipes={
+    instant={{8681,6947},{8687,6949},{8691,6950},{11341,8926},{11342,8927},{11343,8928}},
+    deadly={{2835,2892},{2837,2893},{11357,8984},{11358,8985},{25347,20844}},
+    crippling={{3420,3775},{3421,3776}},
+    mindNumbing={{5763,5237},{8694,6951},{11400,9186}},
+    wound={{13220,10918},{13228,10920},{13229,10921},{13230,10922}},
+}
+-- Weapon oils and sharpening stones: item -> {recipe, skill line}.
+D.itemRecipes={
+    [20744]={25124,333},[20745]={25125,333},[20746]={25126,333},[20747]={25127,333},
+    [20750]={25128,333},[20749]={25129,333},[20748]={25130,333},
+    [2862]={2660,164},[2863]={2665,164},[2871]={2674,164},[7964]={9918,164},[12404]={16641,164},
+    [3239]={3115,164},[3240]={3116,164},[3241]={3117,164},[7965]={9921,164},[12643]={16640,164},
+    [18262]={22757,164},
+}
+for _,list in pairs(D.recipes) do
+    for _,r in ipairs(list) do D.itemRecipes[r[2]]={r[1],D.SKILL_POISONS} end
+end
+-- Every recipe the addon can make, for remembering which ones you know.
+D.recipeItems={}
+for item,r in pairs(D.itemRecipes) do D.recipeItems[r[1]]=item end
 
 -- Well Fed auras: Classic IDs plus the Forever food auras (+5% kill XP and
 -- stats). Any of these, or any aura carrying one of their names, counts as fed.
@@ -134,6 +166,7 @@ D.TOTEM_DURATION=300
   charges   warn at this many charges (aura applications) or fewer
   resource  mana | reagent | item  (what applying it costs)
   hand      weapon reminders: 1 main hand, 2 off hand
+  solo      setting that also shows a group-only reminder when solo
 ]]
 D.buffs={
     {key="food",class="ALL",kind="food",name="Food buff",short="Food",icon=133971,default=true,resource="item",duration=900,detect=D.foodAuras},
@@ -182,7 +215,7 @@ D.buffs={
     {key="demonArmor",class="WARLOCK",kind="aura",name="Demon Armor",short="Armor",default=true,duration=1800,
         detect=Join(chains.demonSkin,chains.demonArmor),cast="demonArmor",fallback="demonSkin",resource="mana"},
     {key="demonPet",class="WARLOCK",kind="pet",name="Demon",short="Demon",default=true,choice="demon",skipAura=chains.demonicSacrifice},
-    {key="soulstone",class="WARLOCK",kind="group",name="Soulstone",short="Soulstone",default=true,duration=1800,detect=chains.soulstoneAura,groupOnly=true,resource="reagent"},
+    {key="soulstone",class="WARLOCK",kind="group",name="Soulstone",short="Soulstone",default=true,duration=1800,detect=chains.soulstoneAura,groupOnly=true,solo="soulstoneSolo",resource="reagent"},
     {key="weaponStone",class="WARLOCK",kind="weapon",enchant="Imbue",hand=1,name="Firestone or Spellstone",short="Stone",default=false,duration=3600,choice="stone",resource="item"},
 
     {key="markOfTheWild",class="DRUID",kind="aura",name="Mark of the Wild",short="Mark",default=true,duration=3600,party=true,
@@ -209,6 +242,8 @@ D.CANT={dim=true,hide=true}
 D.RESTING={show=true,hide=true,only=true}
 D.WATCH_MODES={icons=true,list=true}
 D.TOTEM_MODES={each=true,one=true}
+-- What a plain click on the food icon eats: the food picked in its menu, or the last food eaten.
+D.FOOD_DEFAULTS={pick=true,eaten=true}
 D.GROW={right=true,left=true,center=true,down=true,up=true}
 D.TIMER={below=true,above=true,bottom=true,center=true,top=true,hidden=true}
 D.OUTLINES={none=true,outline=true,thick=true}
@@ -272,12 +307,13 @@ end
 function D.Initialize(db)
     Defaults(db,{show=true,when="needed",timeReminder=true,warnMinutes=0,chargeReminder=true,showCharges=true,
         mode="icons",cant="dim",click=true,dismiss=true,watchGroup=true,watchMode="icons",totemMode="each",
-        resting="show",hideMounted=true,hideDead=true,poisonWarn=5,poisonCharges=10,x=0,y=-160,groupX=0,groupY=-230,rogueAdopted=false})
-    for _,k in ipairs({"show","timeReminder","chargeReminder","showCharges","click","dismiss","watchGroup","hideMounted","hideDead","rogueAdopted"}) do
+        resting="show",foodDefault="pick",hideMounted=true,hideDead=true,craft=true,soulstoneSolo=false,poisonWarn=5,poisonCharges=10,x=0,y=-160,groupX=0,groupY=-230,rogueAdopted=false})
+    for _,k in ipairs({"show","timeReminder","chargeReminder","showCharges","click","dismiss","watchGroup","hideMounted","hideDead","rogueAdopted","craft","soulstoneSolo"}) do
         assert(type(db[k])=="boolean","Invalid Buff Reminders setting: "..k)
     end
     Pick(db.when,D.WHEN,"when");Pick(db.mode,D.MODES,"mode");Pick(db.cant,D.CANT,"cant")
     Pick(db.resting,D.RESTING,"resting");Pick(db.watchMode,D.WATCH_MODES,"watchMode");Pick(db.totemMode,D.TOTEM_MODES,"totemMode")
+    Pick(db.foodDefault,D.FOOD_DEFAULTS,"foodDefault")
     for key,range in pairs(D.ranges) do Whole(db[key],range,key) end
     local warnOK=false;for _,v in ipairs(D.WARN_CHOICES) do warnOK=warnOK or db.warnMinutes==v end
     assert(warnOK,"Invalid Buff Reminders setting: warnMinutes")
@@ -325,6 +361,8 @@ function D.Initialize(db)
     for key,range in pairs(D.lookRanges) do Whole(db.look[key],range,"look."..key) end
 
     -- What each icon applied last, per character: poisons per hand, food, oils, stones.
+    -- Food keeps two values: "food" (last eaten, learned from your bags) and
+    -- "foodPick" (picked in the food menu).
     if db.lastUsed==nil then db.lastUsed={} end
     assert(type(db.lastUsed)=="table","Invalid Buff Reminders last used")
     local characters=0

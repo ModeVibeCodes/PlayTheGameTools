@@ -1,6 +1,6 @@
 """Native-text formatting and refresh-safe dual-window movement fixtures."""
-from campfire_monitor import FIXTURE
-from smoke import load
+from camp_fixture import FIXTURE
+from harness import load
 
 lua,_=load(before=FIXTURE)
 lua.execute(r'''

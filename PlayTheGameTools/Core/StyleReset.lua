@@ -33,9 +33,12 @@ R.lists={
     {module="foreverQuickAccess",keys=BAR},
     {module="foreverQuickAccess",path={"food"},keys=BAR},
     -- Experience Bar. Kept: showXP, showValues, showRested, showQuests,
-    -- questFormat, separator, sessionSeparator, showSession, showRate,
+    -- questFormat, separator, sessionSeparator, showSession, showRate, showLevelTime,
     -- sessionAbove, showRestedOverlay, showQuestOverlay, textOffset,
-    -- sessionGap, sessionX (offsets), barChoice, hide*XP, blizzardStyle.
+    -- sessionGap, sessionX (offsets), barChoice, hide*XP, blizzardStyle,
+    -- barLook (a page choice, added after v2), and the text places and
+    -- time-this-level text added after v2 (*Position, textX, sessionY,
+    -- level*, nativeText).
     {module="enhancedExperienceBar",keys={"barTexture","width","height","scale","opacity","restedOpacity","questOpacity",
         "outline","font","fontMedia","fontSize","textOpacity","textColor","align",
         "sessionFontSize","sessionWidth","sessionOpacity","sessionOutline","sessionFont","sessionFontMedia",

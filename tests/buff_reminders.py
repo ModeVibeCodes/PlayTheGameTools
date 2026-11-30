@@ -3,7 +3,7 @@ deaths, resources, totems, text mode, group watcher, secure click layer,
 Layout Style card groups, retired Rogue Tools adoption and profile validation.
 Mock only: native aura secrecy, secure casting and rendering need in-game checks."""
 from weapon_fixture import SETUP
-from smoke import load
+from harness import load
 
 BR = r'''
 testClass='MAGE';testAurasSecret=false;testNoMana=false;testPet=false;testGroup=false
@@ -534,10 +534,21 @@ assert(menu:IsShown() and menu.message:GetText():find('Nothing used yet',1,true)
 assert(Row('Shiny Red Apple') and Row('Tough Hunk of Bread'),'every food in your bags')
 Pick(Row('Shiny Red Apple'))
 assert(B:GetLastUsed('food')==4536 and Button('food'):GetAttribute('item1')=='item:4536','apple is the default food')
--- Eating bread from your bags yourself teaches the default.
+assert(B.db.foodDefault=='pick' and B:GetLastUsed('foodPick')==4536,'menu pick saved on its own')
+-- Eating bread from your bags yourself is learned as the last food eaten, but the
+-- menu pick stays the default: click, icon and menu check keep the apple.
 FireEvent('UNIT_SPELLCAST_SUCCEEDED','player','eat',433)
 Count(4540).stackCount=2;FireEvent('BAG_UPDATE_DELAYED')
 assert(B:GetLastUsed('food')==4540,'learned the food you ate yourself')
+assert(B:LastFood(false)==4536 and Button('food'):GetAttribute('item1')=='item:4536','eating other food keeps the menu pick')
+assert(B:ItemIcon(4536)~=B:ItemIcon(4540) and Icon('food').icon.texture==B:ItemIcon(4536),'icon keeps the menu pick')
+Tab('food').scripts.OnClick(Tab('food'))
+assert(Row('Shiny Red Apple').check:IsShown() and not Row('Tough Hunk of Bread').check:IsShown(),'menu checks the pick')
+B:CloseMenu()
+-- Food icon eats: Last food eaten follows what you ate; switching back restores the pick.
+assert(B:SetOption('foodDefault','eaten') and Button('food'):GetAttribute('item1')=='item:4540','last eaten mode eats the bread')
+assert(not B:SetOption('foodDefault','sometimes') and B.db.foodDefault=='eaten','unknown food default rejected')
+assert(B:SetOption('foodDefault','pick') and Button('food'):GetAttribute('item1')=='item:4536','pick mode eats the apple again')
 -- Labels follow the text choice; text mode too.
 assert(B:SetGroupOption('look','labelStyle','long') and Icon('poisonMain').label:GetText()=='Main Hand')
 assert(B:SetGroupOption('look','timerOutline','thick') and select(3,Icon('poisonMain').timer:GetFont())=='THICKOUTLINE')
@@ -555,8 +566,8 @@ lua, _ = load(state, before=SETUP + BR + REV + "testClass='ROGUE'")
 lua.execute(r"""
 local B=addon.BuffReminders
 addon:SetModuleEnabled('buffReminders',true)
-assert(B:GetLastUsed('poisonMain')=='deadly' and B:GetLastUsed('food')==4540,'last used survives a reload')
-assert(Button('poisonMain'):GetAttribute('item1')=='item:2892' and Button('food'):GetAttribute('item1')=='item:4540')
+assert(B:GetLastUsed('poisonMain')=='deadly' and B:GetLastUsed('food')==4540 and B:GetLastUsed('foodPick')==4536,'last used survives a reload')
+assert(Button('poisonMain'):GetAttribute('item1')=='item:2892' and Button('food'):GetAttribute('item1')=='item:4536','menu pick survives a reload')
 playerGUID='Rogue-B';B:Update(true)
 assert(B:GetLastUsed('poisonMain')==nil,'another character has its own memory')
 """)
@@ -608,6 +619,12 @@ assert(B:SetChoice('poisonMain','wound') and B:GetLastUsed('poisonMain')=='wound
 Tab('poisonMain').scripts.OnClick(Tab('poisonMain'));Pick(Row('Deadly Poison'))
 page:Refresh()
 assert(B:ChoiceValue('poisonMain')=='deadly' and page.buffControls['Main-hand poison'].label:GetText()=='Deadly Poison','menu pick shows on the settings page')
+-- Food icon eats: on the page while the food reminder is on.
+local fd=page.buffControls['Food icon eats']
+assert(fd and fd.label:GetText()=='Food picked in its menu','food default picker shows the menu pick choice')
+assert(B:SetOption('foodDefault','eaten'));page:Refresh()
+assert(fd.label:GetText()=='Last food eaten','picker follows the setting')
+assert(B:SetOption('foodDefault','pick'))
 -- Poison warning sliders: down to 1 minute; the unit sits after the number box.
 local pw,pc=page.buffControls['Poison time warning'],page.buffControls['Poison charge warning']
 assert(pw.unitLabel and pw.unitLabel:GetText()=='min' and pc.unitLabel:GetText()=='charges','units shown after the number box')
@@ -626,6 +643,7 @@ Combat(false)
 Count(4536).stackCount=4;FireEvent('BAG_UPDATE_DELAYED')
 FireEvent('UNIT_SPELLCAST_SUCCEEDED','player','eat2',433)
 assert(B:GetLastUsed('food')==4536,'learned in either order')
+assert(B:GetLastUsed('foodPick')==nil and B:LastFood(false)==4536,'with no menu pick yet (older saves too), the last food eaten is the default')
 -- GUID hidden later: last used still works from the cached value.
 local guid=UnitGUID;function UnitGUID() return {secret=true} end
 assert(B:GetLastUsed('food')==4536,'cached GUID keeps last used')
@@ -822,4 +840,153 @@ assert(not pcall(D.Initialize,{watchLook={timer='sideways'}}),'bad watcher timer
 assert(not pcall(D.Initialize,{watchLook={colorMissing={2,0,0}}}),'bad watcher colour refused')
 ''')
 
-print('PASS Buff Reminders: classes, read-and-count timing, combat estimates/frozen slots, own casts, deaths, resources, dismissal, icons/text/single, totems and Totems Missing, imbues/charges, group watcher with names and clicks, Soulstone target-or-self, secure layer never touched in combat, Layout card groups and Reset, page, search, validation, group watcher look, retired Rogue Tools adoption and import, bag food and bag re-reads, Carrot on a Stick')
+# Making one when none is carried: profession crafts (poisons, oils) and Warlock stones.
+CRAFT = r"""
+recipeInfo={};schematics={};tradeOpen=nil;tradeReady=true;crafted={};openCalls={};closeCalls=0;openRecipeCalls={};openResult=true;craftStarts=true
+C_TradeSkillUI={
+ GetRecipeInfo=function(id) return recipeInfo[id] end,
+ GetRecipeSchematic=function(id,recraft) assert(recraft==false);return schematics[id] end,
+ GetBaseProfessionInfo=function() return tradeOpen and {professionID=tradeOpen} or nil end,
+ IsTradeSkillReady=function() return tradeReady end,
+ IsDataSourceChanging=function() return false end,
+ OpenTradeSkill=function(skill)
+  assert(not testCombat,'profession opened in combat')
+  openCalls[#openCalls+1]=skill
+  if openResult then tradeOpen=skill;FireEvent('TRADE_SKILL_SHOW') end
+  return openResult
+ end,
+ CloseTradeSkill=function() closeCalls=closeCalls+1;tradeOpen=nil;FireEvent('TRADE_SKILL_CLOSE') end,
+ OpenRecipe=function(id) openRecipeCalls[#openRecipeCalls+1]=id end,
+ CraftRecipe=function(id,n)
+  assert(not testCombat,'craft in combat');assert(tradeOpen,'craft with the window closed')
+  crafted[#crafted+1]={id=id,n=n}
+  if craftStarts then FireEvent('UNIT_SPELLCAST_START','player','craft-guid',id) end
+ end,
+ GetProfessionInfoBySkillLineID=function(id) return {professionName=id==40 and 'Poisons' or 'Enchanting'} end,
+}
+function Slot(item,need) return {required=true,reagentType=1,quantityRequired=need,reagents={{itemID=item}}} end
+function Finish(id) FireEvent('UNIT_SPELLCAST_SUCCEEDED','player','craft-guid',id) end
+function Click(b) b.scripts.PreClick(b,'LeftButton',false);b.scripts.PostClick(b,'LeftButton',false) end
+"""
+
+# Rogue: no poison of the hand's family carried, reagents and the recipe known.
+lua, _ = load(before=SETUP + BR + REV + CRAFT + "testClass='ROGUE'")
+lua.execute(r"""
+local B,D=addon.BuffReminders,addon.BuffRemindersData
+assert(B.db.craft==true and B.db.soulstoneSolo==false,'making on by default; solo Soulstone off')
+counts[6947]=0;counts[6949]=0;counts[2892]=0
+recipeInfo[8681]={learned=true};recipeInfo[8687]={learned=true}
+schematics[8681]={reagentSlotSchematics={Slot(2928,1),Slot(3371,1)}}
+schematics[8687]={reagentSlotSchematics={Slot(2928,3),Slot(3372,1)}}
+counts[2928]=3;counts[3372]=1;counts[3371]=0
+addon:SetModuleEnabled('buffReminders',true)
+local main,off=Keys(B.shown).poisonMain,Keys(B.shown).poisonOff
+assert(main.resource=='craft' and main.make and main.make.spell==8687 and main.make.skill==40,'highest learned rank you can make')
+assert(not B.Dim(main) and Icon('poisonMain'):GetAlpha()==1,'not dimmed: it can be made')
+assert(B:CraftableCount(8687)==1 and B:CraftableCount(8681)==0,'reagent counts from the schematic')
+-- Off hand wants Deadly, which can't be made: its click opens the menu (Instant can be made there).
+assert(off.resource=='craft' and not off.make and Button('poisonOff').openMenu,'menu offers what can be made')
+local b=Button('poisonMain')
+assert(b:GetAttribute('type1')==nil and b.craft and b.craft.spell==8687,'no secure action; the click crafts')
+-- Click: opens Poisons, crafts one, closes the window it opened once the cast ends.
+Click(b)
+assert(openCalls[1]==40 and crafted[1].id==8687 and crafted[1].n==1 and B.making.stage=='cast','opened Poisons and crafted one')
+Finish(8687)
+assert(closeCalls==1 and tradeOpen==nil and not B.making,'window it opened is closed again')
+-- A finished poison always comes first.
+counts[6949]=1;B:Update()
+assert(Button('poisonMain'):GetAttribute('item1')=='item:6949' and not Button('poisonMain').craft,'finished poison preferred')
+-- Window already open: no reopen, and it stays open afterwards.
+counts[6949]=0;tradeOpen=40;B:Update()
+Click(Button('poisonMain'))
+assert(#openCalls==1 and #crafted==2,'crafted in the open window')
+Finish(8687)
+assert(closeCalls==1 and tradeOpen==40,'a window you opened stays open')
+-- The craft doesn't start: the window stays on the recipe for a manual Create.
+tradeOpen=nil;craftStarts=false;B:Update()
+Click(Button('poisonMain'))
+assert(#crafted==3 and B.making.stage=='start')
+Advance(2)
+assert(openRecipeCalls[1]==8687 and not B.making and closeCalls==1 and tradeOpen==40,'left open on the recipe')
+-- Combat: nothing is opened or crafted (and the secure layer is never touched).
+tradeOpen=nil;craftStarts=true;B:Update()
+Combat(true)
+Click(Button('poisonMain'))
+assert(#crafted==3 and #openCalls==2 and not B.making,'no crafting in combat')
+Combat(false)
+-- Menu: a Make one group with what can be made; picking crafts it and becomes the default.
+Tab('poisonOff').scripts.OnClick(Tab('poisonOff'))
+local row=Row('Make Instant Poison II')
+assert(row and row.option.group=='Make one' and row.option.count==1 and Row('Deadly Poison') and not Row('Deadly Poison').option.action,'Make one row; Deadly greyed')
+Pick(row)
+assert(#crafted==4 and crafted[4].id==8687 and B:GetLastUsed('poisonOff')=='instant' and not B.menu:IsShown(),'menu craft; becomes the default')
+Finish(8687)
+-- No reagents: dimmed again; switched off: nothing is made.
+counts[2928]=0;B:Update()
+assert(Keys(B.shown).poisonMain.resource=='none' and not Keys(B.shown).poisonMain.make,'no reagents: dimmed')
+counts[2928]=3;assert(B:SetOption('craft',false))
+assert(Keys(B.shown).poisonMain.resource=='none' and not Button('poisonMain').craft,'making switched off')
+assert(B:SetOption('craft',true))
+-- Recipes remembered per character from the open window (when the closed one can't say).
+playerGUID='Rogue-B';recipeInfo={};B.learnedCache={}
+assert(B:RecipeLearned(8687)==false,'another character: unknown')
+recipeInfo[8687]={learned=true};tradeOpen=40;FireEvent('TRADE_SKILL_LIST_UPDATE')
+recipeInfo={};B.learnedCache={}
+local root=addon.ProfileManager.root.buffReminderRecipes
+assert(B:RecipeLearned(8687)==true and root.characters['Rogue-B'][8687]==true,'remembered from the open window')
+recipeInfo[8687]={learned=false};FireEvent('TRADE_SKILL_LIST_UPDATE')
+assert(root.characters['Rogue-B'][8687]==nil,'the open window can also forget it')
+FireEvent('NEW_RECIPE_LEARNED',8691)
+assert(root.characters['Rogue-B'][8691]==true,'a newly learned recipe is remembered')
+-- Validation: old tables gain the new settings; bad values are refused.
+local fresh={};D.Initialize(fresh)
+assert(fresh.craft==true and fresh.soulstoneSolo==false)
+assert(not pcall(D.Initialize,{craft='yes'}) and not pcall(D.Initialize,{soulstoneSolo=1}),'bad values refused')
+local page=B:CreateConfigPage(UIParent)
+assert(page.buffControls['Left-click makes one'],'setting on the page')
+""")
+
+# Warlock: Firestone from Create Firestone with a shard; weapon oil from Enchanting; solo Soulstone.
+lua, _ = load(before=SETUP + BR + REV + CRAFT + "testClass='WARLOCK'")
+lua.execute(r"""
+local B=addon.BuffReminders
+known[6366]=true;known[17951]=true;known[693]=true;known[706]=true;known[688]=true
+counts[6265]=1;testPet=true
+Aura('player',706,1500)
+NoFood()
+local db=addon.db.modules.buffReminders
+db.buffs.weaponStone=true
+addon:SetModuleEnabled('buffReminders',true)
+local e=Keys(B.shown).weaponStone
+assert(e and e.resource=='craft' and e.make.create and e.make.spell==17951,'no Firestone: Create Firestone (highest rank)')
+local b=Button('weaponStone')
+assert(b:GetAttribute('type1')=='spell' and b:GetAttribute('spell1')==17951 and not b.craft,'secure Create spell')
+counts[13699]=1;B:Update()
+assert(Button('weaponStone'):GetAttribute('item1')=='item:13699' and Button('weaponStone'):GetAttribute('target-slot1')==16,'a carried stone comes first')
+counts[13699]=0;counts[6265]=0;B:Update()
+assert(Keys(B.shown).weaponStone.resource=='none','no shard: nothing to make')
+counts[6265]=1
+-- Weapon oil: the last used oil, crafted through Enchanting.
+assert(B:SetBuff('weaponStone',false) and B:SetBuff('weaponOil',true))
+B:SetLastUsed('weaponOil',20744)
+recipeInfo[25124]={learned=true}
+schematics[25124]={reagentSlotSchematics={Slot(10940,1),Slot(17034,1),Slot(3371,1)}}
+counts[10940]=2;counts[17034]=1;counts[3371]=1;counts[20744]=0
+-- An earlier "not learned" read is asked again after a while.
+Advance(11);B:Update()
+local oil=Keys(B.shown).weaponOil
+assert(oil.resource=='craft' and oil.make.spell==25124 and oil.make.skill==333,'oil from Enchanting')
+Click(Button('weaponOil'))
+assert(openCalls[1]==333 and crafted[1].id==25124,'Enchanting opened and the oil crafted')
+Finish(25124)
+assert(closeCalls==1)
+-- Soulstone: group only by default; the solo option shows it solo too.
+assert(not Keys(B.shown).soulstone,'solo: no Soulstone by default')
+assert(B:SetOption('soulstoneSolo',true))
+local stone=Keys(B.shown).soulstone
+assert(stone and B:EntryName(stone)=='Create Soulstone' and Button('soulstone'):GetAttribute('spell1')==693,'solo option: Create Soulstone')
+local page=B:CreateConfigPage(UIParent)
+assert(page.buffControls['Soulstone when solo'],'Warlock page has the solo switch')
+""")
+
+print('PASS Buff Reminders: classes, read-and-count timing, combat estimates/frozen slots, own casts, deaths, resources, dismissal, icons/text/single, totems and Totems Missing, imbues/charges, group watcher with names and clicks, Soulstone target-or-self, secure layer never touched in combat, Layout card groups and Reset, page, search, validation, group watcher look, retired Rogue Tools adoption and import, bag food and bag re-reads, Carrot on a Stick, making one (poison and oil crafts, Warlock stones, solo Soulstone)')

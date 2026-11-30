@@ -1,6 +1,6 @@
 """Startup regression for the reported legacy fractional contribution offsets."""
-from campfire_monitor import FIXTURE
-from smoke import load
+from camp_fixture import FIXTURE
+from harness import load
 
 lua,_=load(before=FIXTURE)
 lua.execute(r'''

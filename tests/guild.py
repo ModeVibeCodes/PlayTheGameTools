@@ -4,7 +4,7 @@ Covers the one-time switch adoption, old saved tables and profiles, the settings
 page and its header button, the Roster/Recruit tabs, the History menu, the Quick
 Actions entry, old search names and the recruit guards. Mock only.
 """
-from smoke import load
+from harness import load
 
 COMMON = r'''
     G,R,Roster=addon.ForeverGuild,addon.ForeverRecruitment,addon.ForeverGuildRoster

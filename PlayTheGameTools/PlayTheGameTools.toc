@@ -71,6 +71,8 @@ Modules\ForeverGuildRoster.lua
 Modules\ThreatMeter.lua
 Modules\CooldownProfitsData.lua
 Modules\CooldownProfits.lua
+Modules\TrinketSwap.lua
+Modules\TrinketSwapDisplay.lua
 Modules\CityLabelsData.lua
 Modules\CityLabelsClassicData.lua
 Modules\CityLabels.lua
@@ -93,6 +95,7 @@ Modules\BuffRemindersGroup.lua
 Modules\BuffRemindersDisplay.lua
 Modules\BuffRemindersSecure.lua
 Modules\BuffRemindersMenu.lua
+Modules\BuffRemindersCraft.lua
 Core\StyleReset.lua
 Core\ProfileValidation.lua
 Core\ProfileManager.lua
@@ -125,6 +128,7 @@ Config\ForeverGuildRoster.lua
 Config\ForeverGuild.lua
 Config\ThreatMeter.lua
 Config\CooldownProfits.lua
+Config\TrinketSwap.lua
 Config\CityLabels.lua
 Config\CampfireMonitor.lua
 Config\LootSparkles.lua
