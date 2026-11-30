@@ -48,6 +48,10 @@ works for later Lua changes.
   Camera distance, moved from Settings > Game with the same saved values. Off
   pauses all three without changing them (the camera keeps whatever the client
   has; nothing is written while paused).
+- **Chat shortcuts** (Optimizations, second section): **/rl reloads the
+  interface** and **/kb opens Quick Keybind Mode**, one switch each, both off
+  by default; Optimizations off pauses them without changing them. See
+  [Chat shortcuts](#chat-shortcuts).
 - **mode theme retired.** A profile saved on mode opens in Blizzard; the saved
   value is not rewritten.
 - **Motion.** Page entrance (header fades and rises 8 units over 220 ms, the
@@ -104,6 +108,23 @@ works for later Lua changes.
   `C_Club.GetGuildClubId`, `C_Club.GetClubInfo`, `C_Club.GetMemberInfoForSelf`
   (`guildRank`), `C_GuildInfo.GetMOTD`, `C_GuildInfo.GuildRoster`. Motion is
   driven by one OnUpdate while something moves, so it needs no AnimationGroup.
+- **Chat shortcuts.** <a id="chat-shortcuts"></a>Saved as `globalOptions.slashReload`
+  and `globalOptions.slashKeybind` (booleans, default `false`, filled in by
+  `G:ValidateOptions`; nothing existing changes). `G:ApplyShortcuts` registers
+  `SLASH_PLAYTHEGAMETOOLSRELOAD1`/`SLASH_PLAYTHEGAMETOOLSKEYBIND1` and their
+  `SlashCmdList` entries while a switch and the module are on; off removes only
+  entries that are still ours from `SlashCmdList`, `hash_SlashCmdList` and
+  `hash_ChatTypeInfoList` (Blizzard's `SlashCommandsRegistry.lua` keeps these
+  global so addons can unregister). `/rl` calls `C_UI.Reload` (else `ReloadUI`,
+  which Blizzard's `/reload` calls). `/kb` does what Settings > Keybindings >
+  Quick Keybind Mode does in the `forever` branch (Mainline
+  `KeybindingsOverrides.lua`, loaded as `[Family]`): `SettingsPanel:Close(true)`,
+  then `QuickKeybindFrame:Show()`. That frame is `protected="true"`
+  (`Blizzard_QuickKeybind/QuickKeybind.xml`), so `/kb` refuses in combat with a
+  chat line. Unknowns: when another addon also registers `/rl` or `/kb`, the
+  one the chat box imports last answers; after ours is switched off, the other
+  addon's command returns after a reload. Opening the frame from addon code
+  instead of Blizzard's button has not been checked in game for taint.
 - **Not done here.** `Config/Widgets.lua` still carries branches for the retired
   mode theme that can no longer run, and the mode textures and `design/mode`
   sources remain (some, such as the logo and heading line, are used by every
@@ -168,3 +189,15 @@ Font/Texture defaults and Optimizations' pause. Run `python tools/run_tests.py`.
    module page with a display, then Done. **Required state:** out of combat.
    **Confirmation:** the editor opens on that module's display and its bar is
    titled Edit Mode; Done returns to the same page.
+10. **Navigation:** `/ptg` → Utility → Optimizations → Chat shortcuts.
+   **Action:** switch on **/rl reloads the interface** and **/kb opens Quick
+   Keybind Mode**, close the window, type `/kb` in chat, press **Cancel**, then
+   type `/rl`. Then switch both off and type `/rl` and `/kb` again. **Required
+   state:** out of combat; no other addon using `/rl` or `/kb`.
+   **Confirmation:** `/kb` shows Quick Keybind Mode with the action bar grids,
+   as Settings > Keybindings > Quick Keybind Mode does; `/rl` reloads the
+   interface; switched off, both give the game's unknown-command help.
+11. **Navigation:** chat. **Action:** with **/kb opens Quick Keybind Mode** on,
+   enter combat (attack a training dummy) and type `/kb`. **Required state:**
+   in combat. **Confirmation:** Quick Keybind Mode does not open, one chat line
+   says it is unavailable during combat, and no "blocked action" error appears.

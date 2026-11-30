@@ -18,7 +18,7 @@ function G:ValidateOptions(db)
     assert(type(db)=="table","Global options must be a table; retained.")
     -- Retired autoLoot/adoptAutoLoot keys stay in saved profiles, unread; the
     -- game's own Auto Loot option is left to the player.
-    for key,default in pairs({fastLoot=false,cameraZoom=4,hideErrors=false}) do
+    for key,default in pairs({fastLoot=false,cameraZoom=4,hideErrors=false,slashReload=false,slashKeybind=false}) do
         if db[key]==nil then db[key]=default end
         assert(type(db[key])==type(default),"Invalid global option: "..key)
     end
@@ -104,6 +104,49 @@ function G:ApplyErrors()
         self.errorOwner,self.restoreErrors=nil,nil
     end
 end
+-- Chat shortcuts (Optimizations): /rl reloads the interface as /reload does;
+-- /kb opens Quick Keybind Mode as Settings > Keybindings > Quick Keybind Mode
+-- does (SettingsPanel:Close, then QuickKeybindFrame:Show; Blizzard_QuickKeybind
+-- and Mainline KeybindingsOverrides, Forever branch). Each is registered only
+-- while its switch and the module are on. Off removes only our own entries,
+-- so another addon's /rl or /kb is left alone; Blizzard documents
+-- SlashCmdList and hash_SlashCmdList as the global tables addons edit for this.
+local function Reply(message)
+    if addon.Feedback:Allowed(true) then pcall(print,"|cff80ef80[Play The Game Tools]|r |cffdde3ed"..message.."|r") end
+end
+function G:ReloadInterface()
+    local reload=C_UI and C_UI.Reload or ReloadUI
+    if type(reload)=="function" then reload() end
+end
+function G:OpenQuickKeybind()
+    -- The frame is protected: it cannot be shown from addon code in combat.
+    if Combat() then Reply("Quick Keybind Mode is unavailable during combat.");return false end
+    local frame=QuickKeybindFrame
+    if type(frame)~="table" or type(frame.Show)~="function" then Reply("Quick Keybind Mode is unavailable in this client.");return false end
+    if frame:IsShown() then return true end
+    local panel=SettingsPanel
+    if type(panel)=="table" and panel.IsShown and panel:IsShown() and panel.Close then panel:Close(true) end
+    frame:Show();return true
+end
+G.shortcuts={
+    {option="slashReload",key="PLAYTHEGAMETOOLSRELOAD",command="/rl",run=function() G:ReloadInterface() end},
+    {option="slashKeybind",key="PLAYTHEGAMETOOLSKEYBIND",command="/kb",run=function() G:OpenQuickKeybind() end},
+}
+function G:ApplyShortcuts()
+    if type(SlashCmdList)~="table" then return end
+    for _,shortcut in ipairs(self.shortcuts) do
+        local alias,tag="SLASH_"..shortcut.key.."1",shortcut.command:upper()
+        if self.db[shortcut.option] and self:Active() then
+            -- The chat box publishes it to hash_SlashCmdList on the next command.
+            _G[alias]=shortcut.command;SlashCmdList[shortcut.key]=shortcut.run
+        else
+            if _G[alias]==shortcut.command then _G[alias]=nil end
+            if rawget(SlashCmdList,shortcut.key)==shortcut.run then SlashCmdList[shortcut.key]=nil end
+            if type(hash_SlashCmdList)=="table" and hash_SlashCmdList[tag]==shortcut.run then hash_SlashCmdList[tag]=nil end
+            if type(hash_ChatTypeInfoList)=="table" and hash_ChatTypeInfoList[tag]==shortcut.key then hash_ChatTypeInfoList[tag]=nil end
+        end
+    end
+end
 function G:Apply()
     if Combat() then self.pending=true;return end
     self.pending=false
@@ -119,14 +162,15 @@ end
 function G:Refresh(active)
     if active~=nil then self.moduleActive=active==true end
     if not self.events then return end
-    self:ConfigureLoot();self:Apply()
+    self:ConfigureLoot();self:ApplyShortcuts();self:Apply()
 end
 function G:SetOption(key,value)
-    if Combat() or not ({fastLoot=true,cameraZoom=true,hideErrors=true})[key] then return false end
+    if Combat() or not ({fastLoot=true,cameraZoom=true,hideErrors=true,slashReload=true,slashKeybind=true})[key] then return false end
     local candidate=addon.ProfileCodec.Copy(self.db);candidate[key]=value
     if not pcall(self.ValidateOptions,self,candidate) then return false end
     self.db[key]=value
     if key=="fastLoot" then self:ConfigureLoot() end
+    if key=="slashReload" or key=="slashKeybind" then self:ApplyShortcuts() end
     self:Apply()
     if addon.configWindow then addon:RefreshConfig() end
     return true
@@ -169,5 +213,5 @@ function G:Start()
             if addon.Media.pending then addon.Media:RefreshFonts() end
         else self:Apply();addon.Media:RefreshFonts() end
     end)
-    self:ConfigureLoot();self:Apply()
+    self:ConfigureLoot();self:ApplyShortcuts();self:Apply()
 end
