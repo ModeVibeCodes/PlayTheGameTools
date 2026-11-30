@@ -3,10 +3,10 @@ if not addon.Edition or addon.Edition.name~="Forever" then return end
 local M,W,T=addon.CityLabels,addon.ConfigWidgets,addon.InterfaceTheme
 
 -- The single source line on the page. The full notice, word for word, stays
--- in Settings > About ("Data sources") and in the notice files.
+-- in Settings > Credits ("Data sources") and in the notice files.
 M.SOURCE_LINE="Locations: Efficient Games (CC BY 4.0), with CMaNGOS classic-db (GPL-3.0) where none is recorded yet."
 
--- Opens Settings and flashes the About "Data sources" row, as search does.
+-- Opens Settings and flashes the Credits "Data sources" row, as search does.
 function M:ShowDataSources()
     addon:SelectConfigPage("globalSettings")
     local settings=addon.configWindow and addon.configWindow.pages.globalSettings
@@ -69,7 +69,7 @@ function M:CreateConfigPage(parent)
     sourceRow.rowLabel:Hide();sourceRow:ClearAllPoints();sourceRow:SetAllPoints(sourceRow.row)
     local note=W.Label(sourceRow,self.SOURCE_LINE,nil,0,-12,440,T.muted)
     note:SetWordWrap(true)
-    local about=W.Button(sourceRow,"Full notice in About",160,26,"secondary")
+    local about=W.Button(sourceRow,"Full notice in Settings",160,26,"secondary")
     about:SetScript("OnClick",function() self:ShowDataSources() end)
     function sourceRow.row:layoutChildren(width)
         local textWidth=math.max(120,width-176)

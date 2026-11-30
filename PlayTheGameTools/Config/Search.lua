@@ -13,14 +13,20 @@ local function Match(text, query)
     if text:find(query, 1, true) then return 2 end
 end
 
--- Searchable pages: the sidebar's module pages, then Settings.
+-- Searchable pages: Home, the sidebar's module pages, then Settings.
 local function SearchablePages(self)
     local pages = {}
+    if self.HOME_PAGE then pages[#pages + 1] = self.HOME_PAGE end
     for _, id in ipairs(self.moduleOrder) do
         if not self.IsConfigPageListed or self:IsConfigPageListed(id) then pages[#pages + 1] = self.modules[id] end
     end
     if self.SETTINGS_PAGE then pages[#pages + 1] = self.SETTINGS_PAGE end
     return pages
+end
+-- A module result names its sidebar group; Home and Settings say "Page".
+local function Where(self, module)
+    local category = module.category and self.categories[module.category]
+    return category and category.title or "Page"
 end
 
 function addon:SearchSettings(query, limit)
@@ -40,12 +46,14 @@ function addon:SearchSettings(query, limit)
         if score == nil and Match(moduleText, query) then score = 3 end
         if score then
             results[#results + 1] = { module = module, label = module.title, score = score, kind = "module",
-                title = module.title, context = module.configDescription or module.description or "" }
+                title = module.title, context = Where(self, module) }
         end
         for _, entry in ipairs(page and page.searchEntries or {}) do
             -- An entry may name a condition under which its control exists at
             -- all; an entry without a label (an unlabelled row) is never a result.
-            if entry.label and entry.label ~= ""
+            -- A row hidden right now (visibleWhen) is not a result either.
+            local hidden = entry.row and entry.row.visibleWhen and not entry.row.visibleWhen()
+            if entry.label and entry.label ~= "" and not hidden
                 and (not entry.available or entry.available()) then
                 local rank = Match(entry.label, query)
                 for _, alias in ipairs(entry.keywords or {}) do
@@ -75,28 +83,38 @@ function addon:SearchSettings(query, limit)
     return results
 end
 
--- The search field heads the sidebar. While it holds text, its results take
--- the place of the module list; choosing one opens the page, scrolls its one
--- scroll to the setting and flashes it (page:Reveal in Config/Pages.lua).
-function addon:CreateSettingsSearch(sidebar, list)
-    local input = CreateFrame("EditBox", nil, sidebar)
-    input:SetPoint("TOPLEFT", 0, 0)
-    input:SetPoint("TOPRIGHT", 0, 0)
-    input:SetHeight(28)
+-- The search field sits in the window header, above the page. While it
+-- holds text, a results list unfolds below it over the page; choosing one
+-- opens the page, scrolls its one scroll to the setting and flashes it
+-- (page:Reveal in Config/Pages.lua). The sidebar is never replaced.
+function addon:CreateSettingsSearch(header, x, y, width)
+    local input = CreateFrame("EditBox", nil, header)
+    input:SetPoint("TOPLEFT", x, y)
+    input:SetSize(width, 28)
+    input:SetFrameLevel(header:GetFrameLevel() + 3)
     input:SetAutoFocus(false)
     input:SetMaxLetters(80)
     input:SetFontObject(GameFontHighlight)
-    input:SetTextInsets(10, 10, 0, 0)
+    input:SetTextInsets(28, 10, 0, 0)
     self.Media:BindInterfaceFont(input, GameFontHighlight)
     W.Texture(input, "InputField")
-    local placeholder = W.Label(input, "Search", nil, 0, 0, 160, T.muted)
-    placeholder:ClearAllPoints(); placeholder:SetPoint("LEFT", 10, 0)
-    local panel = CreateFrame("Frame", nil, sidebar)
+    local glass = input:CreateTexture(nil, "OVERLAY")
+    glass:SetSize(14, 14); glass:SetPoint("LEFT", 9, 0)
+    self.Media:ApplyTexture(glass, "NavSearch")
+    glass:SetVertexColor(T.muted[1], T.muted[2], T.muted[3], 1)
+    local placeholder = W.Label(input, "Search settings", nil, 0, 0, 160, T.muted)
+    placeholder:ClearAllPoints(); placeholder:SetPoint("LEFT", 28, 0)
+    -- The results list: a panel above the page, attached under the field.
+    local panel = CreateFrame("Frame", nil, self.configWindow)
     panel:Hide()
-    panel:SetPoint("TOPLEFT", list, "TOPLEFT", 0, 0)
-    panel:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", 0, 0)
-    local empty = W.Label(panel, "", nil, 10, -8, 160, T.muted)
-    empty:SetPoint("TOPRIGHT", -10, -8)
+    panel:SetFrameStrata("DIALOG")
+    panel:SetFrameLevel(header:GetFrameLevel() + 20)
+    panel:SetPoint("TOPLEFT", input, "BOTTOMLEFT", 0, -4)
+    panel:SetWidth(width + 40)
+    panel:EnableMouse(true)
+    panel.fill = W.Fill(panel, T.panel, "BACKGROUND")
+    panel.outline = W.Outline(panel, T.lineStrong, "BORDER")
+    local empty = W.Label(panel, "", nil, 10, -10, width + 20, T.muted)
     empty:SetWordWrap(true)
     local buttons = {}
     local function Open(result)
@@ -106,9 +124,9 @@ function addon:CreateSettingsSearch(sidebar, list)
         if result.entry then self.configWindow.pages[result.module.id]:Reveal(result.entry) end
     end
     for index = 1, RESULT_LIMIT do
-        local button = W.Button(panel, "", 180, RESULT_HEIGHT, "tab")
-        button:SetPoint("TOPLEFT", 0, -(index - 1) * RESULT_STEP)
-        button:SetPoint("TOPRIGHT", -10, -(index - 1) * RESULT_STEP)
+        local button = W.Button(panel, "", width + 32, RESULT_HEIGHT, "tab")
+        button:SetPoint("TOPLEFT", 4, -4 - (index - 1) * RESULT_STEP)
+        button:SetPoint("TOPRIGHT", -4, -4 - (index - 1) * RESULT_STEP)
         button.modeLeftAligned = true
         button.label:ClearAllPoints()
         button.label:SetPoint("TOPLEFT", 10, -5)
@@ -136,10 +154,19 @@ function addon:CreateSettingsSearch(sidebar, list)
                 button.context:SetText(result.context)
             end
         end
-        empty:SetText(active and #results == 0 and ("Nothing matches \"" .. text .. "\".") or "")
-        empty:SetShown(active and #results == 0)
+        local none = active and #results == 0
+        empty:SetText(none and ("Nothing matches \"" .. text .. "\". Try a module or setting name.") or "")
+        empty:SetShown(none)
+        panel:SetHeight(none and 40 or (#results * RESULT_STEP + 6))
+        local wasShown = panel:IsShown()
         panel:SetShown(active)
-        list:SetShown(not active)
+        -- The list unfolds down from the field.
+        if active and not wasShown then
+            addon.Motion:Start("search:results", { duration = 0.16, ease = addon.Motion.OutQuint, update = function(p)
+                panel:SetAlpha(p)
+                panel:ClearAllPoints(); panel:SetPoint("TOPLEFT", input, "BOTTOMLEFT", 0, -4 + 4 * (1 - p))
+            end })
+        end
         input.results = results
     end
     function self:CloseSettingsSearch()

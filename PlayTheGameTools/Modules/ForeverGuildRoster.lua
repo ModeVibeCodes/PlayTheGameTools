@@ -228,6 +228,9 @@ local function ReadMembers()
     BuildStats(snapshot)
     return snapshot
 end
+-- Home's Guild card reads the same snapshot (total and online) without
+-- turning the Guild module on or keeping anything.
+M.ReadMembers=ReadMembers
 
 function M:Count(classFile)
     local list=self.snapshot.members[classFile]

@@ -48,6 +48,9 @@ local MODERN = {
     heading = RGB(236, 237, 240),
     secondary = RGB(180, 185, 193),
     muted = RGB(146, 152, 161),
+    -- Settings sidebar branch lines: barely there; the lit path is the accent.
+    navLine = { 1, 1, 1, 0.075 },
+    navLit = RGB(127, 219, 151, 0.75),
 }
 
 -- Blizzard: the stock look (gold headings, warm parchment labels, the stock
@@ -74,31 +77,18 @@ local BLIZZARD = {
     heading = { 0.98, 0.80, 0.12, 1 },     -- stock gold, headings only
     secondary = { 0.76, 0.70, 0.55, 1 },   -- parchment for labels and values
     muted = { 0.58, 0.56, 0.52, 1 },
-}
-
--- mode: configuration-only graphite surfaces and a cyan accent. Existing palettes,
--- gameplay colors and the default theme remain unchanged.
-local MODE = {
-    primary = RGB(0, 240, 255), enabled = RGB(127, 219, 151),
-    off = RGB(179, 179, 179), unavailable = RGB(114, 114, 114),
-    highlight = RGB(212, 212, 212), ink = RGB(24, 24, 24),
-    sidebar = RGB(35, 35, 35), field = RGB(37, 37, 37),
-    background = RGB(43, 43, 43), panel = RGB(48, 48, 48),
-    pageBackground = RGB(42, 42, 42), -- Mode page area; sidebar remains #232323.
-    surface = RGB(53, 53, 53), hover = RGB(53, 53, 53),
-    line = RGB(66, 66, 66), lineStrong = RGB(179, 179, 179),
-    text = RGB(212, 212, 212), heading = RGB(212, 212, 212),
-    secondary = RGB(179, 179, 179), muted = RGB(160, 160, 160),
+    navLine = { 0.667, 0.569, 0.373, 0.2 }, -- sidebar branch lines, faint
+    navLit = { 0.90, 0.74, 0.26, 0.8 },      -- the lit path to the open module
 }
 
 -- Saved values are ids; an unknown id falls back to the default at runtime
--- and is never rewritten.
+-- and is never rewritten. The retired mode theme is one: a profile saved on
+-- it opens in Blizzard and keeps "mode" in SavedVariables.
 addon.InterfaceThemes = {
-    order = { "modern", "blizzard", "mode" },
+    order = { "blizzard", "modern" },
     default = "blizzard",
     modern = { label = "Modern", palette = MODERN },
     blizzard = { label = "Blizzard", palette = BLIZZARD, blizzardArt = true },
-    mode = { label = "mode", palette = MODE },
 }
 
 local function Copy(color) return { color[1], color[2], color[3], color[4] or 1 } end

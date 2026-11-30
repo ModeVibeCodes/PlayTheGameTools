@@ -45,5 +45,7 @@ W.ModeLayoutPlans={
         if section and section.button then return end
         return section and section.title or "ring"
     end},
+    -- Optimizations: one feature, the game tweaks moved from Settings > Game.
+    optimizations={route=function() return "game" end},
     foundation={},
 }

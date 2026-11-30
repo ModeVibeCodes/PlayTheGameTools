@@ -3,9 +3,8 @@ local W,T,G=addon.ConfigWidgets,addon.InterfaceTheme,addon.GlobalSettings
 
 -- One-line descriptions under each theme preview.
 local CAPTIONS={
-    modern="Graphite with a mint accent and square edges. The default for new installs.",
-    blizzard="Dark stone in a metal frame with gold headings, like the game's own dialogs.",
-    mode="Soft grey with a cyan accent and rounded corners. The mode brand look.",
+    modern="Graphite with a mint accent and square edges.",
+    blizzard="Dark stone in a metal frame with gold headings, like the game's own dialogs. The default.",
 }
 -- The Blizzard theme's metal window frame, drawn as three hairlines at preview size.
 local METAL={{0,0,0,1},{0.553,0.522,0.463,1},{0.29,0.267,0.231,1}}
@@ -13,13 +12,6 @@ local MINI_HEIGHT=96
 
 local function Solid(texture,color,alpha)
     texture:SetColorTexture(color[1],color[2],color[3],alpha or color[4] or 1)
-    return texture
-end
--- Mode's rounded art tinted from its palette; a plain fill if the file is refused.
-local function Rounded(texture,key,color)
-    if addon.Media:ApplyTexture(texture,key,color) then
-        texture:SetVertexColor(color[1],color[2],color[3],color[4] or 1)
-    else Solid(texture,color) end
     return texture
 end
 local function Ring(frame,color,inset,layer)
@@ -44,23 +36,19 @@ end
 -- header strip, sidebar with a selected row, and two rows with an on switch.
 local function Miniature(parent,id)
     local p=addon.InterfaceThemes[id].palette
-    local rounded=id=="mode"
     local mini=CreateFrame("Frame",nil,parent);mini:SetHeight(MINI_HEIGHT)
-    local edge=id=="blizzard" and 3 or rounded and 0 or 1
+    local edge=id=="blizzard" and 3 or 1
     local bg=mini:CreateTexture(nil,"BACKGROUND");bg:SetAllPoints()
-    if rounded then Rounded(bg,"ModeSurface",p.background) else Solid(bg,p.background) end
+    Solid(bg,p.background)
     if id=="blizzard" then for i,color in ipairs(METAL) do Ring(mini,color,i-1) end
-    elseif rounded then
-        local border=mini:CreateTexture(nil,"BORDER");border:SetAllPoints()
-        if addon.Media:ApplyTexture(border,"ModeBorder",p.line) then border:SetVertexColor(p.line[1],p.line[2],p.line[3],1) end
     else Ring(mini,p.lineStrong,0) end
-    local inner=rounded and 3 or edge
+    local inner=edge
     local title=MiniText(mini,id,"Play The Game Tools",8,p.primary,"heading")
     title:SetPoint("TOPLEFT",inner+6,-inner-4)
     local headLine=Solid(mini:CreateTexture(nil,"ARTWORK"),p.line)
     headLine:SetPoint("TOPLEFT",inner,-17);headLine:SetPoint("TOPRIGHT",-inner,-17);headLine:SetHeight(1)
     local side=mini:CreateTexture(nil,"BACKGROUND",nil,1)
-    if rounded then Rounded(side,"ModeSurface",p.sidebar) else Solid(side,p.sidebar) end
+    Solid(side,p.sidebar)
     local sideLine=Solid(mini:CreateTexture(nil,"ARTWORK"),p.line);sideLine:SetWidth(1)
     local navigation={}
     for i=1,4 do
@@ -72,24 +60,20 @@ local function Miniature(parent,id)
     local heading=MiniText(mini,id,"Automation",9,p.heading,"heading")
     local rows={}
     for i=1,2 do
-        -- 20 units: mode's control art has 10-unit rounded corners.
         local row=CreateFrame("Frame",nil,mini);row:SetHeight(20)
         local fill=row:CreateTexture(nil,"BACKGROUND")
-        if rounded then fill:SetAllPoints();Rounded(fill,"ModeControlSurface",p.surface)
-        else fill:SetPoint("TOPLEFT",1,-1);fill:SetPoint("BOTTOMRIGHT",-1,1);Solid(fill,p.surface);Ring(row,p.line,0) end
+        fill:SetPoint("TOPLEFT",1,-1);fill:SetPoint("BOTTOMRIGHT",-1,1);Solid(fill,p.surface);Ring(row,p.line,0)
         local text=Solid(row:CreateTexture(nil,"ARTWORK"),p.muted);text:SetHeight(2);text:SetPoint("LEFT",5,0)
         local switch=row:CreateTexture(nil,"ARTWORK");switch:SetSize(16,8);switch:SetPoint("RIGHT",-5,0)
-        if rounded then Rounded(switch,"ModeToggleSurface",p.primary) else Solid(switch,p.primary) end
+        Solid(switch,p.primary)
         row.text,row.switch=text,switch;rows[i]=row
     end
     function mini:Layout(width)
         self:SetWidth(width)
         local sideWidth=math.floor(width*0.32)
         side:ClearAllPoints()
-        if rounded then side:SetPoint("TOPLEFT",2,-19);side:SetPoint("BOTTOMRIGHT",self,"BOTTOMLEFT",sideWidth,2)
-        else side:SetPoint("TOPLEFT",edge,-18);side:SetPoint("BOTTOMRIGHT",self,"BOTTOMLEFT",sideWidth,edge) end
+        side:SetPoint("TOPLEFT",edge,-18);side:SetPoint("BOTTOMRIGHT",self,"BOTTOMLEFT",sideWidth,edge)
         sideLine:ClearAllPoints();sideLine:SetPoint("TOPLEFT",sideWidth,-18);sideLine:SetPoint("BOTTOMLEFT",sideWidth,edge)
-        sideLine:SetShown(not rounded)
         for i,bar in ipairs(navigation) do
             bar:ClearAllPoints();bar:SetPoint("TOPLEFT",inner+5,-24-(i-1)*12);bar:SetWidth(math.max(4,sideWidth-inner-10))
         end
@@ -107,7 +91,7 @@ end
 -- Theme picker: one preview card per predefined theme. A choice is saved and
 -- applies after a reload, through the existing theme reload request.
 local function ThemeCards(page)
-    local controls=page:Row("Theme",220,{"theme","appearance","modern","blizzard","mode","preview"})
+    local controls=page:Row("Theme",220,{"theme","appearance","modern","blizzard","preview"})
     local row=controls.row
     controls:ClearAllPoints();controls:SetPoint("TOPLEFT",0,-36);controls:SetPoint("BOTTOMRIGHT",0,4)
     row.settingsLabel:ClearAllPoints();row.settingsLabel:SetPoint("TOPLEFT",0,-12);row.settingsLabel:SetWidth(60)
@@ -235,47 +219,43 @@ local function ClassColors(page)
     end
 end
 
-local function Switch(page,label,key,keywords)
+-- A display default (font or texture): a chooser that saves the choice and
+-- asks for a reload, after which every display without its own choice uses it.
+local function DisplayDefault(page,label,kind,choices,keywords)
     local controls=page:Row(label,44,keywords)
-    local toggle=W.Button(controls,"",44,24,"toggle");toggle:SetPoint("LEFT")
-    toggle:SetScript("OnClick",function() G:SetOption(key,not G.db[key]);page:Refresh() end)
-    page.refreshers[#page.refreshers+1]=function() toggle:SetSelected(G.db[key]==true) end
-    return toggle
+    local function Current()
+        local value=addon.Media:GlobalStyle(kind)
+        for _,choice in ipairs(choices()) do if choice.id==value then return value,choice.label end end
+        return value,addon.Media:MediaLabel((value or ""):gsub("^[^:]+:",""))
+    end
+    local select=W.Select(controls,240,choices,Current,function(value) addon.Media:SetGlobalStyle(kind,value);page:Refresh() end)
+    page.refreshers[#page.refreshers+1]=function() select:Refresh() end
+    return select
 end
 
-local function Fact(page,label,text,keywords)
-    local value=W.Label(page:Row(label,40,keywords),text,nil,0,-7,420,T.secondary)
-    value:GetParent().row.layoutChildren=function(_,width) value:SetWidth(math.max(80,width-198)) end
-    return value
-end
-
--- Settings -> Settings: Appearance, Game, Profile, About on one scrolling page.
+-- Settings (the gear at the bottom of the sidebar): how the addon looks, and
+-- profiles. Game tweaks moved to Utility > Optimizations; About moved to Home.
 function addon:CreateGlobalSettingsPage(parent)
     local page=W.Page(parent)
     page:Section("Appearance",nil,false)
     page.themeButtons=ThemeCards(page)
+    page.fontSelect=DisplayDefault(page,"Font","font",function() return addon.Media:GlobalFontChoices() end,{"font","text","typeface"})
+    page.textureSelect=DisplayDefault(page,"Texture","texture",function() return addon.Media:GlobalTextureChoices() end,{"texture","surface","background","statusbar"})
     ClassColors(page)
+    local motion=page:Row("Animations",44,{"animation","animations","motion","movement"})
+    local animations=W.Button(motion,"",44,24,"toggle");animations:SetPoint("LEFT")
+    animations:SetScript("OnClick",function()
+        addon.db.window.animations=not addon:AnimationsEnabled()
+        if not addon:AnimationsEnabled() then addon.Motion:Finish() end
+        page:Refresh()
+    end)
+    page.refreshers[#page.refreshers+1]=function() animations:SetSelected(addon:AnimationsEnabled()) end
+    page.animationsToggle=animations
 
-    page:Section("Game",nil,false)
-    page.optimizationControls={
-        fastLoot=Switch(page,"Fast loot","fastLoot",{"loot","fast"}),
-        hideErrors=Switch(page,"Hide red error text","hideErrors",{"error","errors","red text"}),
-    }
-    local zoom=page:Row("Camera distance",48,{"camera","zoom","distance"})
-    page.refreshers[#page.refreshers+1]=W.Slider(zoom,1,4,.1,function() return G.db.cameraZoom end,function(v) G:SetOption("cameraZoom",v) end,"x",{decimals=1})
-    page.zoomSlider=zoom.slider
-    -- Shown only when the client rejected Fast Loot this session.
-    local blocked=W.Label(page:Row("Fast loot",40),"Stopped after the client rejected it; loot manually.",nil,0,-4,360,T.primary)
-    blocked:GetParent().row.visibleWhen=function() return G.lootBlocked==true end
-    page.fastLootNotice=blocked
-
-    page:Section("Profile",nil,false)
+    page:Section("Profiles",nil,false)
     self:CreateProfileHub(page)
 
-    page:Section("About",nil,false)
-    page.aboutVersion=Fact(page,"Version",self.buildVersion or "unknown",{"version","about"})
-    page.aboutCredits=Fact(page,"Created by","Mode and Prox",{"credits","author","about"})
-    page.aboutBugs=Fact(page,"Bug reports","Discord NoJumperMike",{"bugs","discord","support","about"})
+    page:Section("Credits",nil,false)
     local sources=page:Row("Data sources",96,{"license","licence","attribution","efficient games","cmangos"})
     local source=addon.CityLabelsData and addon.CityLabelsData.source
     local poi=W.Label(sources,addon.modules.cityLabels and addon.modules.cityLabels.title or "Map Labels",nil,0,-7,420,T.secondary)

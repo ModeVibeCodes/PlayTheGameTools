@@ -71,6 +71,22 @@ M.Textures = {
     ModeScrollThumb = { file = "Mode/ScrollThumb.tga", rounded = true },
     ModeDivider = { file = "Mode/Divider.tga", transparent = true },
     ModeLogo = { file = "Mode/Logo.tga", transparent = true },
+    -- Settings sidebar (tools/build_nav_textures.py): white art, tinted by the theme.
+    NavHome = { file = "Navigation/IconHome.tga", transparent = true },
+    NavCombat = { file = "Navigation/IconCombat.tga", transparent = true },
+    NavBuffs = { file = "Navigation/IconBuffs.tga", transparent = true },
+    NavQuest = { file = "Navigation/IconQuest.tga", transparent = true },
+    NavProfessions = { file = "Navigation/IconProfessions.tga", transparent = true },
+    NavUtility = { file = "Navigation/IconUtility.tga", transparent = true },
+    NavSettings = { file = "Navigation/IconSettings.tga", transparent = true },
+    NavSearch = { file = "Navigation/IconSearch.tga", transparent = true },
+    NavPlus = { file = "Navigation/Plus.tga", transparent = true },
+    NavCorner = { file = "Navigation/Corner.tga", transparent = true },
+    NavSocketRim = { file = "Navigation/SocketRim.tga", transparent = true },
+    NavSocketWell = { file = "Navigation/SocketWell.tga", transparent = true },
+    NavGem = { file = "Navigation/Gem.tga", transparent = true },
+    NavGemGlint = { file = "Navigation/GemGlint.tga", transparent = true },
+    NavGemGlow = { file = "Navigation/GemGlow.tga", transparent = true },
     ReadyCheck = { file = "Ready_Check.tga", transparent = true },
     Window = { file = "Panel_Graphite_Cutout.tga", slice = 16, rounded = true },
     Header = { file = "Header_Satin_Cutout.tga", slice = 16, rounded = true },
@@ -179,12 +195,9 @@ function M:RefreshBorders()
     for owner, callback in pairs(self.borderListeners) do callback(owner) end
 end
 
--- Each predefined theme has one interface font: mode uses the bundled Lato,
--- Modern and Blizzard the stock game font. Theme previews ask for any theme.
+-- Both predefined themes use the stock game font for the settings window.
+-- (Lato stays registered as a SharedMedia display font, "PTG Lato".)
 function M:ThemeFont(themeID, weight)
-    if themeID == "mode" then
-        return "Interface\\AddOns\\PlayTheGameTools\\Media\\Fonts\\Lato-" .. (weight == "heading" and "Bold" or "Regular") .. ".ttf"
-    end
     return self.gameFont
 end
 
@@ -252,9 +265,16 @@ function M:GetGlobalFont()
     local name=self.library and self.library:GetGlobal("font")
     if type(name)=="string" then return self:GetFont(name) end
 end
--- A display without a font choice of its own uses the game font.
+-- The default display font: Settings > Appearance > Font (globalMedia.font).
+function M:DefaultDisplayFont()
+    local key=self:GlobalStyle("font")
+    if key=="chat" then return self.chatFont end
+    local name=type(key)=="string" and key:match("^media:(.+)$")
+    return (name and self:GetFont(name)) or self.gameFont
+end
+-- A display without a font choice of its own uses the default display font.
 function M:GetDisplayFont(appearance, respectGlobal)
-    if (appearance.fontMedia or "")=="" and appearance.font~="chat" then return self.gameFont end
+    if (appearance.fontMedia or "")=="" and appearance.font~="chat" then return self:DefaultDisplayFont() end
     return (respectGlobal and self:GetGlobalFont()) or self:GetFont(appearance.fontMedia or "")
         or (appearance.font == "chat" and self.chatFont or self.gameFont)
 end
@@ -370,12 +390,49 @@ function M:FrameScope(frame)
         frame=frame.GetParent and frame:GetParent()
     end
 end
--- Themes are predefined, so the addon's own windows and displays share one
--- built-in font, surface and edge. Saved globalMedia choices stay untouched in
--- SavedVariables and profile strings, but nothing reads them any more.
+-- Displays share one default font and surface texture, chosen in Settings >
+-- Appearance (globalMedia.font, globalMedia.texture; a display's own choice
+-- still wins). The edge stays built in: globalMedia.border is kept, unread.
+-- A saved name that is no longer installed falls back to the built-in one.
 local BUILTIN_STYLE = { font = "game", texture = "default", border = "thin" }
 function M:GlobalStyle(kind)
+    local media = kind ~= "border" and addon.db and addon.db.globalMedia
+    local value = media and media[kind]
+    if type(value) == "string" and value ~= "" then return value end
     return BUILTIN_STYLE[kind]
+end
+-- Choices for the Settings pickers: { id, label } lists.
+function M:GlobalFontChoices()
+    local choices = {}
+    for _, font in ipairs(self:GetFonts()) do choices[#choices + 1] = { id = font.key, label = font.label } end
+    return choices
+end
+function M:GlobalTextureChoices()
+    local choices = { { id = "default", label = "Default" } }
+    local seen = {}
+    if self.library then
+        for _, kind in ipairs({ "statusbar", "background" }) do
+            for _, name in ipairs(self.library:List(kind) or {}) do
+                local id = (kind == "statusbar" and "media:" or "background:") .. name
+                if type(name) == "string" and not seen[name] then
+                    seen[name] = true
+                    choices[#choices + 1] = { id = id, label = self:MediaLabel(name) }
+                end
+            end
+        end
+    end
+    return choices
+end
+-- Saves a default display font or texture. Displays pick it up after a
+-- reload, which the settings window offers through its reload banner.
+function M:SetGlobalStyle(kind, value)
+    assert(kind == "font" or kind == "texture", "Play The Game Tools: unknown display default.")
+    local valid = kind == "font" and (value == "game" or value == "chat" or (type(value) == "string" and value:match("^media:.+")))
+        or (kind == "texture" and (value == "default" or (type(value) == "string" and (value:match("^media:.+") or value:match("^background:.+")))))
+    if not valid or #value > 256 then return false end
+    addon.db.globalMedia[kind] = value
+    addon.ReloadManager:Request("displayStyle", "Apply the new display font and texture.")
+    return true
 end
 
 function M:GetSurfaceTexture(scope, key)

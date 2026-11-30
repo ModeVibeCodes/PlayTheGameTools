@@ -20,7 +20,7 @@ end
 
 local function CanEnterMode(enabled)
     if enabled and (InCombatLockdown() or UnitAffectingCombat("player")) then
-        print("Play The Game Tools: Layout is available outside combat.")
+        print("Play The Game Tools: Edit Mode is available outside combat.")
         return false
     end
     return true

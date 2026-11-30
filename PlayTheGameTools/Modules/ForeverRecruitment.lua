@@ -11,8 +11,7 @@ if not addon.Edition or addon.Edition.name~="Forever" then return end
 -- recruiter: class x level-range Who sweeps that split capped ranges, a
 -- copy-name box for the native Guild > Add Member dialog, and invite/join/
 -- decline tracking from system messages.
-addon:RegisterCategory("guildTools",{title="Guild Tools"})
-local M={title="Guild",category="guildTools",defaultEnabled=false,
+local M={title="Guild",category="utility",defaultEnabled=false,
     configDescription="Search your guild, and find guildless players to invite.",
     -- The page header button (Config/Window.lua) calls OpenWindow().
     openLabel="Open Guild",

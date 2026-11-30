@@ -9,7 +9,7 @@ local P=addon.LootSparkles
 -- Contributions setting stays where Gameplay Enhancements saved it,
 -- modules.lootSparkles.campfire, so nothing is moved; Loot Sparkles validates
 -- that table (LootSparkles.Initialize) and this module reads it in place.
-local CM={title="Campfire Monitor",category="questingLeveling",defaultEnabled=false,
+local CM={title="Campfire Monitor",category="buffsReminders",defaultEnabled=false,
     searchAliases={"gameplay enhancements","campfire","camp contributions","camp buffs"},
     configDescription="Shows whether a campfire is nearby, the buffs your camp gives and the contribution popup."}
 C.module=CM

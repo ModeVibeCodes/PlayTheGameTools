@@ -33,7 +33,7 @@ function widgets.ColorRow(page, timer, title, key, enabledGetter, host, options)
         if not Enabled() or not timer:CanConfigure() then return end
         if not ColorPickerFrame then C_AddOns.LoadAddOn("Blizzard_ColorPickerFrame") end
         if not ColorPickerFrame then
-            print(addon.InterfaceTheme.id=="mode" and "Play The Game Tools: Blizzard color picker is unavailable on this client." or "Play The Game Tools: Blizzard color picker is unavailable; use the RGB hex field.")
+            print("Play The Game Tools: Blizzard color picker is unavailable; use the RGB hex field.")
             return
         end
         addon:CloseTimerColorPicker()

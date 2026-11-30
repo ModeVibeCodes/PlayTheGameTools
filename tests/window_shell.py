@@ -1,11 +1,13 @@
-"""v2 settings window shell: size, header, reload banner, A-Z sidebar, page header,
-search and /ptg dev (mock only, not native WoW)."""
+"""Settings window shell: size, header (search, Edit Mode, Close), reload banner,
+grouped sidebar (Home, groups with icons, branches, sockets, fold rules,
+Settings), page header breadcrumb, Home, the remembered page, search, motion
+and /ptg dev (mock only, not native WoW)."""
 from harness import load
 
 # No shipped module is class-only since Rogue Tools retired; a stand-in keeps
-# the class filter, class icon and long-description wrap covered.
+# the class filter and long-description wrap covered.
 CLASS_TOOL = r'''
-addon:RegisterModule('testClassTool',{title='Rogue Test Tools',category='qualityOfLife',defaultEnabled=false,
+addon:RegisterModule('testClassTool',{title='Rogue Test Tools',category='combat',defaultEnabled=false,
  classIcon='Interface\\Icons\\ClassIcon_Rogue',searchAliases={'poison'},
  configDescription='A class-only stand-in module whose description is long enough to need a second line in the page header of the settings window.'})
 '''
@@ -14,12 +16,15 @@ lua, _ = load(before=CLASS_TOOL)
 lua.execute(r'''
 local function Click(button) button:GetScript('OnClick')(button) end
 local function Encode() return addon.ProfileCodec.Encode(PTGToolsDB) end
+local Motion=addon.Motion
 SlashCmdList.PLAYTHEGAMETOOLS()
 local w=addon.configWindow
 assert(w:IsShown())
+-- Motion is checked in its own block below; the rest reads end states.
+Motion:Finish()
 
 -- Window: 960x640, fitted to small screens, position recovery intact.
-assert(w:GetWidth()==960 and w:GetHeight()==640 and w.sidebarWidth==232)
+assert(w:GetWidth()==960 and w:GetHeight()==640 and w.sidebarWidth==256)
 assert(w.scale==1,'fits a 1280x800 screen unscaled')
 UIParent.width,UIParent.height=800,560
 addon:UpdateWindowBounds()
@@ -31,143 +36,227 @@ assert(addon:RecoverWindowPosition())
 assert(addon.db.window.x>-100000 and addon.db.window.y<100000,'an off-screen position is pulled back')
 assert(addon:ResetConfigWindowPosition() and addon.db.window.x==0 and addon.db.window.y==0)
 
--- Header: brand on the left, exactly Layout and Close on the right.
+-- Header: brand, search above the page, then Edit Mode and Close.
 assert(w.title:GetText()=='Play The Game Tools' and w.brandLogo)
 assert(w.headerBar:GetHeight()==48)
 assert(w.previewButton==nil and w.reloadButton==nil and w.profileButton==nil,'Preview, Reload and Profile header buttons removed')
-assert(w.layoutButton.label:GetText()=='Layout' and w.closeButton.label:GetText()=='X')
+assert(w.layoutButton.label:GetText()=='Edit Mode' and w.closeButton.label:GetText()=='X','the header button says Edit Mode')
 assert(w.closeButton.points[1][1]=='RIGHT' and w.closeButton.points[1][2]==w.headerControls,'Close is rightmost')
-assert(w.layoutButton.points[1][2]==w.closeButton,'Layout sits left of Close')
-assert(w.editButton==w.layoutButton,'one Layout control')
--- The drag strip runs from the brand to the controls and stays recoverable.
+assert(w.layoutButton.points[1][2]==w.closeButton,'Edit Mode sits left of Close')
+assert(w.editButton==w.layoutButton,'one Edit Mode control')
+local input=w.searchInput
+assert(input:GetParent()==w.headerBar and input.points[1][1]=='TOPLEFT' and input.points[1][4]==w.contentLeft,'search sits in the header, over the page column')
+assert(input:GetFrameLevel()>w.header:GetFrameLevel(),'search takes clicks over the drag strip')
 local drag=w.header
 assert(drag.points[1][1]=='TOPLEFT' and drag.points[2][1]=='BOTTOMRIGHT' and drag.points[2][2]==w.headerControls and drag.points[2][3]=='BOTTOMLEFT')
 assert(w.headerReserved>=w.headerControls:GetWidth() and w.headerReserved<w:GetWidth()/2,'only the controls are reserved')
 drag.scripts.OnDragStart();assert(w.moving,'dragging starts');drag.scripts.OnDragStop();assert(not w.moving)
 testCombat=true;drag.scripts.OnDragStart();assert(not w.moving,'no dragging in combat');testCombat=false
 
--- Sidebar: search first, then one flat A-Z list with on/off dots; no
--- Dashboard, no category headings, no Developer Mode; Settings pinned below.
+-- First open: Home. The sidebar: Home, the five groups in order (icon,
+-- name, plus), modules A to Z under each with a socket, Settings pinned.
+local nav=w.navigation
+assert(w.selectedPage=='home' and w.moduleHeader.title:GetText()=='Home','the first open lands on Home')
+assert(nav.home==w.navigationButtons.home and nav.home.label:GetText()=='Home' and nav.home.icon.texture:find('IconHome',1,true))
+assert(nav.home.points[1][1]=='TOPLEFT' and nav.home.icon.points[1][4]==1,'Home icon flush left')
+local order={}
+for i,group in ipairs(nav.groups) do order[i]=group.category.title end
+assert(table.concat(order,'|')=='Combat|Buffs & Reminders|Questing & Leveling|Professions|Utility','five groups in play order')
 local listed=addon:ListedConfigPages()
 assert(#listed==#addon.moduleOrder-1,'every gameplay module except Developer Mode')
-local titles={}
-for i,row in ipairs(w.navigation.rows) do
-    assert(row==w.navigationButtons[listed[i]] and row==w.sidebarModuleButtons[listed[i]])
-    assert(row.skinStyle=='tab' and row.stateDot and row.listed)
-    titles[i]=row.label:GetText()
-    assert(titles[i]==addon.modules[listed[i]].title)
-    if i>1 then assert(titles[i-1]:lower()<titles[i]:lower(),'A to Z: '..titles[i-1]..' / '..titles[i]) end
+local seen,index=0,0
+for _,group in ipairs(nav.groups) do
+    assert(group.name.icon.texture==addon.Media:GetTexture(group.category.icon),'group icon '..group.id)
+    assert(group.name.icon.points[1][4]==1 and group.name.label.points[1][4]==24,'icon and name flush left '..group.id)
+    for i,row in ipairs(group.rows) do
+        index=index+1;seen=seen+1
+        assert(row.id==listed[index] and addon.modules[row.id].category==group.id,'grouped order '..row.id)
+        assert(row==w.sidebarModuleButtons[row.id] and row==w.navigationButtons[row.id])
+        assert(row.label:GetText()==addon.modules[row.id].title and row.label.points[1][4]==42,'module names indented past the group name')
+        if i>1 then assert(group.rows[i-1].label:GetText():lower()<row.label:GetText():lower(),'A to Z within '..group.id) end
+        assert(row.socket and row.last==(i==#group.rows) and (row.corner~=nil)==row.last,'socket and rounded last branch')
+    end
 end
-assert(#w.navigation.rows==#listed)
-for _,cid in ipairs(addon.categoryOrder) do assert(w.navigationButtons[cid]==nil,'no category heading '..cid) end
-assert(#addon.categoryOrder==4 and addon.categories.timers.modules[1]=='combatTimer','category data kept for other code')
-assert(w.navigationButtons.foundation==nil and w.navigationButtons.dashboard==nil)
-assert(w.navigationButtons.globalSettings==w.settingsButton and w.settingsButton.label:GetText()=='Settings')
+assert(seen==#listed)
+assert(nav.buttons.foundation==nil and nav.buttons.dashboard==nil,'no Developer Mode or Dashboard rows')
+assert(w.settingsButton==nav.settings and w.navigationButtons.globalSettings==w.settingsButton)
+assert(w.settingsButton.label:GetText()=='Settings' and w.settingsButton.icon.texture:find('IconSettings',1,true),'the gear row')
 assert(w.settingsButton.points[1][1]=='BOTTOMLEFT' and w.settingsButton:GetParent()==w.sidebar,'Settings pinned at the bottom')
-for _,row in ipairs(w.navigation.rows) do assert(row~=w.settingsButton) end
-assert(w.searchInput:GetParent()==w.sidebar and w.searchInput.points[1][1]=='TOPLEFT','search heads the sidebar')
--- Dots follow the module switch.
+-- The fold plus lines up with the sockets.
+local combat=nav.groups.combat
+local socketCenter=combat.rows[1].socket.points[1][4]-9/2
+local foldCenter=combat.fold.points[1][4]-20/2
+assert(math.abs(socketCenter-foldCenter)<0.01,'plus centred on the socket column')
+-- Branch lines are faint; the line under the icon starts the trunk.
+local T=addon.InterfaceTheme
+assert(T.navLine[4]<=0.2 and combat.rows[1].branch.color[4]==T.navLine[4],'faint branches')
+
+-- Sockets follow the module switch; the name dims when off.
 local timerRow=w.navigationButtons.combatTimer
 addon:SetModuleEnabled('combatTimer',false)
-assert(not timerRow.moduleOn and timerRow.stateDot.vertexColor[1]==addon.InterfaceTheme.lineStrong[1])
+assert(not timerRow.socket.on and not timerRow.socket.gem:IsShown() and timerRow.label.color[1]==T.muted[1],'off: empty socket, muted name')
 addon:SetModuleEnabled('combatTimer',true)
-assert(timerRow.moduleOn)
-assert(timerRow.stateDot.vertexColor[2]==addon.InterfaceTheme.primary[2],'on dot uses the accent')
--- Clicking a row opens its page.
-Click(w.navigationButtons.threatMeter)
-assert(w.selectedPage=='threatMeter' and w.pages.threatMeter:IsShown() and w.navigationButtons.threatMeter.selected)
-assert(not timerRow.selected)
+Motion:Finish()
+assert(timerRow.socket.on and timerRow.socket.gem:IsShown(),'on: the gem is set')
+assert(timerRow.socket.gem.vertexColor[2]==T.enabled[2],'gem uses the on colour')
 
--- Page header: title, description and one switch; nothing echoes it.
+-- Clicking a row opens its page and lights the path to it.
+Click(w.navigationButtons.threatMeter);Motion:Finish()
+assert(w.selectedPage=='threatMeter' and w.pages.threatMeter:IsShown() and nav.selected=='threatMeter')
+local threat=w.navigationButtons.threatMeter
+assert(threat.label.color[1]==T.highlight[1],'the open module is lit')
+assert(timerRow.label.color[1]~=T.highlight[1] and timerRow.label.color[1]~=T.muted[1],'other on modules sit back a step')
+assert(threat.branch.color[1]==T.navLit[1] and combat.connector.color[1]==T.navLit[1],'the lit path runs from the icon to the open module')
+assert(timerRow.up.color[1]==T.navLit[1] and timerRow.down.color[1]==T.navLit[1] and timerRow.branch.color[1]~=T.navLit[1],'trunk above it is lit, other branches stay faint')
+assert(combat.name.icon.vertexColor[1]==T.primary[1],'its group icon takes the accent')
+-- An off module that is open still reads as lit.
+addon:SetModuleEnabled('threatMeter',false)
+assert(threat.label.color[1]==T.highlight[1] and not threat.socket.on,'selection wins over off')
+
+-- Folding: the plus folds only its own group.
+local buffs,quest=nav.groups.buffsReminders,nav.groups.questingLeveling
+Click(buffs.fold);Motion:Finish()
+assert(addon.navigationFolds.buffsReminders and buffs.p==0 and not buffs.open and buffs.body:GetHeight()<1,'plus folds its group')
+assert(combat.open and quest.open and combat.p==1,'other groups untouched')
+Click(buffs.fold);Motion:Finish()
+assert(not addon.navigationFolds.buffsReminders and buffs.p==1,'plus unfolds it again')
+-- A group's name shows only that group; the same name again unfolds all.
+Click(quest.name);Motion:Finish()
+for _,group in ipairs(nav.groups) do assert(group.open==(group==quest),'only Questing & Leveling stays open: '..group.id) end
+Click(quest.name);Motion:Finish()
+for _,group in ipairs(nav.groups) do assert(group.open,'all open again: '..group.id) end
+-- Picking a module never folds anything; search unfolds its group.
+Click(quest.name);Motion:Finish()
+addon:SelectConfigPage('lootSparkles');Motion:Finish()
+for _,group in ipairs(nav.groups) do assert(group.open==(group==quest),'selection did not fold '..group.id) end
+input:SetText('trinket swap');input.scripts.OnEnterPressed(input);Motion:Finish()
+assert(w.selectedPage=='trinketSwap' and combat.open and not addon.navigationFolds.combat,'search unfolds the group it lands in')
+Click(quest.name);Motion:Finish();Click(quest.name);Motion:Finish()
+for _,group in ipairs(nav.groups) do assert(group.open) end
+
+-- Page header: breadcrumb (group icon and name), title, description, switch.
 local h=w.moduleHeader
-assert(h.state==nil,'no Enabled/Disabled label')
+addon:SelectConfigPage('threatMeter');Motion:Finish()
+assert(h.crumb:GetText()=='Combat' and h.crumbIcon:IsShown() and h.crumbIcon.texture==addon.Media:GetTexture('NavCombat'),'breadcrumb names the group')
 assert(h.title:GetText()=='Threat Meter' and h.description:GetText()==addon.modules.threatMeter.configDescription)
 assert(h.toggle:IsShown() and h.toggle.selected==addon.modules.threatMeter.enabled)
-local was=addon.modules.threatMeter.enabled
-Click(h.toggle);assert(addon.modules.threatMeter.enabled==not was and h.toggle.selected==not was)
-Click(h.toggle);assert(addon.modules.threatMeter.enabled==was)
+Click(h.toggle);assert(addon.modules.threatMeter.enabled and h.toggle.selected)
 for _,id in ipairs(addon.moduleOrder) do
     addon:SelectConfigPage(id)
     assert(h.title:IsShown() and h.title:GetText()==addon.modules[id].title,id)
+    local category=addon.categories[addon.modules[id].category]
+    assert(h.crumb:GetText()==(category and category.title or ''),'breadcrumb '..id)
     for _,region in ipairs({h.title,h.description,h.toggle.label}) do
         local text=region:GetText() or ''
         assert(text~='Enabled' and text~='Disabled',id..' echoes the switch')
     end
 end
-addon:SelectConfigPage('testClassTool')
-assert(h.title:IsShown() and h.title:GetText()=='Rogue Test Tools','class tools show their title')
+Motion:Finish()
 local W=addon.ConfigWidgets
+addon:SelectConfigPage('testClassTool')
 assert(h.description:GetText()==addon.modules.testClassTool.configDescription and h.description.wordWrap and h.description.justifyV=='TOP','long descriptions wrap')
-assert(h.description.height==W.PAGE_DESCRIPTION_HEIGHT and h:GetHeight()==W.PAGE_HEADER_HEIGHT and 30+W.PAGE_DESCRIPTION_HEIGHT<=W.PAGE_HEADER_HEIGHT-12,'two description lines clear the divider')
-assert(w.navigationButtons.testClassTool.classIcon.texture==addon.modules.testClassTool.classIcon,'class icon in the sidebar row')
-Click(w.settingsButton)
-assert(w.selectedPage=='globalSettings' and h.title:GetText()=='Settings')
-assert(h.description:GetText()=='Look, game options and profiles for the whole addon.')
+assert(h.description.height==W.PAGE_DESCRIPTION_HEIGHT and h:GetHeight()==W.PAGE_HEADER_HEIGHT and 46+W.PAGE_DESCRIPTION_HEIGHT<=W.PAGE_HEADER_HEIGHT-12,'two description lines clear the divider')
+Click(w.settingsButton);Motion:Finish()
+assert(w.selectedPage=='globalSettings' and h.title:GetText()=='Settings' and h.crumb:GetText()=='' and not h.crumbIcon:IsShown())
+assert(h.description:GetText()=='How the addon looks, and your profiles.')
 assert(not h.toggle:IsShown(),'Settings has no switch')
-assert(w.settingsButton.selected)
+assert(nav.selected=='globalSettings' and w.settingsButton.icon.vertexColor[1]==T.primary[1],'the gear lights when Settings is open')
 
--- Last page used this session; the window reopens on it.
-local before=Encode()
-for _,id in ipairs(listed) do Click(w.navigationButtons[id]) end
-Click(w.settingsButton)
-addon:SelectConfigPage('cooldownProfits');w:Hide();w:Show()
-assert(w.selectedPage=='cooldownProfits' and w.pages.cooldownProfits:IsShown())
-assert(Encode()==before,'navigation writes no saved settings')
+-- Home: What's new, Your modules, Guild, Profile, About.
+Click(nav.home);Motion:Finish()
+local home=w.pages.home
+assert(w.selectedPage=='home' and home:IsShown() and not h.toggle:IsShown())
+assert(#home.news.lines==#addon.WHATS_NEW and #addon.WHATS_NEW>=3 and #addon.WHATS_NEW<=5,'three to five What\'s new lines')
+assert(home.news.note:GetText()=='Release '..addon.buildVersion)
+local chips=0
+for _,group in ipairs(home.modules.groups) do chips=chips+#group.chips end
+assert(chips==#listed and home.modules.note:GetText():find(' on$'),'every module as a chip')
+local chip=home.modules.groups[1].chips[1]
+Click(chip);assert(w.selectedPage==chip.module.id,'a chip opens its page')
+Click(nav.home)
+assert(home.profile.active:GetText()=='Active: '..addon.ProfileManager.activeName)
+Click(home.profile.manage);assert(w.selectedPage=='globalSettings','Manage profiles opens Settings')
+Click(nav.home)
+assert(home.about.text:GetText():find('Mode and Prox',1,true) and home.about.text:GetText():find('NoJumperMike',1,true),'About moved to Home')
+
+-- The open page is remembered across reloads; nothing else is written.
+addon:SelectConfigPage('cooldownProfits')
+assert(addon.db.window.lastPage=='cooldownProfits' and addon.db.window.seenVersion==addon.buildVersion)
+w:Hide();w:Show()
+assert(w.selectedPage=='cooldownProfits' and w.pages.cooldownProfits:IsShown(),'reopens on the last page this session')
 
 -- Reload banner: hidden until ReloadManager has a request.
 local banner,R=w.reloadBanner,addon.ReloadManager
+Motion:Finish()
 assert(not banner:IsShown() and not R:IsPending())
 local host=w.pages.cooldownProfits:GetParent()
 local function HostTop() return host.points[#host.points-1][5] end
 local resting=HostTop()
-addon:SelectConfigPage('globalSettings')
-w.pages.globalSettings.themeButtons[1].scripts.OnClick()
+addon:SelectConfigPage('globalSettings');Motion:Finish()
+w.pages.globalSettings.themeButtons[2].scripts.OnClick()
 assert(R:IsPending() and banner:IsShown(),'theme change shows the banner')
 assert(banner.message:GetText()=='Applies after a reload' and banner.reason:GetText()==R:GetReason())
 assert(banner.reason:GetText():find('Modern',1,true),banner.reason:GetText())
 assert(HostTop()<resting,'page moves below the banner')
-assert(banner.reloadButton.label:GetText()=='Reload now')
 reloads=0;C_UI.Reload=function() reloads=reloads+1 end
 testCombat=true;Click(banner.reloadButton)
 assert(reloads==0 and banner.reason:GetText():find('combat',1,true),'combat reload stays blocked and says why')
 testCombat=false;Click(banner.reloadButton);assert(reloads==1,'Reload now reloads')
-addon:SelectConfigPage('combatTimer');assert(banner:IsShown(),'banner shows on every page')
-w.pages.globalSettings.themeButtons[2].scripts.OnClick()
+w.pages.globalSettings.themeButtons[1].scripts.OnClick()
 assert(not R:IsPending() and not banner:IsShown() and HostTop()==resting,'banner leaves when nothing is pending')
-R:Request('fixture','Apply fixture.');assert(banner:IsShown() and banner.reason:GetText()=='Apply fixture.')
-R:Clear('fixture');assert(not banner:IsShown())
 
--- Layout enters the existing Edit Mode on the current module's first display.
+-- Edit Mode enters the existing editor on the current module's first display.
 addon:SetModuleEnabled('combatTimer',true)
-addon:SelectConfigPage('combatTimer')
+addon:SelectConfigPage('combatTimer');Motion:Finish()
 Click(w.layoutButton)
 assert(addon.editMode and addon.EditMode:Selected().module.id=='combatTimer',"starts on this page's display")
-assert(not w:IsShown(),'settings steps aside for Layout')
+assert(not w:IsShown(),'settings steps aside for Edit Mode')
 addon:SetEditMode(false)
 assert(not addon.editMode and w:IsShown() and w.selectedPage=='combatTimer','returns to the same page')
 
--- Search finds modules and settings, opens the page and flashes the row.
-local input=w.searchInput
+-- Search: results unfold under the header field; the sidebar stays.
 local results=addon:SearchSettings('threat meter')
-assert(results[1].kind=='module' and results[1].module.id=='threatMeter' and results[1].title=='Threat Meter')
-assert(not results[1].label:find('Quality of Life',1,true),'no category names in results')
-local font=addon:SearchSettings('fast loot')
-assert(font[1] and font[1].module.id=='globalSettings' and font[1].entry and font[1].context:find('^Settings') and font[1].title=='Fast loot','Settings page is searchable')
+assert(results[1].kind=='module' and results[1].module.id=='threatMeter' and results[1].context=='Combat','module results name their group')
+local loot=addon:SearchSettings('fast loot')
+assert(loot[1] and loot[1].module.id=='optimizations' and loot[1].title=='Fast loot','Fast loot lives on Optimizations')
 input:SetFocus();input:SetText('fast loot')
-assert(w.searchResults:IsShown() and not w.navigation:IsShown(),'results replace the list while typing')
+assert(w.searchResults:IsShown() and nav.scroll:IsShown(),'results float over the page; the sidebar stays')
+assert(w.searchResults.points[1][2]==input and w.searchResults.points[1][3]=='BOTTOMLEFT','the list hangs from the field')
 local first=input.buttons[1]
-assert(first:IsShown() and first.label:GetText()==font[1].title and first.context:GetText()==font[1].context)
-local row=font[1].entry.row
+assert(first:IsShown() and first.label:GetText()==loot[1].title and first.context:GetText()==loot[1].context)
+local row=loot[1].entry.row
 Click(first)
-assert(w.selectedPage=='globalSettings' and row.searchHighlight,'jumps to the setting and flashes it')
-assert(input:GetText()=='' and w.navigation:IsShown() and not w.searchResults:IsShown(),'list returns after a jump')
-input:SetText('threat meter');input.scripts.OnEnterPressed(input)
-assert(w.selectedPage=='threatMeter' and input:GetText()=='','Enter opens the first result')
+assert(w.selectedPage=='optimizations' and row.searchHighlight,'jumps to the setting and flashes it')
+assert(input:GetText()=='' and not w.searchResults:IsShown(),'the list closes after a jump')
 input:SetText('zzzz-no-match')
 assert(input.empty:IsShown() and input.empty:GetText():find('Nothing matches',1,true) and not input.buttons[1]:IsShown())
 input.scripts.OnEscapePressed(input)
-assert(input:GetText()=='' and w.navigation:IsShown(),'Escape clears the search')
+assert(input:GetText()=='' and not w.searchResults:IsShown(),'Escape clears the search')
+assert(addon:SearchSettings('what\'s new')[1].module.id=='home' or addon:SearchSettings('about')[1].module.id=='home','Home is searchable')
 for _,result in ipairs(addon:SearchSettings('developer mode')) do assert(result.module.id~='foundation','Developer Mode is not searchable') end
+
+-- Motion: a page entrance and a fold run on the clock and land exactly;
+-- with Animations off everything lands at once.
+assert(addon:AnimationsEnabled())
+testClock=100
+addon:SelectConfigPage('threatMeter')
+assert(Motion:Running('page:header') and h.alpha<1,'the header starts its entrance')
+testClock=100.05;Motion:Advance()
+assert(h.alpha>0 and h.alpha<1,'header fading in')
+testClock=101;Motion:Advance()
+assert(not Motion:Running('page:header') and not Motion:Running('page:body') and h.alpha==1 and host.alpha==1,'entrance lands')
+Click(buffs.fold)
+assert(Motion:Running('navigation:buffsReminders') and buffs.p==1,'branches retract before the list closes')
+testClock=101.05;Motion:Advance();assert(buffs.rows[1].fade<1,'names fade while branches retract')
+testClock=102;Motion:Advance();assert(buffs.p==0 and not Motion:Running('navigation:buffsReminders'),'fold lands')
+Click(buffs.fold);testClock=102.02;Motion:Advance()
+assert(buffs.p>0 and buffs.p<1 and buffs.rows[#buffs.rows].drawBranch<1,'branches draw while the list opens')
+testClock=103;Motion:Advance();assert(buffs.p==1 and buffs.rows[1].drawBranch==1)
+addon.db.window.animations=false
+addon:SelectConfigPage('combatTimer')
+assert(not Motion:Running('page:header') and h.alpha==1 and host.alpha==1,'Animations off: no entrance')
+Click(buffs.fold);assert(buffs.p==0,'Animations off: folds at once');Click(buffs.fold);assert(buffs.p==1)
+addon.db.window.animations=nil
 
 -- /ptg dev opens Developer Mode; /ptg still toggles; edit mode exits first.
 w:Hide()
@@ -181,16 +270,39 @@ assert(not addon.editMode and w:IsShown() and w.selectedPage=='foundation')
 SlashCmdList.PLAYTHEGAMETOOLS('resetwindow');assert(w:IsShown() and addon.db.window.x==0)
 ''')
 
+# The remembered page survives a reload; an addon update or a missing page opens Home.
+saved = lua.eval("(function() addon:SelectConfigPage('cooldownProfits'); return addon.ProfileCodec.Encode(PTGToolsDB) end)()")
+again, _ = load(saved)
+again.execute(r'''
+SlashCmdList.PLAYTHEGAMETOOLS()
+local w=addon.configWindow
+assert(w.selectedPage=='cooldownProfits' and not addon.homeShowsNew,'reopens on the remembered page after a reload')
+''')
+updated, _ = load(saved, before="metadata.Version='9.9.9'")
+updated.execute(r'''
+SlashCmdList.PLAYTHEGAMETOOLS()
+local w=addon.configWindow
+assert(w.selectedPage=='home' and addon.homeShowsNew and addon.db.window.seenVersion=='9.9.9','an update opens Home with What\'s new marked New')
+assert(w.pages.home.news.tag:IsShown())
+assert(addon.db.window.lastPage=='home')
+''')
+gone, _ = load(saved)
+gone.execute(r'''
+addon.db.window.lastPage='retiredModule'
+SlashCmdList.PLAYTHEGAMETOOLS()
+assert(addon.configWindow.selectedPage=='home','a page that no longer exists opens Home')
+''')
+
 # A class-only module is listed, and searchable, only for its class.
 warrior, _ = load(before=CLASS_TOOL + "function UnitClass() return 'Warrior','WARRIOR',1 end")
 warrior.execute(r'''
 SlashCmdList.PLAYTHEGAMETOOLS()
 local w=addon.configWindow
 assert(not addon:IsConfigPageListed('testClassTool') and w.navigationButtons.testClassTool==nil,'no Rogue row for a Warrior')
-for _,row in ipairs(w.navigation.rows) do assert(row.label:GetText()~='Rogue Test Tools') end
 for _,result in ipairs(addon:SearchSettings('rogue')) do assert(result.module.id~='testClassTool') end
 for _,result in ipairs(addon:SearchSettings('poison')) do assert(result.module.id~='testClassTool') end
-assert(#w.navigation.rows==#addon.moduleOrder-2)
+local rows=0;for _,group in ipairs(w.navigation.groups) do rows=rows+#group.rows end
+assert(rows==#addon.moduleOrder-2)
 ''')
 secret, _ = load(before=CLASS_TOOL + "function UnitClass() return {secret=true},{secret=true},{secret=true} end")
 secret.execute(r'''
@@ -203,11 +315,11 @@ combat.execute(r'''
 testCombat=true
 SlashCmdList.PLAYTHEGAMETOOLS()
 local w=addon.configWindow
-assert(w:IsShown() and w.selectedPage==addon:ListedConfigPages()[1])
-for _,id in ipairs(addon.moduleOrder) do if id~=w.selectedPage then assert(w.pages[id]==nil,id) end end
+assert(w:IsShown() and w.selectedPage=='home')
+for _,id in ipairs(addon.moduleOrder) do assert(w.pages[id]==nil,id) end
 addon:SearchSettings('timer')
 assert(addon.searchPending and w.pages.combatTimer==nil,'no page building in combat')
 addon:UpdateWindowBounds();assert(w.boundsPending,'bounds wait for the end of combat')
 testCombat=false
 ''')
-print('PASS v2 window shell: 960x640 fit/recovery, Layout/Close header, drag, reload banner, A-Z sidebar with dots and pinned Settings, class-only rows, page header, last page, search jump/flash, /ptg dev, combat (mock only)')
+print('PASS settings shell: 960x640 fit/recovery, header search/Edit Mode/Close, grouped sidebar (icons, sockets, faint branches, lit path, fold rules), breadcrumb, Home, remembered page, search dropdown, motion and Animations off, /ptg dev, combat (mock only)')

@@ -7,7 +7,7 @@ if not addon.Edition or addon.Edition.name~="Forever" then return end
 -- profession icons use InsecureActionButtonTemplate, which Forever does not
 -- make secure (its click only runs out of combat), so the ring may move and
 -- animate at any time. Frames are still only created outside combat.
-local Q={title="Quick Action Keyring",category="qualityOfLife",defaultEnabled=true,
+local Q={title="Quick Action Keyring",category="utility",defaultEnabled=true,
     configDescription="One button opens your shortcuts in a ring, with keyrings of their own. Arrange the keyring, set the keybind, the look and the motion.",
     openLabel="Preview Keyring",actions={},count=0,visible={}}
 addon.QuickActions=Q
@@ -478,7 +478,7 @@ end
 
 function Q:LauncherHint()
     local lines={}
-    if addon.editMode then return "Drag to move. Click to style it in Layout." end
+    if addon.editMode then return "Drag to move. Click to style it in Edit Mode." end
     if self.replaced then return "Click to go back to the main keyring." end
     lines[#lines+1]=self:IsOpen() and "Click to close." or "Click to open."
     lines[#lines+1]="Right-click for settings."

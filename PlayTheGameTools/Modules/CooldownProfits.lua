@@ -11,7 +11,7 @@ local D=addon.CooldownProfitsData
 --   Shaker is an item: C_Item.GetItemCount and C_Container.GetItemCooldown.
 --   Prices: Auctionator's public API (Auctionator.API.v1), an optional
 --   dependency. Without it the window lists timers only.
-local M={title="Cooldown Profits",category="qualityOfLife",defaultEnabled=false,openLabel="Open Cooldown Profits",
+local M={title="Cooldown Profits",category="professions",defaultEnabled=false,openLabel="Open Cooldown Profits",
     configDescription="Ranks your profession cooldowns, like transmutes and Mooncloth, by the gold they earn a day at auction house prices."}
 addon.CooldownProfits=M
 addon:RegisterModule("cooldownProfits",M)

@@ -41,7 +41,7 @@ CASES = {
 assert(addon:SetEditMode(true))
 panel=addon.editWindow
 assert(panel:GetName()=='PlayTheGameToolsEditWindow','frame name kept')
-assert(panel.title:GetText()=='Layout')
+assert(panel.title:GetText()=='Edit Mode')
 assert(panel.cue:GetText()=='Click a display to style it' and panel.cue.color[1]==addon.InterfaceTheme.primary[1],'highlighted cue')
 assert(panel.hint:GetText()=='Drag to move')
 assert(panel.gridLabel:GetText()=='Grid' and panel.gridButton:IsShown())

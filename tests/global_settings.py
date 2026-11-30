@@ -32,52 +32,65 @@ assert(M.library and #M:GetFonts()>4 and #M:GetBorders()>4,'bundled LSM is avail
 assert(M:GetFont('PTG JetBrains Mono'):find('JetBrainsMono%-Regular.ttf'))
 assert(M.library:HashTable('statusbar')['PTG Graphite'] and M.library:HashTable('background')['PTG Matte'])
 assert(M.library:HashTable('border')['Blizzard Tooltip'] and M.library:HashTable('border')['PTG Clean'])
-assert(M.SetGlobalStyle==nil and M.GetTextures==nil,'no Global Font/Texture/Border pickers remain')
+assert(M.SetGlobalStyle and M.GetTextures==nil,'Font and Texture are display defaults again; no border picker')
 assert(cvars.cameraDistanceMaxZoomFactor=='4' and cvars.uiScale=='1' and cvars.useUiScale=='0','startup leaves UI scale alone')
 assert(cvars.autoLootDefault=='0' and AutoLootWrites()==0,'startup never writes the game Auto Loot option')
 addon:ToggleConfig();addon:SelectConfigPage('globalSettings')
 local w=addon.configWindow;local page=w.pages.globalSettings
 assert(w.moduleHeader.title:GetText()=='Settings' and not w.moduleHeader.toggle:IsShown())
 local titles={};for i,s in ipairs(page.sections) do titles[i]=s.title end
-assert(table.concat(titles,'|')=='Appearance|Game|Profile|About','one page, four sections in order')
-assert(not page.sectionTabs and not page.mediaControls,'no section tabs and no media pickers')
+assert(table.concat(titles,'|')=='Appearance|Profiles|Credits','one page: Appearance, Profiles, Credits')
+assert(not page.sectionTabs and not page.mediaControls and not page.optimizationControls and not page.aboutVersion,'game tweaks moved to Optimizations, About to Home')
+assert(page.fontSelect and page.textureSelect and page.animationsToggle,'Font, Texture and Animations under Appearance')
 for _,entry in ipairs(page.searchEntries) do
  local label=(entry.label or ''):lower()
- assert(not label:find('auto loot') and not label:find('global font') and not label:find('global texture') and not label:find('global border'),'removed controls are not searchable: '..label)
+ assert(not label:find('auto loot') and not label:find('global border'),'removed controls are not searchable: '..label)
 end
 -- Theme preview cards: one per predefined theme, chosen one outlined, applied one Current.
 local cards=page.themeButtons
-assert(#cards==3 and cards[1].themeID=='modern' and cards[2].themeID=='blizzard' and cards[3].themeID=='mode')
+assert(#cards==2 and cards[1].themeID=='blizzard' and cards[2].themeID=='modern','Blizzard and Modern; mode is retired')
 for _,card in ipairs(cards) do
  assert(card.mini and card.mini.rows and #card.mini.rows==2 and card.caption:GetText()~='','drawn preview and caption')
  assert(card.mini.palette==addon.InterfaceThemes[card.themeID].palette,'each preview uses its own palette')
 end
-assert(cards[2].mini.rows[1].switch.color[1]==addon.InterfaceThemes.blizzard.palette.primary[1],'on switch drawn in the theme accent')
+assert(cards[1].mini.rows[1].switch.color[1]==addon.InterfaceThemes.blizzard.palette.primary[1],'on switch drawn in the theme accent')
 -- Blizzard is the default theme.
-assert(cards[2].selected and cards[2].current:IsShown() and not cards[1].current:IsShown())
-assert(cards[2].selectedOutline.edges[1]:IsShown() and not cards[1].selectedOutline.edges[1]:IsShown(),'chosen card outlined')
-cards[3].scripts.OnClick()
-assert(addon.db.window.theme=='mode' and addon.ReloadManager.requests.interfaceTheme and cards[3].selected and not cards[2].selected)
-assert(cards[2].current:IsShown() and not cards[3].current:IsShown(),'Current stays on the theme on screen until reload')
-cards[2].scripts.OnClick();assert(addon.db.window.theme=='blizzard' and not addon.ReloadManager.requests.interfaceTheme)
--- Saved global media is retained but never applied.
-addon.db.globalMedia.font='media:PTG JetBrains Mono';addon.db.globalMedia.texture='media:PTG Satin';addon.db.globalMedia.border='media:PTG Clean'
-M:RefreshFonts();M:RefreshBorders()
+assert(cards[1].selected and cards[1].current:IsShown() and not cards[2].current:IsShown())
+assert(cards[1].selectedOutline.edges[1]:IsShown() and not cards[2].selectedOutline.edges[1]:IsShown(),'chosen card outlined')
+cards[2].scripts.OnClick()
+assert(addon.db.window.theme=='modern' and addon.ReloadManager.requests.interfaceTheme and cards[2].selected and not cards[1].selected)
+assert(cards[1].current:IsShown() and not cards[2].current:IsShown(),'Current stays on the theme on screen until reload')
+cards[1].scripts.OnClick();assert(addon.db.window.theme=='blizzard' and not addon.ReloadManager.requests.interfaceTheme)
+-- Font and Texture: display defaults. A choice is saved and asks for a reload;
+-- a display's own font still wins; the edge stays built in.
+assert(M:GetDisplayFont({font='game',fontMedia=''})==M.gameFont,'built-in default before a choice')
+assert(M:SetGlobalStyle('font','media:PTG JetBrains Mono') and addon.db.globalMedia.font=='media:PTG JetBrains Mono')
+assert(addon.ReloadManager.requests.displayStyle,'display defaults apply after a reload')
+assert(not M:SetGlobalStyle('font','nope') and addon.db.globalMedia.font=='media:PTG JetBrains Mono','invalid choice refused')
+assert(M:GetDisplayFont({font='game',fontMedia=''})==M:GetFont('PTG JetBrains Mono'),'displays without their own font use the default font')
+assert(M:GetDisplayFont({font='chat',fontMedia=''})==M.chatFont,'explicit local chat choice retained')
+assert(M:SetGlobalStyle('texture','media:PTG Satin') and M:GetSurfaceTexture()==M.library:HashTable('statusbar')['PTG Satin'],'default surface texture')
+addon.db.globalMedia.border='media:PTG Clean'
+assert(M:GlobalStyle('border')=='thin','the edge stays built in; saved border kept, unread')
 assert(GameFontNormalLarge:GetFont()=='Fonts/FRIZQT__.TTF' and ChatFontNormal:GetFont()=='Fonts/ARIALN.TTF','game UI fonts untouched')
 assert(M.ApplyGameFonts==nil,'no game-wide font rewrite')
-assert(not w.title.font[1]:find('JetBrains'),'settings window ignores a saved Global Font')
-assert(M:GetDisplayFont({font='game',fontMedia=''})==M.gameFont,'displays without their own font use the game font')
-assert(M:GetDisplayFont({font='chat',fontMedia=''})==M.chatFont,'explicit local chat choice retained')
+assert(not w.title.font[1]:find('JetBrains'),'the settings window keeps its theme font')
+local font,texture=nil,nil
+for _,c in ipairs(M:GlobalFontChoices()) do if c.id=='media:PTG JetBrains Mono' then font=c end end
+for _,c in ipairs(M:GlobalTextureChoices()) do if c.id=='background:PTG Matte' then texture=c end end
+assert(font and texture and M:GlobalTextureChoices()[1].id=='default','pickers list installed media')
+addon.db.globalMedia.font,addon.db.globalMedia.texture='game','default'
+addon.ReloadManager:Clear('displayStyle')
 addon:SetModuleEnabled('combatTimer',true)
 local timer=addon.modules.combatTimer
 timer:ApplyAppearance()
-assert(timer.text.font[1]==M.gameFont and timer.globalBorder.borderKind~='shared','saved Global Font/Border not applied to displays')
-assert(timer.background.texture==M.defaultStatusBar,'saved Global Texture not applied to displays')
-assert(addon.db.globalMedia.font=='media:PTG JetBrains Mono' and addon.db.globalMedia.texture=='media:PTG Satin' and addon.db.globalMedia.border=='media:PTG Clean','saved values untouched')
+assert(timer.text.font[1]==M.gameFont and timer.globalBorder.borderKind~='shared','built-in defaults on displays')
+-- Profile strings carry the saved choices as they are.
+addon.db.globalMedia.font,addon.db.globalMedia.texture='media:PTG JetBrains Mono','media:PTG Satin'
 addon:SelectConfigPage('combatTimer')
 assert(not w.pages.combatTimer.fontDropdown,'no per-display font picker on the page (v2: Layout styles displays)')
 assert(timer:SetAppearance('fontMedia','PTG JetBrains Mono') and timer.text.font[1]==M:GetFont('PTG JetBrains Mono'),'a saved per-display font still renders')
-assert(timer:SetAppearance('font','game') and timer.db.appearance.fontMedia=='' and timer.text.font[1]==M.gameFont,'the built-in default font')
+assert(timer:SetAppearance('font','game') and timer.db.appearance.fontMedia=='' and timer.text.font[1]==M:DefaultDisplayFont() and M:DefaultDisplayFont()==M:GetFont('PTG JetBrains Mono'),'no own font: the Settings default font')
 -- Class colors: nine swatches, the existing picker, one Reset.
 addon:SelectConfigPage('globalSettings')
 assert(#G.classes==9 and page.classColorButtons.DRUID and not page.classColorButtons.DRUID.reset)
@@ -95,20 +108,27 @@ testCombat=true;page.classColorReset.scripts.OnClick();assert(addon.db.globalOpt
 page:Refresh();page.classColorReset.scripts.OnClick()
 assert(next(addon.db.globalOptions.classColors)==nil and not page.classColorReset:IsEnabled(),'one Reset returns all nine')
 assert(G:SetClassColor('MAGE',{.2,.3,.4}))
--- Game options on the page.
-local fast=page.optimizationControls.fastLoot
+-- Game options: Utility > Optimizations (on by default).
+local opt=addon.modules.optimizations
+assert(opt and opt.enabled and opt.category=='utility' and opt.defaultEnabled==true)
+addon:SelectConfigPage('optimizations')
+local game=w.pages.optimizations
+local fast=game.optimizationControls.fastLoot
 fast.scripts.OnClick();assert(G.db.fastLoot and fast.selected)
 fast.scripts.OnClick();assert(not G.db.fastLoot and not fast.selected)
-page.optimizationControls.hideErrors.scripts.OnClick();assert(G.db.hideErrors)
-page.optimizationControls.hideErrors.scripts.OnClick();assert(not G.db.hideErrors)
-assert(page.zoomSlider and not page.fastLootNotice:GetParent().row:IsShown(),'Fast Loot notice only after a rejection')
-G.lootBlocked=true;page:Refresh();assert(page.fastLootNotice:GetParent().row:IsShown());G.lootBlocked=nil;page:Refresh()
+game.optimizationControls.hideErrors.scripts.OnClick();assert(G.db.hideErrors)
+assert(not UIErrorsFrame:IsEventRegistered('UI_ERROR_MESSAGE'),'red errors hidden')
+-- Off pauses the tweaks without changing them; on restores them.
+addon:SetModuleEnabled('optimizations',false)
+assert(G.db.hideErrors and UIErrorsFrame:IsEventRegistered('UI_ERROR_MESSAGE'),'paused: errors back, setting kept')
+addon:SetModuleEnabled('optimizations',true)
+assert(not UIErrorsFrame:IsEventRegistered('UI_ERROR_MESSAGE'),'resumed')
+game.optimizationControls.hideErrors.scripts.OnClick();assert(not G.db.hideErrors)
+assert(game.zoomSlider and not game.fastLootNotice:GetParent().row:IsShown(),'Fast Loot notice only after a rejection')
+G.lootBlocked=true;game:Refresh();assert(game.fastLootNotice:GetParent().row:IsShown());G.lootBlocked=nil;game:Refresh()
 assert(AutoLootWrites()==0,'no Auto Loot writes from the page')
--- About.
-assert(page.aboutVersion:GetText()==addon.buildVersion and addon.buildVersion~='')
-local function Reads(value) return value:GetParent().rowLabel:GetText()..' '..value:GetText() end
-assert(Reads(page.aboutCredits)=='Created by Mode and Prox','credits')
-assert(Reads(page.aboutBugs)=='Bug reports Discord NoJumperMike','bug reports go to Discord NoJumperMike')
+assert(addon:SearchSettings('camera')[1].module.id=='optimizations','old Settings > Game names find Optimizations')
+addon:SelectConfigPage('globalSettings')
 -- The full notice stays here word for word; Map Labels shows one source line.
 local builds=addon.CityLabelsData.source.builds
 assert(type(builds)=='string' and builds~='')
@@ -119,15 +139,15 @@ addon:SelectConfigPage('cityLabels')
 local mapPage=w.pages.cityLabels
 assert(mapPage.cityLabelSource:GetText()=='Locations: Efficient Games (CC BY 4.0), with CMaNGOS classic-db (GPL-3.0) where none is recorded yet.','one source line on Map Labels')
 local sourcesRow=page.dataSourcesNotice:GetParent().row
-assert(sourcesRow.searchHighlight==nil and mapPage.cityLabelSourceButton.label:GetText()=='Full notice in About')
+assert(sourcesRow.searchHighlight==nil and mapPage.cityLabelSourceButton.label:GetText()=='Full notice in Settings')
 mapPage.cityLabelSourceButton.scripts.OnClick()
 assert(w.selectedPage=='globalSettings' and page:IsShown() and sourcesRow:IsShown() and sourcesRow.searchHighlight,'the button opens Settings and flashes Data sources')
-assert(sourcesRow.offset>0 and page.scrollbar:GetValue()>0,'scrolled down to the About row')
+assert(sourcesRow.offset>0 and page.scrollbar:GetValue()>0,'scrolled down to the Data sources row')
 assert(page.dataSourcesTitle:GetText()==addon.modules.cityLabels.title,'names the module as the sidebar does')
 assert(addon:SearchSettings('points of interest')[1].module.id=='cityLabels','an old name finds Map Labels before its notice')
 -- Profile: one dropdown plus Manage.
 assert(addon.PositionManager:SetOffsets('combatTimer',123,-87))
-page:ShowSection(3);assert(page.selectedSection.title=='Profile' and page.scrollbar:GetValue()>0,'indexes follow the page order')
+page:ShowSection(2);assert(page.selectedSection.title=='Profiles' and page.scrollbar:GetValue()>0,'indexes follow the page order')
 page:ShowSection(1);assert(page.selectedSection.title=='Appearance' and page.scrollbar:GetValue()==0,'section 1 is the top')
 local hub=page.profileHub
 assert(hub.select and hub.manage and not hub.specToggle,'Forever has no spec controls')
@@ -244,4 +264,4 @@ assert(AutoLootWrites()==0 and cvars.autoLootDefault=='1','a saved Auto Loot off
 assert(addon.db.globalOptions.autoLoot==false and addon.db.globalOptions.adoptAutoLoot==false,'retired keys retained')
 assert(addon.GlobalSettings:SetOption('fastLoot',true) and AutoLootWrites()==0)
 ''')
-print('PASS Settings page (theme previews, class swatches, game options, profile Manage dialogs, About), saved global media retained but unapplied, no Auto Loot writes, account profiles/import/export/delete, loot epochs, untouched UI scale, zoom readback and combat guards')
+print('PASS Settings page (Blizzard/Modern previews, Font/Texture display defaults, class swatches, Animations, profile Manage dialogs, data sources), Optimizations page and switch, no Auto Loot writes, account profiles/import/export/delete, loot epochs, untouched UI scale, zoom readback and combat guards')

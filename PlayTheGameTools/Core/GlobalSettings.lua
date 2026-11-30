@@ -81,10 +81,20 @@ function G:WriteCVar(name,value)
     self.status[name]=math.abs(numeric-tonumber(value))<.001 and "Applied." or ("Game accepted "..result.." (clamped).")
     return true,numeric
 end
+-- The Optimizations module (Utility) is the on/off switch for fast loot,
+-- quieter errors and camera distance. Off pauses all three; each keeps its
+-- own saved value. Its saved switch is read directly, so the tweaks follow it
+-- from the first event, before modules finish initializing.
+function G:Active()
+    if self.moduleActive~=nil then return self.moduleActive end
+    local modules=addon.db and addon.db.modules
+    local saved=modules and modules.optimizations
+    return not (type(saved)=="table" and saved.enabled==false)
+end
 function G:ApplyErrors()
     local frame=UIErrorsFrame
     if not frame or not frame.IsEventRegistered then return end
-    if self.db.hideErrors then
+    if self.db.hideErrors and self:Active() then
         if not self.errorOwner then
             self.restoreErrors=Read(frame.IsEventRegistered,frame,"UI_ERROR_MESSAGE")==true
             frame:UnregisterEvent("UI_ERROR_MESSAGE");self.errorOwner=frame
@@ -97,9 +107,19 @@ end
 function G:Apply()
     if Combat() then self.pending=true;return end
     self.pending=false
-    local ok,value=self:WriteCVar("cameraDistanceMaxZoomFactor",self.db.cameraZoom)
-    if ok and Number(value,1,4) then self.db.cameraZoom=value end
+    -- Paused: the camera keeps whatever the client has; nothing is written.
+    if self:Active() then
+        local ok,value=self:WriteCVar("cameraDistanceMaxZoomFactor",self.db.cameraZoom)
+        if ok and Number(value,1,4) then self.db.cameraZoom=value end
+    end
     self:ApplyErrors()
+end
+-- Called by the Optimizations module when it is switched on or off (before
+-- its saved switch changes, so the new state is passed in).
+function G:Refresh(active)
+    if active~=nil then self.moduleActive=active==true end
+    if not self.events then return end
+    self:ConfigureLoot();self:Apply()
 end
 function G:SetOption(key,value)
     if Combat() or not ({fastLoot=true,cameraZoom=true,hideErrors=true})[key] then return false end
@@ -115,12 +135,12 @@ function G:ConfigureLoot()
     self.lootGeneration=self.lootGeneration+1
     for _,event in ipairs({"LOOT_READY","LOOT_CLOSED"}) do
         self.events:UnregisterEvent(event)
-        if self.db.fastLoot then self.events:RegisterEvent(event) end
+        if self.db.fastLoot and self:Active() then self.events:RegisterEvent(event) end
     end
 end
 function G:LootReady(autoloot)
     self.lootGeneration=self.lootGeneration+1
-    if Combat() or not self.db.fastLoot or self.lootBlocked or not Public(autoloot) or autoloot~=true
+    if Combat() or not self.db.fastLoot or not self:Active() or self.lootBlocked or not Public(autoloot) or autoloot~=true
         or type(LootSlot)~="function" or not (C_Timer and C_Timer.After) then return end
     local count=Read(GetNumLootItems)
     if not Number(count,1,1000) or count%1~=0 then return end
