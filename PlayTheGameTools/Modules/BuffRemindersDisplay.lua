@@ -331,11 +331,14 @@ end
 -- share one line whatever state each is in. Also returns the extra width each
 -- icon reserves for Missing / Expiring when that text is set to Reserve Space.
 -- Order outward: below time, charges, status, label; above time, charges, label, status.
-function M:Bands(list,withText,look,id,rec)
+-- every: reserve room for every text the look shows, whatever the reminders
+-- (the builder's preview, so bars with one look preview at one size).
+function M:Bands(list,withText,look,id,rec,every)
     look,id=look or self.db.look,id or MAIN
     local side={above=0,below=0}
     if not withText then return 0,0,false,0,0 end
     local time,charges,status,labels=false,false,false,false
+    if every then time,charges,status,labels=look.timeShown,look.chargesShown,look.statusText,look.labels end
     for _,e in ipairs(list) do
         local L=self:EntryLook(rec,e)
         time=time or L.timeShown

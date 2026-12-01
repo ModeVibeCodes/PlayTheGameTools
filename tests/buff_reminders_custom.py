@@ -319,6 +319,12 @@ auraRow.scripts.OnClick(auraRow)
 assert(#bar.entries==1 and bar.entries[1].key=='paladinAura' and B:Home('paladinAura')==B.barById[bar.id],'the pick lands in the bar, off the main display')
 assert(bd.status:GetText()=='Added Paladin Aura to New Bar 3.','status line says so')
 bd:CloseAll();assert(not bd.picker:IsShown())
+-- Same look, same preview size: a bar without hand labels reserves their room
+-- like one with them (Consumables holds Weapon Oils and Stones, with MH).
+local h1=bd.host:GetHeight()
+bd:Select(consumables.id);local h2=bd.host:GetHeight()
+bd:Select(barId)
+assert(h1==h2 and h1>B:BarLook(barId).iconHeight,'one preview height per look: '..h1..' vs '..h2)
 -- Its icon in the preview opens the slot popout.
 local icon=bd.host.icons[1]
 assert(icon and icon:IsShown() and icon.slotIndex==1,'the reminder in the preview')

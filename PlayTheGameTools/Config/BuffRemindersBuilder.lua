@@ -532,7 +532,9 @@ function M:CreateBuilder(page)
         end
         local grow=look.grow=="center" and "centerH" or look.grow
         local vertical=grow=="down" or grow=="up" or grow=="centerV"
-        local top,bottom,_,_,extra=M:Bands(list,true,look,rec.id,rec)
+        -- Room for every text the look can show, so the zoom (and the icons' size)
+        -- is the same for every bar with this look, whatever its reminders.
+        local top,bottom,_,_,extra=M:Bands(list,true,look,rec.id,rec,true)
         local width,height,gap=look.iconWidth,look.iconHeight,look.spacing
         local slotW=width+extra
         local n=#list+((M:Mode(rec)=="single") and 0 or 1)
