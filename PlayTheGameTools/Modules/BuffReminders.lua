@@ -865,10 +865,19 @@ function M:OrderOf(rec)
     end
     return order
 end
+-- The catalog's order, kept until the reminder list changes (custom specs).
+function M:CatalogIndex()
+    local all=self:AllBuffs()
+    if self.catalogIndexFor~=all then
+        local catalog={}
+        for i,b in ipairs(all) do catalog[b.key]=i end
+        self.catalogIndex,self.catalogIndexFor=catalog,all
+    end
+    return self.catalogIndex
+end
 function M:SortForDisplay(list,rec)
     local order=self:OrderOf(rec)
-    local catalog={}
-    for i,b in ipairs(self:AllBuffs()) do catalog[b.key]=i end
+    local catalog=self:CatalogIndex()
     for i,e in ipairs(list) do e.sortIndex=i end
     table.sort(list,function(a,b)
         local oa,ob=order[a.key] or (1000+(catalog[a.key] or a.sortIndex)),order[b.key] or (1000+(catalog[b.key] or b.sortIndex))

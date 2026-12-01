@@ -643,9 +643,29 @@ function M:MoveSlot(barId,from,to)
 end
 
 -- One reminder's own setting (db.slots[key][field]); nil puts it back to the bar's.
+local ALERT_FIELD={glow=true,glowBelow=true,glowStyle=true,glowColor=true,soundName=true,timeShown=true,chargesShown=true,statusText=true}
 function M:SetSlotOption(key,field,value)
     if type(key)~="string" or type(field)~="string" then return false end
     if type(value)=="table" then value={value[1],value[2],value[3]} end
+    -- Alerts only change how icons look: checked on their own and redrawn, with
+    -- no profile copy or rescan (the color picker sends many changes a second).
+    if ALERT_FIELD[field] then
+        if not self:CanConfigure() or not self.db or type(self.db.slots)~="table" then return false end
+        local old=self.db.slots[key]
+        local slot={}
+        for k,v in pairs(old or {}) do slot[k]=v end
+        slot[field]=value
+        if not pcall(D.CheckSlot,slot,"slots."..key) then return false end
+        if not old then
+            local n=0;for _ in pairs(self.db.slots) do n=n+1 end
+            if n>=D.MAX_SLOTS or #key>60 or key=="" then return false end
+        end
+        self.db.slots[key]=next(slot) and slot or nil
+        self.fitCache=nil
+        self:Update()
+        if addon.RefreshConfig then addon:RefreshConfig() end
+        return true
+    end
     return (self:EditCustom(function(_,db)
         local slot=db.slots[key] or {}
         slot[field]=value

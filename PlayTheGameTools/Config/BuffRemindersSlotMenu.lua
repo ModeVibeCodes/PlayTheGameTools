@@ -54,7 +54,9 @@ function M:SoundChoices()
     return out
 end
 
--- A color swatch: click opens the game's color picker; cancel restores.
+-- A color swatch: click opens the game's color picker; cancel restores. When
+-- b.snapshot/b.restore are set, cancel restores the saved value itself (a
+-- slot's override or none), not the color it showed.
 function M:ColorButton(parent,getter,setter,width)
     local b=W.Button(parent,"",width or 36,22,"secondary")
     b.swatch=b:CreateTexture(nil,"OVERLAY");b.swatch:SetPoint("TOPLEFT",4,-4);b.swatch:SetPoint("BOTTOMRIGHT",-4,4)
@@ -65,9 +67,10 @@ function M:ColorButton(parent,getter,setter,width)
         if not ColorPickerFrame or not ColorPickerFrame.SetupColorPickerAndShow then return end
         local c=getter() or {1,1,1}
         local previous={c[1],c[2],c[3]}
+        local saved=b.snapshot and {b.snapshot()}
         ColorPickerFrame:SetupColorPickerAndShow({r=c[1],g=c[2],b=c[3],hasOpacity=false,
             swatchFunc=function() local r,g,bl=ColorPickerFrame:GetColorRGB();setter({r,g,bl});b:Refresh() end,
-            cancelFunc=function() setter(previous);b:Refresh() end})
+            cancelFunc=function() if saved and b.restore then b.restore(saved[1]) else setter(previous) end;b:Refresh() end})
     end)
     b:Refresh()
     return b
@@ -165,6 +168,8 @@ local function Control(builder,menu,field)
     -- Controls are reused across reminders: each reads and writes its current field.
     if field.kind=="color" then
         c=M:ColorButton(menu,function() return c and c.field.get() end,function(v) c.field.set(v) end,44)
+        c.snapshot=function() return c.field.snapshot and c.field.snapshot() end
+        c.restore=function(v) if c.field.restore then c.field.restore(v) else c.field.set(v) end end
     elseif field.kind=="text" then
         c=CreateFrame("EditBox",nil,menu);c:SetSize(150,22);c:SetAutoFocus(false);c:SetMaxLetters(120)
         c:SetFontObject(GameFontHighlight);c:SetTextInsets(6,6,0,0)
@@ -246,7 +251,8 @@ local function Fields(builder,key,b,entry,barId)
             fields[#fields+1]={id="glowStyle",label="Glow Style",alert={"glowStyle"},list=function() return M:GlowStyles() end,
                 get=function() return look().glowStyle end,set=function(v) Set("glowStyle",v) end}
             fields[#fields+1]={id="glowColor",kind="color",label="Glow Color",alert={"glowColor"},
-                get=function() return look().glowColor end,set=function(v) Set("glowColor",v) end}
+                get=function() return look().glowColor end,set=function(v) Set("glowColor",v) end,
+                snapshot=function() local own=M:Slot(key);return own and own.glowColor end,restore=function(v) Set("glowColor",v) end}
         end
         fields[#fields+1]={id="soundName",label="Sound",alert={"soundName"},list=function() return M:SoundChoices() end,
             get=function() return look().soundName end,set=function(v) Set("soundName",v) end}

@@ -191,7 +191,7 @@ D.buffs={
     {key="carrot",class="ALL",kind="carrot",name="Carrot on a Stick",short="Carrot",default=true},
 
     {key="battleShout",class="WARRIOR",kind="aura",name="Battle Shout",short="Shout",default=true,duration=180,detect=chains.battleShout,cast="battleShout",resource="rage"},
-    {key="ammoWarrior",class="WARRIOR",kind="ammo",name="Ammo",short="Ammo",default=false,charges=200,noClick=true},
+    {key="ammoWarrior",class="WARRIOR",kind="ammo",name="Ammo",short="Ammo",default=false,charges=D.AMMO_WARN,noClick=true},
 
     {key="blessing",class="PALADIN",kind="aura",name="Blessing",short="Blessing",default=true,duration=3600,mine=true,party=true,
         detect=Join(chains.might,chains.greaterMight,chains.wisdom,chains.greaterWisdom,chains.kings,chains.greaterKings),choice="blessing",resource="mana"},
@@ -204,12 +204,12 @@ D.buffs={
     {key="trueshot",class="HUNTER",kind="aura",name="Trueshot Aura",short="Trueshot",default=true,duration=1800,detect=chains.trueshot,cast="trueshot",resource="mana"},
     {key="huntPet",class="HUNTER",kind="pet",name="Pet",short="Pet",default=true,cast="callPet"},
     -- Equipped ammo count (GetInventoryItemCount on the ammo slot): Expiring at D.AMMO_WARN or fewer.
-    {key="ammo",class="HUNTER",kind="ammo",name="Ammo",short="Ammo",default=true,charges=200,noClick=true},
+    {key="ammo",class="HUNTER",kind="ammo",name="Ammo",short="Ammo",default=true,charges=D.AMMO_WARN,noClick=true},
 
     {key="poisonMain",class="ROGUE",kind="weapon",enchant="Imbue",hand=1,name="Main-Hand Poison",short="Poison",default=true,duration=1800,choice="poisonMain",resource="item",poison=true},
     {key="poisonOff",class="ROGUE",kind="weapon",enchant="Imbue",hand=2,name="Off-Hand Poison",short="Poison",default=true,duration=1800,choice="poisonOff",resource="item",poison=true},
     -- Ammo for a bow, gun or thrown weapon: off unless switched on.
-    {key="ammoRogue",class="ROGUE",kind="ammo",name="Ammo",short="Ammo",default=false,charges=200,noClick=true},
+    {key="ammoRogue",class="ROGUE",kind="ammo",name="Ammo",short="Ammo",default=false,charges=D.AMMO_WARN,noClick=true},
 
     {key="fortitude",class="PRIEST",kind="aura",name="Power Word: Fortitude",short="Fortitude",default=true,duration=3600,party=true,
         detect=Join(chains.fortitude,chains.prayerFortitude),cast="fortitude",resource="mana"},
@@ -465,7 +465,11 @@ function D.Initialize(db)
 
     if db.look==nil then db.look={} end
     assert(type(db.look)=="table","Invalid Buff Reminders look")
+    -- The older Show charges switch (db.showCharges) carries into the look as it
+    -- switches to Bar Default; Text > Show Charges replaces it.
+    local switching=db.look.lookVersion~=D.LOOK_VERSION
     D.CheckLook(db.look,"look")
+    if switching and db.showCharges==false then db.look.chargesShown=false end
 
     -- What each icon applied last, per character: poisons per hand, food, oils, stones.
     -- Food keeps two values: "food" (last eaten, learned from your bags) and

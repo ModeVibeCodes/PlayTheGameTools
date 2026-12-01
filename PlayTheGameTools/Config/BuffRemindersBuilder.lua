@@ -67,7 +67,7 @@ function M:BuilderSamples(barId,mode,clock)
             if status~="missing" then
                 if b.kind=="ammo" then charges=150 elseif b.poison then charges=18 elseif b.charges then charges=3 end
             end
-            out[#out+1]={buff=b,key=key,state={},status=status,left=left,charges=charges,sample=true,resource="ok"}
+            out[#out+1]={buff=b,key=key,slot=i,state={},status=status,left=left,charges=charges,sample=true,resource="ok"}
         end
     end
     return out
@@ -197,7 +197,11 @@ function M:CreateBuilder(page)
         return self:Mode(id and {bar=self:FindBar(id)} or nil)=="single"
     end,function(v)
         local id=self:BuilderBar()
-        if id then self:SetBarOption(id,"mode",v and "single" or "icons") else self:SetOption("mode",v and "single" or "icons") end
+        if id then self:SetBarOption(id,"mode",v and "single" or "icons")
+        else
+            if v and self.db.mode~="single" then builder.mainMode=self.db.mode end
+            self:SetOption("mode",v and "single" or (builder.mainMode or "icons"))
+        end
         page:Refresh()
     end)
     local barOn=Toggle(area,"Bar On",function() local id=self:BuilderBar();local bar=id and self:FindBar(id);if bar then return bar.enabled end;return self.db.show end,function(v)
@@ -474,7 +478,6 @@ function M:CreateBuilder(page)
         local rec,look,barId=self:PreviewRec()
         local list=M:BuilderSamples(barId,self.sample,GetTime and GetTime() or 0)
         self.list=list
-        for _,b in ipairs(host.icons) do b:Hide();if b.glowFrame then addon.IconKit.Stop(b.glowFrame) end end
         host.more:Hide();host.title:Hide()
         local more=0
         if M:Mode(rec)=="single" and #list>1 then
@@ -502,10 +505,16 @@ function M:CreateBuilder(page)
             if vertical then region:SetPoint("TOPLEFT",host,"TOPLEFT",extra/2,-titleH-top-(k-1)*cellH)
             else region:SetPoint("TOPLEFT",host,"TOPLEFT",extra/2+(k-1)*cellW,-titleH-top) end
         end
+        -- slotIndex: the reminder's place on the bar (Most Urgent Only shows one).
         for i,e in ipairs(list) do
             local b=M:PaintIcon(i,e,true,rec)
-            b.slotIndex=i
+            b.slotIndex=e.slot or i
             Place(b,i)
+        end
+        -- Unused icons hide; glows on shown ones keep running between repaints.
+        for i=#list+1,#host.icons do
+            local b=host.icons[i]
+            b:Hide();if b.glowFrame then addon.IconKit.Stop(b.glowFrame) end
         end
         if M:Mode(rec)~="single" then
             add:SetSize(width,height);Place(add,n)

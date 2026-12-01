@@ -28,6 +28,10 @@ assert(L.timerSize==16 and L.timer=='center' and L.chargeSize==10 and L.chargePo
 assert(L.glow==false and L.soundName=='none' and L.timerOutline=='outline' and L.spacing==2,'no glow, no sound, outline, spacing 2')
 local kept=C.Copy(B.db);kept.look.iconWidth=52;D.Initialize(kept)
 assert(kept.look.iconWidth==52,'a Bar Default look keeps its changes')
+local sc=C.Copy(B.db);sc.look={};sc.showCharges=false;D.Initialize(sc)
+assert(sc.look.chargesShown==false,'the older Show charges off carries into the switched look')
+local sc2=C.Copy(B.db);sc2.showCharges=false;sc2.look.chargesShown=true;D.Initialize(sc2)
+assert(sc2.look.chargesShown==true,'only once: a switched look keeps its own Show Charges')
 local function Bad(mutate) local copy=C.Copy(B.db);mutate(copy);return not pcall(D.Initialize,copy) end
 assert(Bad(function(db) db.look.timer='middle' end),'unknown position refused')
 assert(Bad(function(db) db.look.glowBelow=7 end),'glow time from the list only')
@@ -97,6 +101,32 @@ assert(B:SetSlotOption('arcaneIntellect','timeShown',false));B:Update(true)
 assert(not Icon('arcaneIntellect').timer:IsShown(),'Show Time: off for this icon')
 assert(B:UseBarDefault(nil) and B.db.look.timer=='center' and B.db.look.statusPosition=='below','Use Bar Default')
 assert(B:Slot('arcaneIntellect').timeShown==false,'icon settings are kept')
+assert(B:SetSlotOption('arcaneIntellect','timeShown',nil) and B:Slot('arcaneIntellect')==nil,'an emptied slot is removed')
+
+-- The builder: Most Urgent Only shows one icon, which opens its own slot.
+addon:ToggleConfig();addon:SelectConfigPage('buffReminders');local page=addon:EnsureConfigPage('buffReminders');page:Refresh()
+local bd=page.builder
+assert(B:SetOption('mode','text'))
+bd.urgent.scripts.OnClick(bd.urgent)
+assert(B.db.mode=='single','Most Urgent Only on')
+local keys=B:BarKeys(nil)
+local shown;for _,b in ipairs(bd.host.icons) do if b:IsShown() then assert(not shown,'one icon');shown=b end end
+assert(shown and keys[shown.slotIndex]==shown.entry.key,'the icon shown opens its own slot')
+bd.urgent.scripts.OnClick(bd.urgent)
+assert(B.db.mode=='text','Most Urgent Only off: back to Text, not Icons')
+assert(B:SetOption('mode','icons'));page:Refresh()
+-- Glow Color in a slot's popout: Cancel leaves no override behind.
+local index;for i,k in ipairs(B:BarKeys(nil)) do if k=='arcaneIntellect' then index=i end end
+assert(B:SetSlotOption('arcaneIntellect','glow',true))
+bd.slotTab='alerts';bd:OpenSlot(index,bd.host.icons[index] or bd.stage)
+local swatch=bd.slotMenu.controls.glowColor
+assert(swatch and swatch:IsShown(),'Glow Color shown once the glow is on')
+swatch.scripts.OnClick(swatch)
+ColorPickerFrame.r,ColorPickerFrame.g,ColorPickerFrame.b=0.1,0.2,0.3;ColorPickerFrame.swatchFunc()
+assert(B:Slot('arcaneIntellect').glowColor[1]==0.1,'picking sets the override')
+ColorPickerFrame.info.cancelFunc()
+assert(B:Slot('arcaneIntellect').glowColor==nil and B:SlotAlertCount('arcaneIntellect')==1,'Cancel restores: no override')
+bd:CloseAll()
 ''')
 
 # Hunter: Ammo (200 or fewer), Hunter-only presets.
