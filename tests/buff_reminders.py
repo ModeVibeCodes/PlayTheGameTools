@@ -127,7 +127,7 @@ addon:ToggleConfig();addon:SelectConfigPage('buffReminders')
 local page=addon:EnsureConfigPage('buffReminders')
 local titles={}
 for _,section in ipairs(page.sections) do titles[#titles+1]=section.title end
-assert(table.concat(titles,'|')=='Icons|Border|Text|Time Text|Charge Text|State Text|Hand Labels|Reminders|Glow & Sound|Visibility|Group Watcher|Bar','page sections: '..table.concat(titles,'|'))
+assert(table.concat(titles,'|')=='Icons|Border|Text|Time Text|Charge Text|State Text|Hand Labels|Bar|Reminders|Glow & Sound|Visibility|Group Watcher','page sections: '..table.concat(titles,'|'))
 -- Tabs: Icon (Icons, Border), Text (the texts), General (the rest); one tab shows at a time.
 local tabs={};for _,sec in ipairs(page.sections) do tabs[#tabs+1]=sec.tab end
 assert(table.concat(tabs,',')=='icon,icon,text,text,text,text,text,general,general,general,general,general','sections per tab')

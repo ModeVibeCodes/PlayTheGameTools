@@ -246,16 +246,17 @@ sample is picked, and the fold plus beside its title shrinks it to its head row.
   first, then each custom bar with its count, marked **Off** when off),
   **Create** → **New Empty Bar**, and **From Preset** (see [Presets](#presets)).
 - **Preview**: the selected bar drawn with its real look across the whole
-  preview, its title (custom bars with **Bar Title** on) small at the top center.
+  preview, its title (custom bars with **Show Bar Title** on) small at the top center.
   An empty bar shows its **+** at real size with "Empty bar. Press + to add its
   first reminder." under it. In its corners: top left **Where** (a dropdown reading e.g. **Where:
   Everywhere** or **Where: Open World +1**; its list has a check beside
   **Everywhere**, **Open World**, **Dungeons**, **Raids** and **Battlegrounds**,
   stays open while you pick, and picking one place from Everywhere keeps only it;
   at least one stays on), top right **Sample** (**Mixed States**, **Live
-  Countdown**, **All Missing**), bottom left the zoom chips **1x**, **2x**, **3x**.
+  Countdown**, **All Missing**), bottom left the zoom chips **1x**, **1.1x**, **1.2x** (1.2x at first), and
+  for a custom bar bottom right **Delete Bar** (click twice: **Click Again**).
   A bar too big for the chosen zoom shows at the largest size that fits, kept
-  clear of the corner controls, and **Fit 1.4x** (for example) shows under the
+  clear of the corner controls, and **Fit 0.9x** (for example) shows under the
   preview's right edge. A vertical bar (Grow **Vertical ...**) puts the head and
   those controls beside the preview. One status line under it says what the last
   action did.
@@ -314,6 +315,11 @@ module-wide unless noted.
 
 **General** tab:
 
+- **Bar**: custom bars **Bar Name** (the field right after its label; Enter or clicking away saves) and **Show Bar Title** (the bar's name above its icons on screen); the main
+  display **Show As** (**Icons**, **Text**); **Use Bar Default** (the bar's look
+  back to Bar Default; icons' own settings are kept), **Move in Layout**, and for
+  custom bars **Turn Bar Off** / **Turn Bar On** and **Delete Bar** (asks once
+  more: **Click Again to Delete**; the preview has its own **Delete Bar** too).
 - **Reminders**: **Time Reminder**, **Charge Reminder**, **Left-Click
   Reapplies**, **Right-Click Dismisses**, **Left-Click Makes One**, **Warn
   Before Expiry**, **Can't Apply It** (**Dim the Reminder**, **Hide the
@@ -331,11 +337,6 @@ module-wide unless noted.
 - **Group Watcher** (main display): **Watch My Buffs on Group Members**,
   **Watcher Shows** (**Icons with Names**, **List**), **Customize Group
   Watcher**.
-- **Bar**: custom bars **Bar Name** (Enter saves) and **Bar Title**; the main
-  display **Show As** (**Icons**, **Text**); **Use Bar Default** (the bar's look
-  back to Bar Default; icons' own settings are kept), **Move in Layout**, and for
-  custom bars **Turn Bar Off** / **Turn Bar On** and **Delete Bar** (asks once
-  more: **Click Again to Delete**).
 
 **Icon** tab:
 
@@ -509,8 +510,8 @@ Built on `feature/buff-reminders-builder`, one commit per stage:
 - [x] Builder pinned above the settings; Bar menu, Condition, Most Urgent
   Only, Bar On, Where, Zoom, Sample, + picker, drag to reorder.
 - [x] Slot popout: Reminder, Application and Alerts.
-- [x] Settings in three tabs: General (Reminders, Glow & Sound, Visibility,
-  Group Watcher, Bar), Icon (Icons, Border), Text (Text, Time Text, Charge
+- [x] Settings in three tabs: General (Bar, Reminders, Glow & Sound,
+  Visibility, Group Watcher), Icon (Icons, Border), Text (Text, Time Text, Charge
   Text, State Text, Hand Labels); the look moved off the Layout card.
 - [x] Mock tests (`tests/buff_reminders_builder.py` and the updated Buff
   Reminders tests); smoke test.
@@ -645,11 +646,11 @@ Fear Ward), `python tests/smoke.py`, the full suite and
 | B42 Weapon stone | Click an item in the preview → **Application** → **Applies To** → **Off-Hand Weapon** | With a stone or oil in your bags and an off-hand weapon, click the icon on screen | Out of combat | The item is used on the off-hand weapon and the icon clears while the enchant lasts |
 | B43 Drop and name | A custom bar selected in the builder | Drag a spell from the spellbook onto the **+**; then click **+**, type a spell name in the search box and press Enter | Out of combat | Both are added as custom buffs; on the main display the status line says spells and items go on custom bars |
 | B44 Bar rules | A custom bar selected: **Where** dropdown, **General** tab → **Visibility** → **Classes**, **Condition** | In **Where**, click **Dungeons** (from **Everywhere**); then another class's chip; then **Condition** → **When Needed (OOC)** and pull a mob | Out of combat, then combat | The bar hides in the open world; with another class chosen it hides and its built-in reminders return to the main display; with OOC it hides in combat |
-| B45 Edit Mode | A custom bar selected → **General** tab → **Bar** → **Move in Layout** | Drag the bar; back on the page change **Icon** tab → **Grow** and **Width** and **General** tab → **Bar** → **Bar Title**; then **Use Bar Default** | Out of combat | Only that bar moves and changes; the main display is unchanged; **Use Bar Default** puts that bar back on Bar Default |
+| B45 Edit Mode | A custom bar selected → **General** tab → **Bar** → **Move in Layout** | Drag the bar; back on the page change **Icon** tab → **Grow** and **Width** and **General** tab → **Bar** → **Show Bar Title**; then **Use Bar Default** | Out of combat | Only that bar moves and changes; the main display is unchanged; **Use Bar Default** puts that bar back on Bar Default |
 | B46 Combat | (bars on screen) | With an expiring custom reminder up, pull a mob; click the icon | In combat | The bar's icons keep their places, the timer keeps counting with no mark in front, and the click still applies it |
 | B47 Off and delete | A custom bar selected → **General** tab → **Bar** | Click **Turn Bar Off**; then **Turn Bar On**; then **Delete Bar** twice | Out of combat | Off: the bar hides and its built-in reminders show on the main display; on: back on the bar; the first **Delete Bar** click reads **Click Again to Delete**, the second deletes, returns the reminders and selects **Buff Reminders** |
 | B48 Restart and Bar Default | Quit and restart the game; `/ptg` → sidebar **Buff Reminders** | Look at the page, then the reminders on screen | Client restarted after updating (new files), out of combat | The **Reminder Bars** builder sits at the top; scrolling the settings leaves it in place. On screen: 40×32 icons, a 1 px border, the time centered, **Missing** / **Expiring** under each icon within its width |
-| B49 Fixed size | Builder | Switch **Bar** between **Buff Reminders** and a custom bar; click **1x**, **2x**, **3x**; change **Sample** | Out of combat | The builder keeps the same height throughout; a bar too wide for the preview shrinks to fit |
+| B49 Fixed size | Builder | Switch **Bar** between **Buff Reminders** and a custom bar; click **1x**, **1.1x**, **1.2x**; change **Sample** | Out of combat | The builder keeps the same height throughout; a bar too wide for the preview shrinks to fit |
 | B50 Vertical | **Icon** tab → **Grow** → **Vertical Centered** | Look at the builder | Out of combat | The head moves beside the preview at the same height; the preview shows a vertical bar |
 | B51 Slot popout | Click an icon in the preview | Open **Reminder**, **Application** and **Alerts**; in **Alerts** set **Glow** → **Under 2 Min**; then **Use Bar Settings** | Out of combat | The popout opens under the preview, lined up with the icon and at normal size at any zoom; **Glow** gets a gold dot and **Reset**, the tab reads **Alerts · 2**; **Use Bar Settings** clears them; clicking outside closes the popout |
 | B52 Glow styles | **General** tab → **Glow & Sound** → **Glow** → **Whenever Expiring**; **Glow Style** | With **Sample** → **Mixed States**, try **Border Pulse**, **PTG Glow**, **Pixel** and **Blizzard Proc** | Out of combat | Expiring icons glow in each style (pulsing edge, soft glow past the icon, running lines, proc loop); missing ones never glow; nothing glows with **Glow** → **Off** |
@@ -663,5 +664,5 @@ Fear Ward), `python tests/smoke.py`, the full suite and
 | B60 Ammo needs a bow or gun | (display on screen), then builder **+** | As a Rogue or Warrior with no bow, crossbow or gun equipped, look for the ammo icon; pick **Ammo** in **+**; then equip a gun with bullets in your bags, then a bow with no arrows | Out of combat | No ammo icon without a ranged weapon that takes ammo, even after picking it; with the gun it tracks your bullets (bullet icon); with the bow and no arrows anywhere it shows nothing |
 | B61 Builder in combat | Builder with a popout open | Pull a mob | Enter combat | The popout closes and the builder's controls are disabled until combat ends |
 | B62 Search a reminder | Window header search | Type **arcane intellect** (or one of your reminders) and pick the Buff Reminders result | Out of combat | The page opens with that reminder's popout on **Application** (or says it is off and to add it with +) |
-| B63 Settings tabs | `/ptg` → sidebar **Buff Reminders**, the tabs under the builder | Click **General**, **Icon**, **Text**; then search **font** in the window header and pick the Buff Reminders result | Out of combat | Each tab shows only its sections (General, selected first: Reminders, Glow & Sound, Visibility, Group Watcher, Bar; Icon: Icons, Border; Text: Text, Time Text, Charge Text, State Text, Hand Labels) and starts at the top; the search switches to **Text** and flashes **Font** |
+| B63 Settings tabs | `/ptg` → sidebar **Buff Reminders**, the tabs under the builder | Click **General**, **Icon**, **Text**; then search **font** in the window header and pick the Buff Reminders result | Out of combat | Each tab shows only its sections (General, selected first: Bar, Reminders, Glow & Sound, Visibility, Group Watcher; Icon: Icons, Border; Text: Text, Time Text, Charge Text, State Text, Hand Labels) and starts at the top; the search switches to **Text** and flashes **Font** |
 | B15 Food aura | (display on screen) | Eat a Forever food; if the Food buff reminder stays, run `/run for i=1,40 do local a=C_UnitAuras.GetAuraDataByIndex("player",i,"HELPFUL") if not a then break end print(a.name,a.spellId) end` | Out of combat | The reminder clears once fed; otherwise report the printed food aura name and ID |

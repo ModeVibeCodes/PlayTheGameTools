@@ -202,93 +202,37 @@ function M:CreateConfigPage(parent)
 
     -- General -----------------------------------------------------------------------
     page.activeTab="general"
-    -- Reminders (module-wide) -------------------------------------------------------
-    page:Section("Reminders",nil,"fold")
-    local function Option(label,key) return {label=label,get=function() return self.db[key] end,set=function(v) self:SetOption(key,v) end} end
-    Toggles({Option("Time Reminder","timeReminder"),Option("Charge Reminder","chargeReminder"),
-        Option("Left-Click Reapplies","click"),Option("Right-Click Dismisses","dismiss"),Option("Left-Click Makes One","craft")})
-    Select("Warn Before Expiry",function() return self.WarnList(false) end,function() return self.db.warnMinutes end,function(v) self:SetOption("warnMinutes",v) end,{"threshold","time left"})
-    Select("Can't Apply It",{{id="dim",label="Dim the Reminder"},{id="hide",label="Hide the Reminder"}},function() return self.db.cant end,function(v) self:SetOption("cant",v) end,{"resources","reagents","mana"})
-    if (self.class or self:PlayerClass())=="SHAMAN" then
-        Select("Several Totems Missing",{{id="each",label="Show Each by Name"},{id="one",label="One Totems Missing Icon"}},function() return self.db.totemMode end,function(v) self:SetOption("totemMode",v) end,{"totem","totems"})
-    end
-    if (self.class or self:PlayerClass())=="ROGUE" then
-        -- Poisons' own defaults; a poison's slot can still set its own.
-        Slider("Poison Warn Before Expiry","poisonWarn",D.ranges.poisonWarn[1],D.ranges.poisonWarn[2],"min",
-            function() return self.db.poisonWarn end,function(v) self:SetOption("poisonWarn",v) end,{"poison","threshold"})
-        Slider("Poison Warn at Charges","poisonCharges",D.ranges.poisonCharges[1],D.ranges.poisonCharges[2],"charges",
-            function() return self.db.poisonCharges end,function(v) self:SetOption("poisonCharges",v) end,{"poison","charges"})
-    end
-    if (self.class or self:PlayerClass())=="WARLOCK" then
-        Toggles({Option("Soulstone When Solo","soulstoneSolo")})
-    end
-    local rc=FullRow(40)
-    local restore=W.Button(rc,"Restore Dismissed",170,28);restore:SetPoint("TOPLEFT",0,-6)
-    restore:SetScript("OnClick",function() if Can() then self:RestoreDismissed();page:Refresh() end end)
-    page.searchEntries[#page.searchEntries+1]={label="Restore Dismissed",section=page.activeSection,row=rc.row,kind="setting"}
-    page.refreshers[#page.refreshers+1]=function() restore:SetEnabled(self.active==true and next(self.dismissed or {})~=nil) end
-    page.lookButtons={restore}
-
-    -- Glow & Sound -------------------------------------------------------------------
-    page:Section("Glow & Sound",nil,"fold")
-    Select("Glow",self.GLOW_LIST,function() local look=L();return look.glow and look.glowBelow or "off" end,function(v)
-        if v=="off" then self:SetLook(Sel(),"glow",false) else self:SetLook(Sel(),"glow",true);self:SetLook(Sel(),"glowBelow",v) end
-    end,{"glow","expiring"})
-    Select("Glow Style",function() return self:GlowStyles() end,function() return L().glowStyle end,function(v) self:SetLook(Sel(),"glowStyle",v) end)
-    Visible(function() return L().glow end)
-    Colors("Glow Color",{{"glowColor","Glow"}})
-    Visible(function() return L().glow end)
-    Select("Sound",function() return self:SoundChoices() end,function() return L().soundName end,function(v) self:SetLook(Sel(),"soundName",v) end,{"sound","alert"})
-
-    -- Visibility ------------------------------------------------------------------
-    page:Section("Visibility",nil,"fold")
-    Select("When to Show",WHEN_SHOW,function() local bar=Sel() and self:FindBar(Sel());return bar and bar.group or "always" end,
-        function(v) if Sel() then self:SetBarOption(Sel(),"group",v) end end,{"group size","party","raid"})
-    Visible(Custom)
-    local classes={}
-    for _,class in ipairs(D.CLASS_LIST) do
-        classes[#classes+1]={label=D.CLASS_NAMES[class],keywords={"classes","show for"},
-            get=function() local bar=Sel() and self:FindBar(Sel());return bar~=nil and bar.classes[class]==true end,
-            set=function(v) if Sel() then self:SetBarClass(Sel(),class,v) end end}
-    end
-    page:Group("Classes",{rule=true});Visible(Custom)
-    page.customClasses=W.Chips(page,classes);Visible(Custom)
-    local nc=FullRow(24);Visible(Custom)
-    W.Label(nc,"None chosen: the bar shows for every class.",nil,0,-4,400,T.muted)
-    Select("While Resting",{{id="show",label="Show"},{id="hide",label="Hide"},{id="only",label="Only While Resting"}},function() return self.db.resting end,function(v) self:SetOption("resting",v) end,{"rested","city","inn"})
-    Toggles({Option("Hide While Mounted","hideMounted"),Option("Hide While Dead","hideDead")})
-
-    -- Group Watcher (main display) -------------------------------------------------
-    page:Section("Group Watcher",nil,"fold")
-    Toggles({Option("Watch My Buffs on Group Members","watchGroup")});Visible(Main)
-    Select("Watcher Shows",{{id="icons",label="Icons with Names"},{id="list",label="List"}},function() return self.db.watchMode end,function(v) self:SetOption("watchMode",v) end,{"group watcher","party","raid"})
-    Visible(function() return Main() and self.db.watchGroup end)
-    local gc=FullRow(40);Visible(Main)
-    local customize=W.Button(gc,"Customize Group Watcher",210,28);customize:SetPoint("TOPLEFT",0,-6)
-    customize:SetScript("OnClick",function() if Can() and addon.EditElementAppearance then addon:EditElementAppearance(self.GROUP_ID) end end)
-    page.searchEntries[#page.searchEntries+1]={label="Customize Group Watcher",section=page.activeSection,row=gc.row,kind="setting"}
-    page.refreshers[#page.refreshers+1]=function() customize:SetEnabled(self.active==true and self:GroupApplies()) end
-
     -- Bar ---------------------------------------------------------------------------
     page:Section("Bar",nil,"fold")
     local nameHost=Row("Bar Name",ROW,{"rename bar"});Visible(Custom)
-    local name=CreateFrame("EditBox",nil,nameHost);name:SetSize(240,26);name:SetPoint("LEFT")
+    local name=CreateFrame("EditBox",nil,nameHost.row);name:SetSize(240,26)
+    -- The field sits right after its label, not in the control column.
+    local nameRow=nameHost.row
+    local nameLayout=nameRow.layoutChildren
+    function nameRow:layoutChildren(width)
+        if nameLayout then nameLayout(self,width) end
+        local w=nameHost.rowLabel:GetStringWidth()
+        if not D.Number(w,1,400) then w=64 end
+        name:ClearAllPoints();name:SetPoint("LEFT",self,"LEFT",math.ceil(w)+14,0)
+    end
+    name:SetPoint("LEFT",nameRow,"LEFT",78,0)
     name:SetAutoFocus(false);name:SetMaxLetters(D.MAX_NAME);name:SetFontObject(GameFontHighlight);name:SetTextInsets(8,8,0,0)
     addon.Media:BindInterfaceFont(name,GameFontHighlight);W.Texture(name,"InputField")
     name:SetScript("OnEscapePressed",function(box) box:ClearFocus() end)
-    name:SetScript("OnEnterPressed",function(box)
+    local function SaveName(box)
         local bar=Sel() and self:FindBar(Sel())
         if bar and box:GetText()~=bar.name then self:SetBarOption(bar.id,"name",box:GetText() or "") end
-        box:ClearFocus();page:Refresh()
-    end)
-    local hint=W.Label(nameHost,"Enter Saves",nil,0,0,120,T.muted);hint:ClearAllPoints();hint:SetPoint("LEFT",name,"RIGHT",10,0)
+    end
+    name:SetScript("OnEnterPressed",function(box) SaveName(box);box:ClearFocus();page:Refresh() end)
+    name:SetScript("OnEditFocusLost",function(box) SaveName(box);page:Refresh() end)
     page.customName=name
     page.refreshers[#page.refreshers+1]=function()
         local bar=Sel() and self:FindBar(Sel())
         if bar and not name:HasFocus() then name:SetText(bar.name) end
         name:SetEnabled(Can())
     end
-    Toggles({LookToggle("Bar Title","title")});Visible(Custom)
+    -- Shows the bar's name above its icons on screen.
+    Toggles({LookToggle("Show Bar Title","title")});Visible(Custom)
     Select("Show As",{{id="icons",label="Icons"},{id="text",label="Text"}},function() return self.db.mode=="text" and "text" or "icons" end,
         function(v) self:SetOption("mode",v) end,{"text mode","icons"})
     Visible(Main)
@@ -345,11 +289,80 @@ function M:CreateConfigPage(parent)
         toggle.label:SetText(bar and not bar.enabled and "Turn Bar On" or "Turn Bar Off")
         delete.label:SetText(page.customConfirm and "Click Again to Delete" or "Delete Bar")
     end
+
+    -- Reminders (module-wide) -------------------------------------------------------
+    page:Section("Reminders",nil,"fold")
+    local function Option(label,key) return {label=label,get=function() return self.db[key] end,set=function(v) self:SetOption(key,v) end} end
+    Toggles({Option("Time Reminder","timeReminder"),Option("Charge Reminder","chargeReminder"),
+        Option("Left-Click Reapplies","click"),Option("Right-Click Dismisses","dismiss"),Option("Left-Click Makes One","craft")})
+    Select("Warn Before Expiry",function() return self.WarnList(false) end,function() return self.db.warnMinutes end,function(v) self:SetOption("warnMinutes",v) end,{"threshold","time left"})
+    Select("Can't Apply It",{{id="dim",label="Dim the Reminder"},{id="hide",label="Hide the Reminder"}},function() return self.db.cant end,function(v) self:SetOption("cant",v) end,{"resources","reagents","mana"})
+    if (self.class or self:PlayerClass())=="SHAMAN" then
+        Select("Several Totems Missing",{{id="each",label="Show Each by Name"},{id="one",label="One Totems Missing Icon"}},function() return self.db.totemMode end,function(v) self:SetOption("totemMode",v) end,{"totem","totems"})
+    end
+    if (self.class or self:PlayerClass())=="ROGUE" then
+        -- Poisons' own defaults; a poison's slot can still set its own.
+        Slider("Poison Warn Before Expiry","poisonWarn",D.ranges.poisonWarn[1],D.ranges.poisonWarn[2],"min",
+            function() return self.db.poisonWarn end,function(v) self:SetOption("poisonWarn",v) end,{"poison","threshold"})
+        Slider("Poison Warn at Charges","poisonCharges",D.ranges.poisonCharges[1],D.ranges.poisonCharges[2],"charges",
+            function() return self.db.poisonCharges end,function(v) self:SetOption("poisonCharges",v) end,{"poison","charges"})
+    end
+    if (self.class or self:PlayerClass())=="WARLOCK" then
+        Toggles({Option("Soulstone When Solo","soulstoneSolo")})
+    end
+    local rc=FullRow(40)
+    local restore=W.Button(rc,"Restore Dismissed",170,28);restore:SetPoint("TOPLEFT",0,-6)
+    restore:SetScript("OnClick",function() if Can() then self:RestoreDismissed();page:Refresh() end end)
+    page.searchEntries[#page.searchEntries+1]={label="Restore Dismissed",section=page.activeSection,row=rc.row,kind="setting"}
+    page.refreshers[#page.refreshers+1]=function() restore:SetEnabled(self.active==true and next(self.dismissed or {})~=nil) end
+    page.lookButtons={restore}
+
     -- A real notice only: shown when click-to-reapply can't work on this client.
     local note=W.Label(page:Row("Click to Reapply",44),"Unavailable: this client did not provide secure action buttons.",nil,0,-4,420,T.muted)
     note:SetWordWrap(true)
     note:GetParent().row.visibleWhen=function() return self.active and self.db.click and self.secureAvailable==false end
     page.secureNote=note
+
+    -- Glow & Sound -------------------------------------------------------------------
+    page:Section("Glow & Sound",nil,"fold")
+    Select("Glow",self.GLOW_LIST,function() local look=L();return look.glow and look.glowBelow or "off" end,function(v)
+        if v=="off" then self:SetLook(Sel(),"glow",false) else self:SetLook(Sel(),"glow",true);self:SetLook(Sel(),"glowBelow",v) end
+    end,{"glow","expiring"})
+    Select("Glow Style",function() return self:GlowStyles() end,function() return L().glowStyle end,function(v) self:SetLook(Sel(),"glowStyle",v) end)
+    Visible(function() return L().glow end)
+    Colors("Glow Color",{{"glowColor","Glow"}})
+    Visible(function() return L().glow end)
+    Select("Sound",function() return self:SoundChoices() end,function() return L().soundName end,function(v) self:SetLook(Sel(),"soundName",v) end,{"sound","alert"})
+
+    -- Visibility ------------------------------------------------------------------
+    page:Section("Visibility",nil,"fold")
+    Select("When to Show",WHEN_SHOW,function() local bar=Sel() and self:FindBar(Sel());return bar and bar.group or "always" end,
+        function(v) if Sel() then self:SetBarOption(Sel(),"group",v) end end,{"group size","party","raid"})
+    Visible(Custom)
+    local classes={}
+    for _,class in ipairs(D.CLASS_LIST) do
+        classes[#classes+1]={label=D.CLASS_NAMES[class],keywords={"classes","show for"},
+            get=function() local bar=Sel() and self:FindBar(Sel());return bar~=nil and bar.classes[class]==true end,
+            set=function(v) if Sel() then self:SetBarClass(Sel(),class,v) end end}
+    end
+    page:Group("Classes",{rule=true});Visible(Custom)
+    page.customClasses=W.Chips(page,classes);Visible(Custom)
+    local nc=FullRow(24);Visible(Custom)
+    W.Label(nc,"None chosen: the bar shows for every class.",nil,0,-4,400,T.muted)
+    Select("While Resting",{{id="show",label="Show"},{id="hide",label="Hide"},{id="only",label="Only While Resting"}},function() return self.db.resting end,function(v) self:SetOption("resting",v) end,{"rested","city","inn"})
+    Toggles({Option("Hide While Mounted","hideMounted"),Option("Hide While Dead","hideDead")})
+
+    -- Group Watcher (main display) -------------------------------------------------
+    page:Section("Group Watcher",nil,"fold")
+    Toggles({Option("Watch My Buffs on Group Members","watchGroup")});Visible(Main)
+    Select("Watcher Shows",{{id="icons",label="Icons with Names"},{id="list",label="List"}},function() return self.db.watchMode end,function(v) self:SetOption("watchMode",v) end,{"group watcher","party","raid"})
+    Visible(function() return Main() and self.db.watchGroup end)
+    local gc=FullRow(40);Visible(Main)
+    local customize=W.Button(gc,"Customize Group Watcher",210,28);customize:SetPoint("TOPLEFT",0,-6)
+    customize:SetScript("OnClick",function() if Can() and addon.EditElementAppearance then addon:EditElementAppearance(self.GROUP_ID) end end)
+    page.searchEntries[#page.searchEntries+1]={label="Customize Group Watcher",section=page.activeSection,row=gc.row,kind="setting"}
+    page.refreshers[#page.refreshers+1]=function() customize:SetEnabled(self.active==true and self:GroupApplies()) end
+
 
     -- Search: every reminder opens its slot in the builder.
     local reminders={title="Reminder Bars"}

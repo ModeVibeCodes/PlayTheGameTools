@@ -18,7 +18,7 @@ local Number=D.Number
 local HEAD_H,STATUS_H,ROW_H,STAGE_H=76,16,22,118
 local FOOT_H=26 -- the corner controls' band at the preview's top and bottom
 local VERT_W=210
-local ZOOMS={1,2,3}
+local ZOOMS={1,1.1,1.2}
 local PLACES={{"world","Open World"},{"dungeon","Dungeons"},{"raid","Raids"},{"battleground","Battlegrounds"}}
 local WHEN_LIST={{id="needed",label="When Needed"},{id="neededOOC",label="When Needed (OOC)"},
     {id="alwaysOOC",label="Always Outside Combat"},{id="always",label="Always, Including Combat"}}
@@ -150,7 +150,7 @@ end
 -- The builder ----------------------------------------------------------------------
 
 function M:CreateBuilder(page)
-    local builder={page=page,zoom=2,sample="mixed",folded=false}
+    local builder={page=page,zoom=1.2,sample="mixed",folded=false}
     page.builder=builder
     self.builderView=builder
     -- Pinned above the scroll, like W.Preview.
@@ -251,7 +251,10 @@ function M:CreateBuilder(page)
 
     -- Where: a dropdown listing Everywhere and each place with a check; picks
     -- stay open so several places can be switched in one go.
-    local whereButton=W.Button(area,"",150,22);whereButton.label:SetWordWrap(false)
+    local whereButton=W.Button(area,"",160,22);whereButton.label:SetWordWrap(false)
+    addon.Media:BindInterfaceFont(whereButton.label,GameFontHighlight,T.fontSize.small)
+    whereButton.label:ClearAllPoints();whereButton.label:SetPoint("LEFT",8,0);whereButton.label:SetPoint("RIGHT",-8,0)
+    whereButton.label:SetJustifyH("CENTER")
     local whereMenu=W.Popup(whereButton,200,24+5*26);W.Texture(whereMenu,"Window")
     local where={}
     for i,p in ipairs({{"all","Everywhere"},PLACES[1],PLACES[2],PLACES[3],PLACES[4]}) do
@@ -301,6 +304,29 @@ function M:CreateBuilder(page)
         zooms[i]=chip
     end
     local fit=W.Label(area,"",nil,0,0,60,T.primary);fit:SetWordWrap(false)
+    local delete=W.Button(area,"Delete Bar",96,22,"secondary")
+    addon.Media:BindInterfaceFont(delete.label,GameFontHighlight,T.fontSize.small)
+    delete:SetScript("OnClick",function()
+        local id=self:BuilderBar()
+        local bar=id and self:FindBar(id)
+        if not bar or not CanEdit() then return end
+        if builder.confirmDelete~=id then
+            builder.confirmDelete=id;delete.label:SetText("Click Again");builder:Status("Click again to delete "..self:BarName(bar)..".")
+            return
+        end
+        builder.confirmDelete=nil
+        local barName=self:BarName(bar)
+        if self:DeleteBar(id) then
+            self.builderBarId=nil
+            builder:Status("Deleted "..barName..". Its built-in reminders are back on the main display.")
+        end
+        page:Refresh()
+    end)
+    delete:HookScript("OnEnter",function()
+        if GameTooltip then GameTooltip:SetOwner(delete,"ANCHOR_TOP");GameTooltip:SetText("Delete Bar");GameTooltip:AddLine("Click twice. Its built-in reminders go back to the main display.",0.8,0.8,0.8,true);GameTooltip:Show() end
+    end)
+    delete:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+    builder.deleteButton=delete
     local sampleLabel=W.Label(area,"Sample",nil,0,0,52,T.muted)
     local sample=W.Select(area,130,function()
         local out={};for _,s in ipairs(SAMPLES) do out[#out+1]={id=s[2],label=s[1]} end;return out
@@ -431,6 +457,7 @@ function M:CreateBuilder(page)
         local pickW=math.min(320,math.max(250,width*0.42))
         stage:SetShown(not folded)
         for _,r in ipairs({whereButton,zoomLabel,fit,sampleLabel,sample}) do r:SetShown(not folded) end
+        delete:SetShown(not folded and M:BuilderBar()~=nil)
         for _,c in ipairs(zooms) do c:SetShown(not folded) end
         if folded then whereMenu:Hide() end
         if vertical then left=VERT_W+16 end
@@ -470,7 +497,7 @@ function M:CreateBuilder(page)
         stage:ClearAllPoints();stage:SetPoint("TOPLEFT",area,"TOPLEFT",stageLeft,-stageTop);stage:SetSize(stageRight-stageLeft,stageBottom-stageTop)
         tag:Hide()
         -- Corner controls draw above the preview's background.
-        for _,f in ipairs({whereButton,sample}) do f:SetFrameLevel(stage:GetFrameLevel()+6) end
+        for _,f in ipairs({whereButton,sample,delete}) do f:SetFrameLevel(stage:GetFrameLevel()+6) end
         for _,c in ipairs(zooms) do c:SetFrameLevel(stage:GetFrameLevel()+6) end
         local whereW=whereButton:GetWidth()
         local zoomW=0;for _,c in ipairs(zooms) do zoomW=zoomW+c:Fit()+4 end
@@ -491,11 +518,12 @@ function M:CreateBuilder(page)
         else
             whereButton:SetPoint("TOPLEFT",stage,"TOPLEFT",6,-6)
             sample:SetPoint("TOPRIGHT",stage,"TOPRIGHT",-6,-6);sampleLabel:Hide()
+            delete:ClearAllPoints();delete:SetPoint("BOTTOMRIGHT",stage,"BOTTOMRIGHT",-6,6)
             zoomLabel:Hide()
             zx,zy=8,stageBottom-26
             fit:SetJustifyH("RIGHT");fit:SetPoint("TOPRIGHT",stage,"BOTTOMRIGHT",-2,-3)
             -- How far the corner controls reach in from each side.
-            self.footW=math.max(whereW,zoomW,sampleW)+12
+            self.footW=math.max(whereW,zoomW,sampleW,delete:IsShown() and delete:GetWidth() or 0)+12
         end
         for _,c in ipairs(zooms) do local w=c:GetWidth();c:ClearAllPoints();c:SetPoint("TOPLEFT",area,"TOPLEFT",zx,-zy);zx=zx+w+4 end
         if vertical then fit:SetPoint("TOPLEFT",area,"TOPLEFT",zx+6,-(zy+4)) end
@@ -806,6 +834,8 @@ function M:CreateBuilder(page)
         urgent:Refresh(can);barOn:Refresh(can)
         for _,c in ipairs(where) do c:Refresh(can);c.selected=self:Where(c.place) end
         whereButton.label:SetText("Where: "..self:WhereText());whereButton:SetEnabled(can)
+        if self.confirmDelete~=barId then self.confirmDelete=nil end
+        delete.label:SetText(self.confirmDelete and "Click Again" or "Delete Bar");delete:SetEnabled(can)
         tag:SetText((bar and "Custom Bar" or "Main Display")..((bar and not bar.enabled or (not bar and not M.db.show)) and "  \194\183  Off" or ""))
         sample:Refresh()
         add:SetEnabled(can)
