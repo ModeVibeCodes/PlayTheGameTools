@@ -93,6 +93,7 @@ Modules\EnhancedExperienceBarVisibility.lua
 Modules\BuffRemindersData.lua
 Modules\BuffReminders.lua
 Modules\BuffRemindersGroup.lua
+Modules\BuffRemindersCustom.lua
 Modules\BuffRemindersDisplay.lua
 Modules\BuffRemindersSecure.lua
 Modules\BuffRemindersMenu.lua
@@ -139,5 +140,6 @@ Config\CampfireMonitor.lua
 Config\LootSparkles.lua
 Config\EnhancedExperienceBar.lua
 Config\BuffReminders.lua
+Config\BuffRemindersCustom.lua
 Core\Init.lua
 Core\ReleaseMetadata.lua

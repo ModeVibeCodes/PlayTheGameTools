@@ -57,12 +57,26 @@ function M:RefreshRoster()
     self.playerName=UnitName("player")
 end
 
--- Buffs the watcher tracks for this class.
-function M:WatchedBuffs()
+-- Buffs watched on group members. rec: one display's rows (the module itself
+-- is the main display, whose rows go to the group watcher); nil: every display's.
+-- Watch my buffs on group members switches the group watcher; a custom bar's
+-- group reminders always show their member tiles.
+function M:WatchedBuffs(rec)
     local out={}
-    if not self.db.watchGroup then return out end
-    for _,b in ipairs(D.buffs) do
-        if b.party and b.class==self.class and self.db.buffs[b.key] and self:Applicable(b) then out[#out+1]=b end
+    for _,b in ipairs(self:AllBuffs()) do
+        if b.party and (b.custom or (b.class==self.class and self.db.buffs[b.key])) and self:Applicable(b) then
+            local home=self:Home(b.key)
+            local on=home~=self or self.db.watchGroup
+            if on and (rec==nil or home==rec) then out[#out+1]=b end
+        end
+    end
+    return out
+end
+-- One-target group buffs you keep on someone (Soulstone, Thorns, custom "one person").
+function M:GroupKinds()
+    local out={}
+    for _,b in ipairs(self:AllBuffs()) do
+        if b.kind=="group" and (b.custom or (b.class==self.class and self.db.buffs[b.key])) and self:Applicable(b) then out[#out+1]=b end
     end
     return out
 end
@@ -74,21 +88,24 @@ function M:BlessingFor(member)
 end
 
 local function Mine(rec) return rec.source==nil or rec.source=="player" or rec.source=="pet" end
+-- Whether an aura record is one of a buff's: by ID, and for custom buffs also by
+-- name (every rank of the spell, cast at any level).
+function M:AuraCounts(b,rec)
+    if self.detectSets[b.key] and self.detectSets[b.key][rec.id] then return true end
+    return b.names~=nil and rec.name~=nil and b.names[rec.name]==true
+end
 
 -- only: unit set to read (auras changed); nil reads everyone.
 function M:ScanGroup(now,only)
     self.roster=self.roster or {}
     local watched=self:WatchedBuffs()
-    local groupKinds={}
-    for _,b in ipairs(D.buffs) do
-        if b.kind=="group" and b.class==self.class and self.db.buffs[b.key] and self:Applicable(b) then groupKinds[#groupKinds+1]=b end
-    end
+    local groupKinds=self:GroupKinds()
     if #watched==0 and #groupKinds==0 then return end
     local found={}
     local function Check(unit,name,list)
         for _,b in ipairs(groupKinds) do
             for _,rec in ipairs(list) do
-                if self.detectSets[b.key][rec.id] and Mine(rec) and (not found[b.key] or (rec.expires or math.huge)>(found[b.key].expires or math.huge)) then
+                if self:AuraCounts(b,rec) and Mine(rec) and (not found[b.key] or (rec.expires or math.huge)>(found[b.key].expires or math.huge)) then
                     found[b.key]={expires=rec.expires,duration=rec.duration,who=name,unit=unit}
                 end
             end
@@ -107,7 +124,7 @@ function M:ScanGroup(now,only)
             for _,b in ipairs(watched) do
                 local best
                 for _,rec in ipairs(list) do
-                    if self.detectSets[b.key][rec.id] and (not b.mine or Mine(rec)) and (not best or (rec.expires or math.huge)>(best.expires or math.huge)) then best=rec end
+                    if self:AuraCounts(b,rec) and (not b.mine or Mine(rec)) and (not best or (rec.expires or math.huge)>(best.expires or math.huge)) then best=rec end
                 end
                 local s=member.buffs[b.key] or {};member.buffs[b.key]=s
                 s.present=best~=nil;s.expires=best and best.expires or nil;s.estimated=false
@@ -133,22 +150,33 @@ function M:UpdateGroupDeaths()
             member.dead=true
         else member.dead=false end
     end
-    local thorns=self.states.thorns
-    if thorns and thorns.whoUnit and Truthy(UnitIsDeadOrGhost,thorns.whoUnit) then thorns.present=false;thorns.expires=nil end
+    for _,b in ipairs(self:GroupKinds()) do
+        local s=b.key~="soulstone" and self.states[b.key]
+        if s and s.whoUnit and Truthy(UnitIsDeadOrGhost,s.whoUnit) then s.present=false;s.expires=nil end
+    end
+end
+
+-- Whether a spell cast is one of a buff's ranks (custom buffs: by name too).
+function M:CastHits(b,spell)
+    local hit=self.detectSets[b.key] and self.detectSets[b.key][spell]==true
+    for _,id in ipairs(self:ChainFor(b) or {}) do hit=hit or id==spell end
+    if not hit and b.custom and b.names then
+        local name=self:SpellName(spell)
+        hit=name~=nil and b.names[name]==true
+    end
+    return hit
 end
 
 -- Your cast on a group member (target from UNIT_SPELLCAST_SENT) restarts that member's timer.
 function M:OnGroupCast(spell,now)
     local target=self.castTarget
-    for _,b in ipairs(D.buffs) do
-        if b.class==self.class and b.kind=="group" and self.detectSets[b.key] then
-            local chain=self:ChainFor(b)
-            local hit=self.detectSets[b.key][spell]
-            if chain then for _,id in ipairs(chain) do hit=hit or id==spell end end
-            if hit then
+    for _,b in ipairs(self:AllBuffs()) do
+        if (b.class==self.class or b.custom) and b.kind=="group" and self.detectSets[b.key] then
+            if self:CastHits(b,spell) then
                 local s=self.states[b.key] or {};self.states[b.key]=s
                 local member=target and self.members and self.members[target]
-                s.present=true;s.expires=now+(s.duration or b.duration);s.estimated=true
+                local duration=s.duration or b.duration
+                s.present=true;s.expires=duration and now+duration or nil;s.estimated=true
                 local other=target and target~="" and target~=self.playerName
                 s.who=other and target or "you";s.whoUnit=member and member.unit or (not other and "player" or nil)
             end
@@ -162,46 +190,52 @@ function M:OnGroupCast(spell,now)
             local family=blessingFamily[spell]
             if family then hit=true;member.blessing=family end
         else
-            local chain=self:ChainFor(b)
-            for _,id in ipairs(chain or {}) do hit=hit or id==spell end
-            hit=hit or self.detectSets[b.key][spell]==true
+            hit=self:CastHits(b,spell)
         end
         if hit then
             local s=member.buffs[b.key] or {};member.buffs[b.key]=s
-            s.present=true;s.expires=now+b.duration;s.estimated=self:InCombat()
+            local duration=s.duration or b.duration
+            s.present=true;s.expires=duration and now+duration or nil;s.estimated=self:InCombat()
         end
     end
 end
 
 -- Display rows: one per watched buff, each with every member's status.
-function M:GroupEntries()
+-- rec: the display whose rows these are (default: the group watcher).
+-- A custom group buff checks only the classes chosen for it and skips offline players.
+function M:GroupEntries(rec)
     local out={}
     local now=self:Now()
-    for _,b in ipairs(self:WatchedBuffs()) do
+    for _,b in ipairs(self:WatchedBuffs(rec or self)) do
         local row={buff=b,members={},ok=0,missing=0}
         for _,m in ipairs(self.roster or {}) do
-            local member=self.members[m.name] or {buffs={}}
-            local s=member.buffs[b.key] or {}
-            local left=s.expires and s.expires-now or nil
-            local status
-            if member.dead then status="dead"
-            elseif s.present==nil then status="unknown"
-            elseif not s.present or (left and left<=0) then status="missing"
-            elseif left and self.db.timeReminder and left<=self:WarnAt(b,s) then status="expiring"
-            else status="ok" end
-            local family=b.key=="blessing" and self:BlessingFor({blessing=member.blessing,class=m.class}) or nil
-            row.members[#row.members+1]={name=m.name,class=m.class,unit=m.unit,status=status,left=status~="missing" and left or nil,
-                estimated=s.estimated or (self:InCombat() and s.present~=nil),family=family}
-            if status=="ok" or status=="expiring" then row.ok=row.ok+1 elseif status=="missing" then row.missing=row.missing+1 end
+            local wanted=not (b.memberClasses and not b.memberClasses[m.class or ""])
+            local connected=Call(UnitIsConnected,m.unit)
+            if wanted and not (b.custom and Public(connected) and connected==false) then
+                local member=self.members[m.name] or {buffs={}}
+                local s=member.buffs[b.key] or {}
+                local left=s.expires and s.expires-now or nil
+                local status
+                if member.dead then status="dead"
+                elseif s.present==nil then status="unknown"
+                elseif not s.present or (left and left<=0) then status="missing"
+                elseif left and self.db.timeReminder and left<=self:WarnAt(b,s) then status="expiring"
+                else status="ok" end
+                local family=b.key=="blessing" and self:BlessingFor({blessing=member.blessing,class=m.class}) or nil
+                row.members[#row.members+1]={name=m.name,class=m.class,unit=m.unit,status=status,left=status~="missing" and left or nil,
+                    estimated=s.estimated or (self:InCombat() and s.present~=nil),family=family}
+                if status=="ok" or status=="expiring" then row.ok=row.ok+1 elseif status=="missing" then row.missing=row.missing+1 end
+            end
         end
         if #row.members>0 then out[#out+1]=row end
     end
     return out
 end
 
-function M:SampleGroup()
+function M:SampleGroup(rec)
     local b
-    for _,buff in ipairs(D.buffs) do if buff.party and buff.class==self.class then b=buff;break end end
+    if rec and rec~=self then b=self:WatchedBuffs(rec)[1];if not b then return {} end
+    else for _,buff in ipairs(D.buffs) do if buff.party and buff.class==self.class and self:Home(buff.key)==self then b=buff;break end end end
     b=b or D.byKey.fortitude
     local names={{"Tankard","WARRIOR"},{"Mendra","PRIEST"},{"Fizzle","MAGE"},{"Brakk","HUNTER"}}
     local row={buff=b,members={},ok=2,missing=1,sample=true}

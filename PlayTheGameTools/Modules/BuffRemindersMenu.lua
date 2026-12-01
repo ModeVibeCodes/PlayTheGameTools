@@ -338,14 +338,16 @@ function M:MenuHeader(index)
 end
 
 -- Opens from the display's outer edge in the chosen direction, flipping when
--- there's no room, so it never covers a reminder.
-function M:PlaceMenu(menu,region)
-    local fx,fy,fw,fh=self:ScreenRect(self.frame)
+-- there's no room, so it never covers a reminder. rec: the display the icon is
+-- on (a custom bar opens from its own edge, in its own direction).
+function M:PlaceMenu(menu,region,rec)
+    rec=rec or self
+    local fx,fy,fw,fh=self:ScreenRect(rec.frame)
     local ix,iy,iw,ih=self:ScreenRect(region)
     if not fx or not ix then return false end
     local W,H=UIParent:GetWidth(),UIParent:GetHeight()
     local mw,mh=menu:GetWidth(),menu:GetHeight()
-    local dir=self.db.look.menuDirection
+    local dir=self:Look(rec).menuDirection
     if dir=="up" and fy+fh+8+mh>H then dir="down"
     elseif dir=="down" and fy-8-mh<0 then dir="up"
     elseif dir=="left" and fx-8-mw<0 then dir="right"
@@ -423,7 +425,7 @@ function M:OpenMenu(slot,message)
         end
     end
     menu:SetSize(WIDTH,-y+pad-2)
-    if not self:PlaceMenu(menu,slot.region) then return false end
+    if not self:PlaceMenu(menu,slot.region,slot.rec) then return false end
     self.menuKey=slot.entry.key
     menu:Show()
     self:RefreshTabs()
@@ -480,7 +482,7 @@ function M:RefreshTabs()
         local open=t.slot and t.slot.entry and self.menuKey==t.slot.entry.key and self.menu and self.menu:IsShown()
         if t.native then
             -- Points where the menu opens (or opened, after a flip for room).
-            local dir=(open and self.menuPlacement and self.menuPlacement.direction) or self.db.look.menuDirection
+            local dir=(open and self.menuPlacement and self.menuPlacement.direction) or self:Look(t.slot and t.slot.rec).menuDirection
             local key=dir..tostring(open and true or false)
             if t.drawn~=key then
                 t.drawn=key
@@ -510,9 +512,13 @@ function M:LayoutTabs()
     local used=0
     local alive=not self:InCombat() and self.secureAvailable and self.active and self.db.click and not self.editing and not self.previewing
     -- Text mode has no tabs, but a click there can still open a menu.
-    local on=alive and self.db.mode~="text"
-    if on then
-        for _,slot in ipairs(self.slots or {}) do
+    local all={}
+    if alive then
+        if self.db.mode~="text" then for _,slot in ipairs(self.slots or {}) do all[#all+1]=slot end end
+        for _,rec in ipairs(self.barRecs or {}) do for _,slot in ipairs(rec.slots or {}) do all[#all+1]=slot end end
+    end
+    if #all>0 then
+        for _,slot in ipairs(all) do
             local e=slot.entry
             if e and not e.sample and not e.late and not e.totems and self:HasMenu(e.buff) and slot.covered and slot.region and slot.region:IsShown() then
                 local x,y,w=self:ScreenRect(slot.region)
@@ -539,7 +545,9 @@ function M:LayoutTabs()
     self:RefreshTabs()
     if self.menu and self.menu:IsShown() and not self:InCombat() then
         local open=false
-        for _,slot in ipairs(self.slots or {}) do if slot.entry and slot.entry.key==self.menuKey then open=true end end
+        for _,rec in ipairs(self:Displays()) do
+            for _,slot in ipairs(rec.slots or {}) do if slot.entry and slot.entry.key==self.menuKey then open=true end end
+        end
         if not open or not alive then self:CloseMenu() end
     end
 end

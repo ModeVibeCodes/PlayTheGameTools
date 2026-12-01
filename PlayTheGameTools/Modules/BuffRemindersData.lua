@@ -276,6 +276,25 @@ D.ranges={warnMinutes={0,15},poisonWarn={1,20},poisonCharges={5,25},x={-10000,10
 D.lookRanges={iconWidth={16,96},iconHeight={16,96},spacing={0,30},borderSize={0,6},timerSize={8,24},labelSize={7,16}}
 D.watchRanges={iconWidth={16,64},iconHeight={16,64},spacing={0,20},borderSize={0,6},timerSize={6,18},nameSize={6,18},nameLetters={2,12}}
 
+-- Custom bars (BuffRemindersCustom.lua): players build their own reminder bars.
+-- A built-in reminder placed on a bar shows only there; custom entries are a
+-- buff spell, an item or a weapon enhancement. Ids (bars and custom entries)
+-- come from one counter and are never reused, so Edit Mode positions never
+-- cross bars.
+D.MAX_BARS,D.MAX_ENTRIES,D.MAX_NAME,D.MAX_ALSO=8,12,32,8
+D.BAR_SHOW={always=true,group=true,raid=true}
+D.CHECKS={self=true,members=true,one=true}
+D.ENTRY_KINDS={builtin=true,buff=true,item=true,weapon=true}
+D.PLACES={"world","dungeon","raid","battleground"}
+D.CLASS_LIST={"WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST","SHAMAN","MAGE","WARLOCK","DRUID"}
+-- Presets: copies the player can edit. Only reminders the character can have
+-- are filled in; a reminder already placed in another bar stays there.
+D.PRESETS={
+    {id="all",name="All",keys={"food","weaponOil","poisonMain","poisonOff","imbueMain","imbueOff","weaponStone"}},
+    {id="blessings",name="Blessings",class="PALADIN",show="group",keys={"blessing"}},
+    {id="totems",name="Totems",class="SHAMAN",keys={"totem:earth","totem:fire","totem:water","totem:air"}},
+}
+
 local function Defaults(t,defaults)
     for k,v in pairs(defaults) do if t[k]==nil then t[k]=v end end
 end
@@ -390,6 +409,130 @@ function D.Initialize(db)
     assert(type(db.watchLook.names)=="boolean","Invalid Buff Reminders group look")
     CheckTextAndBorders(db.watchLook,"watchLook")
     for key,range in pairs(D.watchRanges) do Whole(db.watchLook[key],range,"watchLook."..key) end
+
+    D.InitializeCustom(db)
+end
+
+-- Custom bars -------------------------------------------------------------------
+
+local function PosInt(v) return D.Number(v,1,2147483647) and v%1==0 end
+D.PosInt=PosInt
+-- Bars vary in shape; this function validates them, so profile validation
+-- compares only their type. (Core/ProfileValidation.lua loads after the modules.)
+local function MarkFreeForm()
+    local V=addon.ProfileValidation
+    if V and V.freeForm then V.freeForm["profile.modules.buffReminders.custom"]=true end
+end
+-- A bar's look: the main display's keys plus a bar title switch.
+function D.CheckBarLook(look,label)
+    Fill(look,LOOK)
+    if look.title==nil then look.title=true end
+    assert(type(look.title)=="boolean","Invalid Buff Reminders "..label..": title")
+    Pick(look.grow,D.GROW,label..".grow")
+    Pick(look.labelStyle,D.LABEL_STYLES,label..".labelStyle");Pick(look.labelPosition,D.LABEL_POSITIONS,label..".labelPosition")
+    Pick(look.menuDirection,D.DIRECTIONS,label..".menuDirection")
+    for _,k in ipairs({"glow","sound","labels"}) do assert(type(look[k])=="boolean","Invalid Buff Reminders "..label..": "..k) end
+    CheckTextAndBorders(look,label)
+    for key,range in pairs(D.lookRanges) do Whole(look[key],range,label.."."..key) end
+end
+function D.CheckBarWatchLook(look,label)
+    Fill(look,WATCH_LOOK)
+    Pick(look.namePosition,D.NAME_POSITIONS,label..".namePosition");Pick(look.nameColor,D.NAME_COLORS,label..".nameColor")
+    assert(type(look.names)=="boolean","Invalid Buff Reminders "..label)
+    CheckTextAndBorders(look,label)
+    for key,range in pairs(D.watchRanges) do Whole(look[key],range,label.."."..key) end
+end
+local function IdList(list,label)
+    assert(type(list)=="table" and #list<=D.MAX_ALSO,"Invalid Buff Reminders "..label)
+    local n=0
+    for k,v in pairs(list) do n=n+1;assert(type(k)=="number" and PosInt(v),"Invalid Buff Reminders "..label) end
+    assert(n==#list,"Invalid Buff Reminders "..label)
+end
+local function ClassSet(set,label)
+    assert(type(set)=="table","Invalid Buff Reminders "..label)
+    for k,v in pairs(set) do assert(D.CLASS_NAMES[k]~=nil and v==true,"Invalid Buff Reminders "..label) end
+end
+local function Warn(v,label)
+    local ok=false;for _,w in ipairs(D.WARN_CHOICES) do ok=ok or v==w end
+    assert(ok,"Invalid Buff Reminders "..label)
+end
+local function Array(t,max,label)
+    assert(type(t)=="table" and #t<=max,"Invalid Buff Reminders "..label)
+    local n=0;for k in pairs(t) do n=n+1;assert(type(k)=="number","Invalid Buff Reminders "..label) end
+    assert(n==#t,"Invalid Buff Reminders "..label)
+end
+
+-- custom = {nextId, bars = {bar, ...}}; see docs/BUFF_REMINDERS.md#custom-bars.
+-- Invalid saved data fails validation; nothing is reset.
+function D.InitializeCustom(db)
+    MarkFreeForm()
+    if db.custom==nil then db.custom={nextId=1,bars={}} end
+    local c=db.custom
+    assert(type(c)=="table","Invalid Buff Reminders custom bars")
+    if c.bars==nil then c.bars={} end
+    if c.nextId==nil then c.nextId=1 end
+    assert(PosInt(c.nextId),"Invalid Buff Reminders custom bars: nextId")
+    Array(c.bars,D.MAX_BARS,"custom bars")
+    local ids,builtins={},{}
+    local function Id(v,label)
+        assert(PosInt(v) and v<c.nextId and not ids[v],"Invalid Buff Reminders "..label..": id")
+        ids[v]=true
+    end
+    for i,bar in ipairs(c.bars) do
+        local label="custom bar "..i
+        assert(type(bar)=="table","Invalid Buff Reminders "..label)
+        Id(bar.id,label)
+        Defaults(bar,{name="",enabled=true,when="needed",group="always"})
+        for _,k in ipairs({"classes","entries","look","watchLook"}) do if bar[k]==nil then bar[k]={} end end
+        if bar.where==nil then bar.where={} end
+        assert(type(bar.name)=="string" and #bar.name<=D.MAX_NAME,"Invalid Buff Reminders "..label..": name")
+        assert(type(bar.enabled)=="boolean","Invalid Buff Reminders "..label..": enabled")
+        Pick(bar.when,D.WHEN,label..".when");Pick(bar.group,D.BAR_SHOW,label..".group")
+        ClassSet(bar.classes,label..": classes")
+        assert(type(bar.where)=="table","Invalid Buff Reminders "..label..": where")
+        local anywhere=false
+        for _,place in ipairs(D.PLACES) do
+            if bar.where[place]==nil then bar.where[place]=true end
+            assert(type(bar.where[place])=="boolean","Invalid Buff Reminders "..label..": where")
+            anywhere=anywhere or bar.where[place]
+        end
+        assert(anywhere,"Invalid Buff Reminders "..label..": shows nowhere")
+        assert(type(bar.look)=="table" and type(bar.watchLook)=="table","Invalid Buff Reminders "..label..": look")
+        D.CheckBarLook(bar.look,label..".look")
+        D.CheckBarWatchLook(bar.watchLook,label..".watchLook")
+        Array(bar.entries,D.MAX_ENTRIES,label..": entries")
+        for j,e in ipairs(bar.entries) do
+            local el=label.." entry "..j
+            assert(type(e)=="table" and type(e.kind)=="string" and D.ENTRY_KINDS[e.kind],"Invalid Buff Reminders "..el)
+            if e.kind=="builtin" then
+                -- Unknown keys (a reminder removed in a later version) are kept and ignored.
+                assert(type(e.key)=="string" and e.key~="" and #e.key<=40 and not builtins[e.key],"Invalid Buff Reminders "..el..": key")
+                builtins[e.key]=true
+            else
+                Id(e.uid,el)
+                if e.warn==nil then e.warn=0 end
+                Warn(e.warn,el..": warn")
+                if e.kind=="buff" then
+                    assert(PosInt(e.spell),"Invalid Buff Reminders "..el..": spell")
+                    Defaults(e,{check="self",mine=false})
+                    Pick(e.check,D.CHECKS,el..".check")
+                    assert(type(e.mine)=="boolean","Invalid Buff Reminders "..el..": mine")
+                    if e.classes==nil then e.classes={} end
+                    ClassSet(e.classes,el..": classes")
+                else
+                    assert(PosInt(e.item),"Invalid Buff Reminders "..el..": item")
+                    if e.kind=="weapon" then
+                        if e.hand==nil then e.hand=1 end
+                        assert(e.hand==1 or e.hand==2,"Invalid Buff Reminders "..el..": hand")
+                    end
+                end
+                if e.kind~="weapon" then
+                    if e.also==nil then e.also={} end
+                    IdList(e.also,el..": also counts")
+                end
+            end
+        end
+    end
 end
 
 -- One-time adoption of the retired Rogue Tools settings, for a Buff Reminders

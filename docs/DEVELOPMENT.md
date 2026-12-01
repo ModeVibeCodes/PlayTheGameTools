@@ -1,5 +1,24 @@
 # Standalone Forever development
 
+Buff Reminders custom bars (branch `feature/buff-reminders-custom-bars`,
+2026-11-30): players build their own reminder bars. Two new TOC entries:
+`Modules\BuffRemindersCustom.lua` after `Modules\BuffRemindersGroup.lua`
+(custom specs, placement, editing API, presets, the reminder list) and
+`Config\BuffRemindersCustom.lua` after `Config\BuffReminders.lua` (the Custom
+Bars section). New profile table `modules.buffReminders.custom`
+(`{nextId, bars}`), validated by `BuffRemindersData.InitializeCustom` and
+marked free-form for profile validation; nothing existing is reset or renamed.
+Displays are records: the module itself is the main display's record, and each
+bar has one (`M.barRecs`, `M.barById`; frame, slots, frozen combat layout,
+button pools `bar<id>`/`bar<id>g`, its own secure container). `M:AllBuffs()`
+is the built-in list plus custom specs; `M:Home(key)` names the display a
+reminder lives on. Bars register Edit Mode elements `buffRemindersCustom:<id>`
+out of combat. In-combat timers no longer show a `~` (main display, watcher
+and bars). Shared Buff Reminders mocks moved to `tests/buff_fixture.py`;
+`tests/buff_reminders_custom.py` covers custom bars. Details and in-game checks
+B36-B47: [Buff Reminders](BUFF_REMINDERS.md#custom-bars). Native confirmation
+is pending; new TOC files: restart the client once.
+
 Optimizations chat shortcuts (branch `feature/optimizations-chat-shortcuts`,
 2026-11-30): `/rl` (reload) and `/kb` (Quick Keybind Mode) on Utility >
 Optimizations, section Chat shortcuts. No new TOC files. New

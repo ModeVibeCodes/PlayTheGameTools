@@ -58,11 +58,13 @@ function M:PrepareSecure(b)
     b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
 end
 
-function M:SecureButton(pool,index)
+-- layer: the display's own container (a custom bar's), else the main one.
+function M:SecureButton(pool,index,layer)
+    self.securePool[pool]=self.securePool[pool] or {}
     local list=self.securePool[pool]
     if list[index] then return list[index] end
     if self:InCombat() then return end
-    local ok,b=pcall(CreateFrame,"Button",nil,self.secureLayer or UIParent,"SecureActionButtonTemplate")
+    local ok,b=pcall(CreateFrame,"Button",nil,layer or self.secureLayer or UIParent,"SecureActionButtonTemplate")
     if not ok or type(b)~="table" or type(b.SetAttribute)~="function" then return end
     self:PrepareSecure(b)
     list[index]=b
@@ -76,6 +78,12 @@ function M:ActionFor(e)
     -- Carrot on a Stick swaps trinkets with EquipItemByName (not protected out of
     -- combat) from the icon's own click, so it needs no secure button.
     if b.kind=="carrot" then return end
+    -- Custom items: use one on you, or on the chosen weapon; none carried, no click.
+    if b.useItem then
+        if self:ItemCount(b.useItem)<=0 then return end
+        if b.kind=="weapon" then return {type="item",item="item:"..b.useItem,slot=b.hand==2 and 17 or 16} end
+        return {type="item",item="item:"..b.useItem}
+    end
     if e.totems then
         local names={}
         for _,t in ipairs(e.totems) do
@@ -182,7 +190,9 @@ end
 -- click button covers them, and never while placing in Layout.
 function M:SlotMouse()
     local placing=self.editing or self.previewing
-    for _,list in ipairs({self.slots or {},self.groupSlots or {}}) do
+    local lists={self.slots or {},self.groupSlots or {}}
+    for _,rec in ipairs(self.barRecs or {}) do lists[#lists+1]=rec.slots or {};lists[#lists+1]=rec.groupSlots or {} end
+    for _,list in ipairs(lists) do
         for _,slot in ipairs(list) do
             if slot.region and slot.region.EnableMouse then slot.region:EnableMouse(not slot.covered and not placing) end
         end
@@ -190,16 +200,25 @@ function M:SlotMouse()
 end
 
 -- Hidden in combat only when the display itself is (When Needed (OOC) / Always Outside Combat).
+-- Each custom bar has its own container, following its own When.
 function M:SecureVisibility()
-    local layer=self.secureLayer
-    if not layer then return end
-    local ooc=self.db.when=="neededOOC" or self.db.when=="alwaysOOC"
-    if self.secureDriver==ooc then return end
-    self.secureDriver=ooc
-    if ooc and type(RegisterStateDriver)=="function" then pcall(RegisterStateDriver,layer,"visibility","[combat] hide; show")
-    else
-        if type(UnregisterStateDriver)=="function" then pcall(UnregisterStateDriver,layer,"visibility") end
-        layer:Show()
+    for _,rec in ipairs(self:Displays()) do
+        if rec~=self and not rec.secureLayer and self.secureLayer then
+            rec.secureLayer=CreateFrame("Frame",nil,UIParent);rec.secureLayer:SetAllPoints(UIParent)
+        end
+        local layer=rec.secureLayer
+        if layer then
+            local when=self:When(rec)
+            local ooc=when=="neededOOC" or when=="alwaysOOC"
+            if rec.secureDriver~=ooc then
+                rec.secureDriver=ooc
+                if ooc and type(RegisterStateDriver)=="function" then pcall(RegisterStateDriver,layer,"visibility","[combat] hide; show")
+                else
+                    if type(UnregisterStateDriver)=="function" then pcall(UnregisterStateDriver,layer,"visibility") end
+                    layer:Show()
+                end
+            end
+        end
     end
 end
 
@@ -212,8 +231,9 @@ function M:LayoutSecure()
     self.securePending=false
     self:SecureVisibility()
     local on=self:SecureActive()
-    local function Place(pool,slots,actionOf)
+    local function Place(pool,slots,actionOf,layer)
         local used=0
+        self.securePool[pool]=self.securePool[pool] or {}
         if on then
             for _,slot in ipairs(slots or {}) do
                 slot.covered=false
@@ -226,7 +246,7 @@ function M:LayoutSecure()
                     local x,y,w,h=Rect(region)
                     if x then
                         used=used+1
-                        local b=self:SecureButton(pool,used)
+                        local b=self:SecureButton(pool,used,layer)
                         if not b then used=used-1;break end
                         self:BindSecure(b,action)
                         b:ClearAllPoints();b:SetPoint("BOTTOMLEFT",UIParent,"BOTTOMLEFT",x,y);b:SetSize(w,h)
@@ -245,36 +265,49 @@ function M:LayoutSecure()
             b:Hide();b.region,b.dismissKey,b.openMenu,b.craft=nil,nil,nil,nil
         end
     end
-    Place("main",self.slots,function(slot) return self:ActionFor(slot.entry) end)
-    Place("group",self.groupSlots,function(slot) return self:MemberAction(slot.member,slot.buff) end)
+    local function Action(slot) return self:ActionFor(slot.entry) end
+    local function Member(slot) return self:MemberAction(slot.member,slot.buff) end
+    Place("main",self.slots,Action)
+    Place("group",self.groupSlots,Member)
+    for _,rec in ipairs(self.barRecs or {}) do
+        Place(rec.pool,rec.slots,Action,rec.secureLayer)
+        Place(rec.groupPool,rec.groupSlots,Member,rec.secureLayer)
+    end
     -- The layout the buttons were placed for: combat holds exactly this one.
-    local keys={}
-    for _,slot in ipairs(self.slots or {}) do keys[#keys+1]=slot.keys end
-    self.securedKeys,self.securedBands=keys,self.lastBands
+    for _,rec in ipairs(self:Displays()) do
+        local keys={}
+        for _,slot in ipairs(rec.slots or {}) do keys[#keys+1]=slot.keys end
+        rec.securedKeys,rec.securedBands=keys,rec.lastBands
+    end
     self:SlotMouse()
 end
 
 -- Combat start: remember where every clickable reminder sits, so the display
 -- keeps them there until combat ends.
 function M:FreezeSecure()
-    -- Only worth holding places when click buttons are actually laid over them.
-    -- (With an out-of-combat-only When setting the whole layer hides instead.)
-    local ooc=self.db.when=="neededOOC" or self.db.when=="alwaysOOC"
-    if not self:SecureActive() or ooc then self.frozen,self.groupFrozen=nil,nil;return end
-    -- The last out-of-combat layout (where the buttons are), not the last draw: a
-    -- draw in the moment combat starts may already lack reminders that hide in
-    -- combat (Carrot on a Stick).
-    local keys=self.securedKeys
-    if not keys then
-        keys={}
-        for _,slot in ipairs(self.slots or {}) do keys[#keys+1]=slot.keys end
+    for _,rec in ipairs(self:Displays()) do
+        -- Only worth holding places when click buttons are actually laid over them.
+        -- (With an out-of-combat-only When setting the whole layer hides instead.)
+        local when=self:When(rec)
+        local ooc=when=="neededOOC" or when=="alwaysOOC"
+        if not self:SecureActive() or ooc then rec.frozen,rec.groupFrozen=nil,nil
+        else
+            -- The last out-of-combat layout (where the buttons are), not the last draw: a
+            -- draw in the moment combat starts may already lack reminders that hide in
+            -- combat (Carrot on a Stick).
+            local keys=rec.securedKeys
+            if not keys then
+                keys={}
+                for _,slot in ipairs(rec.slots or {}) do keys[#keys+1]=slot.keys end
+            end
+            rec.frozen=keys
+            rec.frozenBands=rec.securedBands or rec.lastBands
+            rec.groupFrozen=true
+        end
     end
-    self.frozen=keys
-    self.frozenBands=self.securedBands or self.lastBands
-    self.groupFrozen=true
 end
 function M:ThawSecure()
-    self.frozen,self.groupFrozen,self.frozenBands=nil,nil,nil
+    for _,rec in ipairs(self:Displays()) do rec.frozen,rec.groupFrozen,rec.frozenBands=nil,nil,nil end
     if self.securePending then self:LayoutSecure() end
 end
 

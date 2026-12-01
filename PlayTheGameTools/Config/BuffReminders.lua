@@ -59,7 +59,7 @@ function M:CreateConfigPage(parent)
     end
     local function Visible(predicate) page.rows[#page.rows].visibleWhen=predicate end
     local function Chip(b)
-        return {label=b.name,keywords={b.short},get=function() return self.db.buffs[b.key] end,set=function(v) self:SetBuff(b.key,v) end}
+        return {label=b.name,keywords={b.short},key=b.key,get=function() return self.db.buffs[b.key] end,set=function(v) self:SetBuff(b.key,v) end}
     end
 
     local class=self.class or self:PlayerClass()
@@ -174,6 +174,8 @@ function M:CreateConfigPage(parent)
         buttons[2]:SetEnabled(self.active==true and self:GroupApplies())
         buttons[3]:SetEnabled(self.active==true and next(self.dismissed or {})~=nil)
     end
+    -- Custom Bars: the bar maker and each bar's settings (Config/BuffRemindersCustom.lua).
+    if self.CreateCustomSection then self:CreateCustomSection(page) end
     page:Finish()
     return page
 end
