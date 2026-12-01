@@ -4,18 +4,27 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
-- **Buff Reminders: custom bars.** Build your own reminder bars in the new
-  **Custom Bars** section: **Create New Reminder Bar**, click **+** and pick
-  from every reminder (your class's, the general ones, buffs on you, your
-  spells, items in your bags), or drop a spell or item on it. A reminder lives
-  on one bar; ones already placed elsewhere show greyed with "Already placed
-  in" that bar. Custom reminders can watch a buff on you, on each group member
-  (limited to the classes you choose) or on one person, an item's buff, or a
-  stone or oil on either hand. Each bar has its own name, classes, Show (always,
-  in a group, in a raid), When, Where and Edit Mode look. **Create from
-  Preset** offers All (food and weapon enhancements), Blessings for Paladins
-  and Totems for Shamans. Bars travel with profile export. Restart the client
-  after updating. See docs/BUFF_REMINDERS.md#custom-bars.
+- **Buff Reminders: reminder bar builder.** The Buff Reminders page opens
+  with **Reminder Bars**: a live preview of the bar you pick, pinned above the
+  settings. Pick a bar or make one (**New Empty Bar**, **From Preset**) in
+  **Bar**; set **Show Condition**, **Most Urgent Only**, **Bar On** and where it
+  shows beside it. **+** adds any reminder (your class's, general ones, buffs on
+  you, your spells, items in your bags), or drop a spell or item on it; drag
+  icons to reorder. Click an icon to give it its own warning time, Show
+  Condition, When to Show, what it casts, glow, sound and which texts show;
+  everything else follows the bar. A reminder lives on one bar. Custom bars
+  have their own name, classes, look and Edit Mode position, and travel with
+  profile export. Presets never overlap and only show for your class.
+- **Buff Reminders: new look.** Bar Default: 40×32 icons, a crisp 1 px border,
+  the time centered and red at 2 minutes or less, yellow at 5 or less;
+  charges top right; **Missing** / **Expiring** under the icon. Every text has
+  nine positions, Fine Tune and its own color; borders can use SharedMedia;
+  four glows (Border Pulse, PTG Glow, Pixel, Blizzard Proc) and sounds, off by
+  default. Settings fold in groups with the sidebar's spinning plus.
+- **Buff Reminders: new reminders.** Fear Ward (Priest), Omen of Clarity
+  (Druid), Mana Gem (Mage) and Healthstone (Warlock) while none is carried,
+  and Ammo for Hunters at 200 or fewer (Warriors and Rogues can add it).
+  Restart the client after updating. See docs/BUFF_REMINDERS.md.
 - **Buff Reminders**: timers in combat no longer show a `~`; they keep counting
   from the last read before combat, as before.
 - **Automation**: **Auto Sell Junk** and **Auto Repair** work again. They
