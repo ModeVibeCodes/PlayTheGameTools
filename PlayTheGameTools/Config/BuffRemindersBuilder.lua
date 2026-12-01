@@ -15,7 +15,8 @@ local Number=D.Number
 -- bar: a bar that doesn't fit is drawn at a smaller zoom ("fit 1x"). Vertical
 -- bars switch it to a side-by-side layout at the same height. Every control
 -- works out of combat only.
-local HEAD_H,STATUS_H,ROW_H=96,18,26
+local HEAD_H,STATUS_H,ROW_H=86,16,26
+local FOOT_H=24 -- the Zoom chips sit in the preview's bottom-left corner
 local VERT_W=210
 local ZOOMS={1,2,3}
 local PLACES={{"world","Open World"},{"dungeon","Dungeons"},{"raid","Raids"},{"battleground","Battlegrounds"}}
@@ -262,6 +263,10 @@ function M:CreateBuilder(page)
     for i,z in ipairs(ZOOMS) do
         local chip=Chip(area,z.."x");chip.zoom=z
         chip:SetScript("OnClick",function() builder.zoom=z;builder:Refresh() end)
+        chip:HookScript("OnEnter",function()
+            if GameTooltip then GameTooltip:SetOwner(chip,"ANCHOR_TOP");GameTooltip:SetText("Zoom "..z.."x");GameTooltip:AddLine("The preview shrinks to fit when the bar is too big.",0.8,0.8,0.8,true);GameTooltip:Show() end
+        end)
+        chip:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
         zooms[i]=chip
     end
     local fit=W.Label(area,"",nil,0,0,60,T.primary);fit:SetWordWrap(false)
@@ -400,8 +405,8 @@ function M:CreateBuilder(page)
         barLabel:ClearAllPoints();barLabel:SetPoint("TOPLEFT",area,"TOPLEFT",picksX,picksY-6);barLabel:SetWidth(labelW-8)
         barButton:ClearAllPoints();barButton:SetPoint("TOPLEFT",area,"TOPLEFT",picksX+labelW,picksY);barButton:SetSize(pickW-labelW,ROW_H)
         barButton.label:SetWidth(pickW-labelW-16)
-        whenLabel:ClearAllPoints();whenLabel:SetPoint("TOPLEFT",area,"TOPLEFT",picksX,picksY-ROW_H-10);whenLabel:SetWidth(labelW-8)
-        whenSelect:ClearAllPoints();whenSelect:SetPoint("TOPLEFT",area,"TOPLEFT",picksX+labelW,picksY-ROW_H-4);whenSelect:SetSize(pickW-labelW,ROW_H)
+        whenLabel:ClearAllPoints();whenLabel:SetPoint("TOPLEFT",area,"TOPLEFT",picksX,picksY-ROW_H-8);whenLabel:SetWidth(labelW-8)
+        whenSelect:ClearAllPoints();whenSelect:SetPoint("TOPLEFT",area,"TOPLEFT",picksX+labelW,picksY-ROW_H-2);whenSelect:SetSize(pickW-labelW,ROW_H)
         whenSelect.label:SetWidth(pickW-labelW-16)
         for _,r in ipairs({whenLabel,whenSelect,count,urgent,barOn}) do r:SetShown(not folded or not narrow) end
         if folded then
@@ -411,7 +416,7 @@ function M:CreateBuilder(page)
             return
         end
         barLabel:Show();barButton:Show()
-        local togY=picksY-2*ROW_H-12
+        local togY=picksY-2*ROW_H-6
         local bw=barOn:Fit();local uw=urgent:Fit()
         barOn:ClearAllPoints();barOn:SetPoint("TOPRIGHT",area,"TOPLEFT",picksX+pickW,togY)
         urgent:ClearAllPoints();urgent:SetPoint("RIGHT",barOn,"LEFT",-14,0)
@@ -422,41 +427,47 @@ function M:CreateBuilder(page)
         if vertical then
             stageTop,stageLeft,stageRight,stageBottom=0,0,VERT_W,height-2
         else
-            stageTop,stageLeft,stageRight,stageBottom=headH,0,right,height-STATUS_H-6
+            stageTop,stageLeft,stageRight,stageBottom=headH,0,right,height-STATUS_H-4
         end
         stage:ClearAllPoints();stage:SetPoint("TOPLEFT",area,"TOPLEFT",stageLeft,-stageTop);stage:SetSize(stageRight-stageLeft,stageBottom-stageTop)
         local chipsTop,chipsLeft,chipsRight
         if vertical then chipsTop,chipsLeft,chipsRight=headH-6,left,right
-        else chipsTop,chipsLeft,chipsRight=stageTop+6,6,right-6 end
+        else chipsTop,chipsLeft,chipsRight=stageTop+4,6,right-6 end
         local x,y=chipsLeft,chipsTop
         for _,c in ipairs(where) do
             local w=c:Fit()
-            if x>chipsLeft and x+w>chipsRight-(vertical and 0 or 120) then x=chipsLeft;y=y+24 end
+            if x>chipsLeft and x+w>chipsRight-(vertical and 0 or 210) then x=chipsLeft;y=y+24 end
             c:ClearAllPoints();c:SetPoint("TOPLEFT",area,"TOPLEFT",x,-y);x=x+w+6
         end
+        -- The Bar button already names the bar; the tag only shows in the vertical column.
         tag:ClearAllPoints()
-        if vertical then tag:SetPoint("TOPLEFT",area,"TOPLEFT",6,-6);tag:SetWidth(VERT_W-12);tag:SetJustifyH("LEFT")
-        else tag:SetPoint("TOPRIGHT",area,"TOPLEFT",right-8,-(stageTop+8));tag:SetWidth(140);tag:SetJustifyH("RIGHT") end
-        local chipsBottom=y+22
-        local footY=vertical and (chipsBottom+10) or (stageBottom-28)
+        if vertical then tag:SetPoint("TOPLEFT",area,"TOPLEFT",6,-6);tag:SetWidth(VERT_W-12);tag:SetJustifyH("LEFT");tag:Show()
+        else tag:Hide() end
+        local chipsBottom=y+20
+        local footY=vertical and (chipsBottom+10) or (stageBottom-FOOT_H)
         local footLeft=vertical and left or 8
-        zoomLabel:ClearAllPoints();zoomLabel:SetPoint("TOPLEFT",area,"TOPLEFT",footLeft,-(footY+4))
-        local zx=footLeft+42
+        -- In the preview's corner the chips stand alone (small footprint); "Zoom"
+        -- and the fit note show in the vertical column, the note under the stage here.
+        zoomLabel:ClearAllPoints();zoomLabel:SetPoint("TOPLEFT",area,"TOPLEFT",footLeft,-(footY+4));zoomLabel:SetShown(vertical)
+        local zx=footLeft+(vertical and 42 or 0)
         for _,c in ipairs(zooms) do local w=c:Fit();c:ClearAllPoints();c:SetPoint("TOPLEFT",area,"TOPLEFT",zx,-footY);zx=zx+w+4 end
-        fit:ClearAllPoints();fit:SetPoint("TOPLEFT",area,"TOPLEFT",zx+6,-(footY+4))
+        fit:ClearAllPoints();fit:SetJustifyH(vertical and "LEFT" or "RIGHT")
+        if vertical then fit:SetPoint("TOPLEFT",area,"TOPLEFT",zx+6,-(footY+4))
+        else fit:SetPoint("BOTTOMRIGHT",area,"BOTTOMRIGHT",-4,2) end
+        self.footW=vertical and 0 or zx
         sample:ClearAllPoints();sampleLabel:ClearAllPoints()
         if vertical then
             sampleLabel:SetPoint("TOPLEFT",area,"TOPLEFT",footLeft,-(footY+32));sample:SetPoint("TOPLEFT",area,"TOPLEFT",footLeft+56,-(footY+28))
         else
-            sample:SetPoint("TOPRIGHT",area,"TOPLEFT",right-8,-footY);sampleLabel:SetPoint("RIGHT",sample,"LEFT",-6,0)
+            sample:SetPoint("TOPRIGHT",area,"TOPLEFT",right-6,-chipsTop);sampleLabel:SetPoint("RIGHT",sample,"LEFT",-6,0)
         end
         -- Viewport: the stage between its chips and its foot (or the whole column).
         viewport:ClearAllPoints()
         if vertical then viewport:SetPoint("TOPLEFT",stage,"TOPLEFT",4,-22);viewport:SetPoint("BOTTOMRIGHT",stage,"BOTTOMRIGHT",-4,4)
-        else viewport:SetPoint("TOPLEFT",stage,"TOPLEFT",4,-(chipsBottom-stageTop+4));viewport:SetPoint("BOTTOMRIGHT",stage,"BOTTOMRIGHT",-4,32) end
+        else viewport:SetPoint("TOPLEFT",stage,"TOPLEFT",4,-(chipsBottom-stageTop+2));viewport:SetPoint("BOTTOMRIGHT",stage,"BOTTOMRIGHT",-4,2) end
         status:ClearAllPoints();status:Show()
         if vertical then status:SetPoint("BOTTOMLEFT",area,"BOTTOMLEFT",left,2);status:SetWidth(right-left)
-        else status:SetPoint("BOTTOMLEFT",area,"BOTTOMLEFT",2,2);status:SetWidth(right-4) end
+        else status:SetPoint("BOTTOMLEFT",area,"BOTTOMLEFT",2,2);status:SetWidth(right-80) end
         self:Paint()
     end
 
@@ -529,16 +540,22 @@ function M:CreateBuilder(page)
         local vw,vh=viewport:GetWidth(),viewport:GetHeight()
         local hw,hh=host:GetWidth(),host:GetHeight()
         local zoom=self.zoom
-        if Number(vw,1,10000) and Number(vh,1,10000) then
-            local function Fits(z) return hw*z<=vw-8 and hh*z<=vh-8 end
-            local chosen
-            for i=#ZOOMS,1,-1 do if ZOOMS[i]<=self.zoom and Fits(ZOOMS[i]) then chosen=ZOOMS[i];break end end
-            zoom=chosen or math.max(0.2,math.min((vw-8)/hw,(vh-8)/hh))
-            for _,c in ipairs(zooms) do c:SetEnabled(c.zoom==1 or Fits(c.zoom));c:SetSelected(c.zoom==self.zoom) end
+        if Number(vw,1,10000) and Number(vh,1,10000) and Number(hw,1,10000) and Number(hh,1,10000) then
+            -- The largest size that fits, kept clear of the Zoom chips in the bottom-left
+            -- corner: a bar both tall and wide enough to reach them gets the larger of
+            -- "above them" and "beside them".
+            local most=math.min((vw-8)/hw,(vh-8)/hh)
+            local footW=self.footW or 0
+            if footW>0 and hh*most>vh-2*FOOT_H and hw*most>vw-2*footW then
+                most=math.max(math.min(most,(vh-2*FOOT_H-4)/hh),math.min(most,(vw-2*footW-8)/hw))
+            end
+            most=math.max(0.2,most)
+            zoom=math.min(self.zoom,most)
+            for _,c in ipairs(zooms) do c:SetEnabled(c.zoom==1 or c.zoom<=most+0.001);c:SetSelected(c.zoom==self.zoom) end
         end
         host:SetScale(zoom)
         host:ClearAllPoints();host:SetPoint("CENTER",viewport,"CENTER",0,0)
-        fit:SetText(zoom<self.zoom and ("fit "..(math.floor(zoom*10+0.5)/10).."x") or "")
+        fit:SetText(zoom<self.zoom-0.001 and ("Fit "..(math.floor(zoom*10)/10).."x") or "")
         -- Icons repainted at the new scale snap their borders to it.
         if zoom~=self.paintedZoom then self.paintedZoom=zoom;for i,e in ipairs(list) do M:PaintIcon(i,e,true,rec) end end
         if self.sample=="live" then self:StartLive() else self:StopLive() end
@@ -708,12 +725,12 @@ function M:CreateBuilder(page)
         local can=CanEdit()
         local barId=M:BuilderBar()
         local bar=barId and M:FindBar(barId)
-        barButton.label:SetText(bar and (M:BarName(bar).."  \194\183  Custom Bar") or "Buff Reminders  \194\183  Main Display")
+        barButton.label:SetText(bar and M:BarName(bar) or "Buff Reminders")
         barButton:SetEnabled(can)
         whenSelect:Refresh();whenSelect:SetEnabled(can)
         urgent:Refresh(can);barOn:Refresh(can)
         local n=#((M:CustomDB() or {}).bars or {})
-        count:SetText(n.." of "..D.MAX_BARS.." Custom Bars")
+        count:SetText(n.." of "..D.MAX_BARS.." Bars")
         for _,c in ipairs(where) do c:SetSelected(self:Where(c.place));c:SetEnabled(can) end
         tag:SetText((bar and "Custom Bar" or "Main Display")..((bar and not bar.enabled or (not bar and not M.db.show)) and "  \194\183  Off" or ""))
         sample:Refresh()

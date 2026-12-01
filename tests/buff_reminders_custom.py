@@ -270,7 +270,7 @@ addon:ToggleConfig();addon:SelectConfigPage('buffReminders')
 local page=addon:EnsureConfigPage('buffReminders')
 page:Refresh()
 local bd=page.builder
-assert(bd.count:GetText()=='2 of 8 Custom Bars','bar count: '..tostring(bd.count:GetText()))
+assert(bd.count:GetText()=='2 of 8 Bars','bar count: '..tostring(bd.count:GetText()))
 assert(bd.barButton.label:GetText():find('Buff Reminders',1,true) and B:BuilderBar()==nil,'the main display is selected first')
 local found={}
 for _,e in ipairs(page.searchEntries) do found[e.label]=true end
@@ -288,7 +288,7 @@ B:CloseMenu();assert(B:MainAdd('paladinAura') and B:Home('paladinAura')==B,'Pala
 MenuRow('New Empty Bar').scripts.OnClick(MenuRow('New Empty Bar'))
 local barId=B:BuilderBar();local bar=B:FindBar(barId)
 assert(bar and bar.name=='New Bar 3' and #bar.entries==0 and bd.picker:IsShown(),'a new bar opens the picker')
-assert(bd.count:GetText()=='3 of 8 Custom Bars' and bd.host.empty:IsShown(),'empty bar message')
+assert(bd.count:GetText()=='3 of 8 Bars' and bd.host.empty:IsShown(),'empty bar message')
 local function PickRow(text)
     bd.picker.search:SetText(text);bd:FillPicker()
     for _,r in ipairs(bd.picker.rows) do if r:IsShown() and r.label:GetText()==text then return r end end
@@ -357,7 +357,7 @@ local del=page.customActions.delete
 del.scripts.OnClick(del)
 assert(B:FindBar(bar.id) and del.label:GetText()=='Click Again to Delete','asks first')
 del.scripts.OnClick(del)
-assert(not B:FindBar(bar.id) and bd.count:GetText()=='2 of 8 Custom Bars' and B:BuilderBar()==nil,'deleted; back on the main display')
+assert(not B:FindBar(bar.id) and bd.count:GetText()=='2 of 8 Bars' and B:BuilderBar()==nil,'deleted; back on the main display')
 -- The main display: Remove turns a reminder off, + turns it back on.
 local keys=B:BarKeys(nil)
 local index;for i,k in ipairs(keys) do if k=='paladinAura' then index=i end end

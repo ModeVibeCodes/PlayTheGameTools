@@ -242,16 +242,17 @@ fold plus beside its title shrinks it to its head row.
   entire reminder bar.", and on the right **Bar** (the bar being edited),
   **Show Condition** (**When Needed**, **When Needed (OOC)**, **Always Outside
   Combat**, **Always, Including Combat**), **Most Urgent Only** and **Bar On**,
-  with how many custom bars there are (**2 of 8 Custom Bars**).
+  with how many custom bars there are (**2 of 8 Bars**).
 - **Bar** menu: **Bars** (the main display **Buff Reminders** first, then each
   custom bar with its count, marked **Off** when off), **Create** → **New Empty
   Bar**, and **From Preset** (see [Presets](#presets)).
 - **Preview**: the selected bar drawn with its real look, top left the Where
   chips (**Everywhere**, **Open World**, **Dungeons**, **Raids**,
   **Battlegrounds**; picking one from Everywhere keeps only it, at least one
-  stays on), bottom left **Zoom** (**1x**, **2x**, **3x**; a bar too wide shrinks
-  to fit and says so), bottom right **Sample** (**Mixed States**, **Live
-  Countdown**, **All Missing**). A vertical bar (Grow **Vertical ...**) puts the
+  stays on), top right **Sample** (**Mixed States**, **Live Countdown**, **All
+  Missing**), bottom left the zoom chips **1x**, **2x**, **3x** (a bar too big for
+  the chosen zoom shows at the largest size that fits, kept clear of the chips,
+  and the status row says **Fit 1.4x**). A vertical bar (Grow **Vertical ...**) puts the
   head beside the preview at the same height. One status line under it says what
   the last action did.
 - **+** at the end of the bar opens the list of reminders: your class's
@@ -609,7 +610,7 @@ Fear Ward), `python tests/smoke.py`, the full suite and
 | B33 Soulstone solo | `/ptg` → sidebar **Buff Reminders** → **Reminders** group → **Soulstone When Solo** | Turn it on while solo; left-click the Soulstone icon | Warlock, out of combat, a Soul Shard or a Soulstone | Off: no Soulstone reminder while solo. On: it shows (**Create Soulstone** with only a shard); the click creates one, the next click puts it on you (or your friendly target) |
 | B34 Weapon oil | Builder **+** → **Weapon Oils and Stones** (**Turns It On**) | After using an oil once (so it's the last used), use up the rest; with its reagents in your bags, left-click the oil icon | Out of combat, Enchanting recipe learned | The Enchanting window opens, one oil is crafted and the window closes; the next click applies it |
 | B35 Switched off | `/ptg` → sidebar **Buff Reminders** → **Reminders** group → **Left-Click Makes One** off | Repeat B28 | Out of combat | Nothing is crafted; the poison icon is dimmed (or hidden with **Can't Apply It** → **Hide the Reminder**) and the click opens the poison menu |
-| B36 New bar | `/ptg` → sidebar **Buff Reminders** → builder **Bar** → **New Empty Bar** | Pick **Paladin Aura** (or any of your class's reminders) in the list that opens | Out of combat, module on | **Bar** reads **New Bar 1 · Custom Bar** (the number counts your bars); the reminder sits in the preview; it is gone from the main display and shows on its own bar when due |
+| B36 New bar | `/ptg` → sidebar **Buff Reminders** → builder **Bar** → **New Empty Bar** | Pick **Paladin Aura** (or any of your class's reminders) in the list that opens | Out of combat, module on | **Bar** reads **New Bar 1** (the number counts your bars); the reminder sits in the preview; it is gone from the main display and shows on its own bar when due |
 | B37 Placed elsewhere | Builder **Bar** → **New Empty Bar** | Find the reminder from B36 in the list | Out of combat | The row is greyed and reads **Already Placed in New Bar 1**; clicking it only shows "... Remove it there first." in the status line |
 | B38 Presets | Builder **Bar** → **From Preset** | Read the presets; pick **All**, then your class's preset | Out of combat | Only **All**, **Raid Consumables** and your class's presets are listed; **All** holds Food Buff and Weapon Oils and Stones; the class preset holds the reminders in [Presets](#presets) that you have, with no reminder in two bars |
 | B39 Custom buff | A custom bar selected in **Bar** → **+** → **Your Spells** (or **On You Now**) | Pick a buff spell; let it run out; click the icon on screen | Out of combat | The icon shows **Missing** with the spell's icon; the click casts your highest rank on you and the icon clears |
