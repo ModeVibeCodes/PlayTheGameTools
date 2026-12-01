@@ -2,6 +2,7 @@ local _, addon = ...
 local M = addon.ForeverAutomation
 -- Per-stack native requests in a verified merchant context. No bulk sell,
 -- pickup/click fallback, cursor mutation, timer, guild funding or bag rescan loop.
+-- Chat lines report only what the bags/durability later confirm, never a request.
 local function Plain(v) return not (issecretvalue and issecretvalue(v)) end
 local function Read(fn, ...)
     if type(fn) ~= "function" then return end
@@ -17,6 +18,13 @@ local function Number(v, low, high)
     return Plain(v) and type(v) == "number" and v == v and v >= low and v <= high and v == math.floor(v)
 end
 local function Text(v) return Plain(v) and type(v) == "string" and #v > 0 and #v <= 1024 end
+local function SellPrice(link)
+    -- C_Item.GetItemInfo returns sellPrice 11th (Forever ItemDocumentation).
+    local fn = C_Item and C_Item.GetItemInfo or GetItemInfo
+    if type(fn) ~= "function" then return end
+    local ok, price = pcall(function() return select(11, fn(link)) end)
+    if ok and Number(price, 0, 9007199254740991) then return price end
+end
 local function Location(bag, slot)
     return Read(ItemLocation and ItemLocation.CreateFromBagAndSlot, ItemLocation, bag, slot)
 end
@@ -69,7 +77,7 @@ local function Candidate(bag, slot, allowEquipment)
     if not Text(guid) then return end
     local equipment = Equipment(id, link, loc)
     if equipment == nil or (equipment and allowEquipment ~= true) then return end
-    return { bag = bag, slot = slot, id = id, guid = guid, link = link, count = count, equipment = equipment }
+    return { bag = bag, slot = slot, id = id, guid = guid, link = link, count = count, equipment = equipment, price = SellPrice(link) }
 end
 local function Same(a, b)
     return a and b and a.id == b.id and a.guid == b.guid and a.link == b.link and a.count == b.count and a.equipment == b.equipment
@@ -82,6 +90,36 @@ local function PendingResolved(item)
     if exists ~= true then return false end
     local guid = Read(C_Item and C_Item.GetItemGUID, loc)
     return Text(guid) and guid ~= item.guid
+end
+
+-- A sale counts only once its slot is empty or holds another item.
+local function Sold(v, item)
+    v.soldItems = (v.soldItems or 0) + item.count
+    if item.price then v.soldValue = (v.soldValue or 0) + item.price * item.count else v.valueUnknown = true end
+end
+function M:ReportSales(v)
+    if v.reported or not v.soldItems or v.soldItems < 1 then return end
+    v.reported = true
+    local text = "Auto Sold " .. v.soldItems .. (v.soldItems == 1 and " junk item" or " junk items")
+    addon:PrintAutomation(text, "foreverSold:" .. tostring(v), not v.valueUnknown and addon:FormatMoney(v.soldValue) or nil)
+end
+-- Printed once the repair shows: nothing left to repair while still at the merchant.
+function M:ConfirmRepair()
+    local v = self.merchantVisit
+    if not v or not v.repairCost then return end
+    local kind = Enum and Enum.PlayerInteractionType and Enum.PlayerInteractionType.Merchant
+    if not Number(kind, 0, 2147483647) or
+        Read(C_PlayerInteractionManager and C_PlayerInteractionManager.IsInteractingWithNpcOfType, kind) ~= true then return end
+    local cost, canRepair = Read(GetRepairAllCost)
+    if cost ~= 0 and canRepair ~= false then return end
+    addon:PrintAutomation("Auto Repaired", "foreverRepaired", addon:FormatMoney(v.repairCost))
+    v.repairCost = nil
+    self:StopRepairWatch()
+end
+function M:StopRepairWatch()
+    if not self.merchantFrame then return end
+    self.merchantFrame:UnregisterEvent("UPDATE_INVENTORY_DURABILITY")
+    self.merchantFrame:UnregisterEvent("PLAYER_MONEY")
 end
 
 function M:MerchantContext()
@@ -99,7 +137,11 @@ end
 
 function M:StopMerchantWork()
     local v = self.merchantVisit
-    if v then v.stopped = true; v.queue = {}; v.pending = nil end
+    if v then
+        if v.pending and PendingResolved(v.pending) then Sold(v, v.pending) end
+        v.stopped = true; v.queue = {}; v.pending = nil
+        self:ReportSales(v)
+    end
     if self.merchantFrame then
         self.merchantFrame:UnregisterEvent("BAG_UPDATE_DELAYED")
         self.merchantFrame:UnregisterEvent("MERCHANT_UPDATE")
@@ -129,17 +171,23 @@ function M:RepairMerchant()
     if canRepair ~= true or not Number(cost, 1, 9007199254740991) or not Number(money, 0, 9007199254740991) or
         not Number(threshold, 5, 100) or threshold % 5 ~= 0 then return end
     if money == 0 or money < cost then
-        addon:PrintAction("Auto Repair skipped: insufficient personal funds.", "foreverRepairSkipped")
+        addon:PrintAutomation("Auto Repair skipped: insufficient personal funds", "foreverRepairSkipped", addon:FormatMoney(cost))
         return
     end
     -- Equivalent to cost / money * 100 <= threshold, using whole copper to avoid
     -- rounding an exact boundary (e.g. 55/100) above the selected percentage.
     local limit = math.floor(money / 100) * threshold + math.floor((money % 100) * threshold / 100)
     if cost > limit then
-        addon:PrintAction("Auto Repair skipped: bill exceeds Maximum Repair Cost (%).", "foreverRepairSkipped")
+        addon:PrintAutomation("Auto Repair skipped: bill exceeds Maximum Repair Cost (%)", "foreverRepairSkipped", addon:FormatMoney(cost))
         return
     end
-    self:MerchantAction("repair", RepairAllItems, false)
+    if self:MerchantAction("repair", RepairAllItems, false) and self.merchantVisit == v then
+        -- The request alone proves nothing; the durability/money update confirms it.
+        v.repairCost = cost
+        self.merchantFrame:RegisterEvent("UPDATE_INVENTORY_DURABILITY")
+        self.merchantFrame:RegisterEvent("PLAYER_MONEY")
+        self:ConfirmRepair()
+    end
 end
 
 function M:SnapshotJunk()
@@ -175,6 +223,7 @@ function M:PumpMerchant()
         if not self:MerchantContext() then self:StopMerchantWork(); break end
         if v.pending then
             if not PendingResolved(v.pending) then break end
+            Sold(v, v.pending)
             v.pending = nil
         end
         local item = v.queue[v.index]
@@ -192,7 +241,7 @@ end
 
 function M:MerchantEvent(event)
     if event == "MERCHANT_CLOSED" or event == "PLAYER_ENTERING_WORLD" then
-        self:StopMerchantWork(); self.merchantVisit = nil; return
+        self:StopMerchantWork(); self:StopRepairWatch(); self.merchantVisit = nil; return
     end
     if not self.active then return end
     if event == "MERCHANT_SHOW" or event == "MERCHANT_FRAME_SHOWN" then
@@ -216,7 +265,8 @@ function M:MerchantEvent(event)
             self.merchantFrame:RegisterEvent("MERCHANT_UPDATE")
             self:PumpMerchant()
         end
-    elseif event == "BAG_UPDATE_DELAYED" or event == "MERCHANT_UPDATE" then self:PumpMerchant() end
+    elseif event == "BAG_UPDATE_DELAYED" or event == "MERCHANT_UPDATE" then self:PumpMerchant()
+    elseif event == "UPDATE_INVENTORY_DURABILITY" or event == "PLAYER_MONEY" then self:ConfirmRepair() end
 end
 
 function M:ConfigureMerchant()

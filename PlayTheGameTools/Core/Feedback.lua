@@ -32,3 +32,42 @@ function addon:PrintAction(message,key)
     if sent then F.last[key]=now end
     return sent
 end
+-- Chat lines for actions the addon takes for the player ("PTG - Auto Repaired
+-- (1g 20s)"): one distinct colour, the same combat/restriction gate and
+-- two-second repeat guard as PrintAction. message is plain text (escaped
+-- here); detail is appended in brackets and must come from FormatMoney or
+-- numbers only, because its coin textures are kept as escape sequences.
+local BRAND,TEXT="|cff50c8bd","|cffd9f2ee"
+function addon:FormatMoney(copper)
+    if not Plain(copper) or type(copper)~="number" or copper~=copper or copper<0 or copper>=2^53 then return end
+    copper=math.floor(copper)
+    if type(GetMoneyString)=="function" then
+        local ok,text=pcall(GetMoneyString,copper,true)
+        if ok and Plain(text) and type(text)=="string" and text~="" and #text<=200 then return text end
+    end
+    local gold,silver,rest=math.floor(copper/10000),math.floor(copper/100)%100,copper%100
+    local parts={}
+    if gold>0 then parts[#parts+1]=gold.."g" end
+    if silver>0 then parts[#parts+1]=silver.."s" end
+    if rest>0 or #parts==0 then parts[#parts+1]=rest.."c" end
+    return table.concat(parts," ")
+end
+function F:Send(line,key)
+    if not F:Allowed() or not Plain(key) or type(key)~="string" then return false end
+    local now=GetTime()
+    if F.last[key] and now-F.last[key]<2 then return false end
+    local sent=pcall(print,line)
+    if sent then F.last[key]=now end
+    return sent
+end
+function addon:PrintAutomation(message,key,detail)
+    if not Plain(message) or type(message)~="string" or #message>200 then return false end
+    if detail~=nil and (not Plain(detail) or type(detail)~="string" or detail=="" or #detail>240) then detail=nil end
+    local line=BRAND.."PTG -|r "..TEXT..message:gsub("|","||")..(detail and " ("..detail..")" or "").."|r"
+    return F:Send(line,key or message)
+end
+-- Login lines: the addon name in the brand colour, then plain text.
+function addon:PrintNotice(message,key)
+    if not Plain(message) or type(message)~="string" or #message>240 then return false end
+    return F:Send(BRAND.."Play The Game Tools|r "..TEXT..message:gsub("|","||").."|r",key or message)
+end

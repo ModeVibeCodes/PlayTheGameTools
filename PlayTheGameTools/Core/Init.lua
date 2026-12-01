@@ -38,7 +38,8 @@ events:SetScript("OnEvent", function(self, _, loadedName)
         addon.PartyCooldownSessions:Initialize(PTGToolsDB)
     end
     addon.ReloadManager:Start()
-    addon:PrintAction(addon:BuildIdentification(), "welcome")
+    -- Version, update notice and how to open the settings (Core/VersionCheck.lua).
+    addon.VersionCheck:Announce()
     -- One chat line if v2 just reset this profile's old display styling.
     addon.StyleReset:Announce()
 

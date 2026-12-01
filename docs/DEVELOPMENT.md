@@ -1,5 +1,31 @@
 # Standalone Forever development
 
+Chat action messages (branch `feature/chat-action-messages`, 2026-12-01):
+one new TOC entry, `Core\VersionCheck.lua` after `Core\Feedback.lua` (login
+lines and the update notice; `addon.VersionCheck`). `Core/Feedback.lua` adds
+`addon:PrintAutomation(message,key,detail)` ("PTG - message (detail)", one
+colour; detail only from `addon:FormatMoney`/numbers), `addon:PrintNotice` and
+`addon:FormatMoney` (Blizzard `GetMoneyString`, text fallback); same gate and
+two-second repeat guard as `PrintAction`. Automation prints only confirmed
+results: a sale once its bag slot is empty or holds another item (value from
+`C_Item.GetItemInfo` sellPrice, summed per visit and printed when the visit's
+selling ends or the merchant closes); a repair once `GetRepairAllCost` reports
+nothing left while still at the merchant (`UPDATE_INVENTORY_DURABILITY`,
+`PLAYER_MONEY`); quests on `QUEST_ACCEPTED(questId)` and
+`QUEST_TURNED_IN(questID,xpReward,moneyReward)` for quests the addon itself
+accepted/turned in within 30 s (Forever QuestLogDocumentation). Version check:
+prefix `PTGTools`, message `V1:<version>`, sent once per session to GUILD and
+PARTY/RAID when a member, outside combat, restrictions and chat lockdown; a
+newer client answers an older one at most every 5 minutes per channel. The
+newest version heard is kept account-wide as `PTGToolsDB.versionCheck`
+(`{version, seen}`), said at login while newer than installed and under 14
+days old, otherwise cleared; no profile data changes. A spoofed message can
+claim any version; the notice then lasts at most 14 days. Lua 5.1 note: a
+parameter named `arg` beside `...` is shadowed by the implicit vararg `arg`
+(found in `QuestEvent`). Tests: `tests/version_check.py`,
+`tests/forever_automation.py`. Native confirmation is pending; new TOC file:
+restart the client once.
+
 Buff Reminders bar builder (branch `feature/buff-reminders-builder`,
 2026-12-01): the Buff Reminders page opens with a reminder bar builder pinned
 above its settings. TOC changes: `Core\IconKit.lua` after `Core\Glow.lua`
