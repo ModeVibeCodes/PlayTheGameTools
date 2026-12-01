@@ -42,7 +42,7 @@ local function Valid(self,mutate)
     return true
 end
 function M:SetOption(key,value)
-    if not self:CanConfigure() or key=="buffs" or key=="totems" or key=="choices" or key=="where" or key=="look" or key=="watchLook" then return false end
+    if not self:CanConfigure() or key=="buffs" or key=="totems" or key=="choices" or key=="where" or key=="look" or key=="watchLook" or key=="custom" then return false end
     if self.db[key]==nil or value==nil then return false end
     if not Valid(self,function(db) db[key]=value end) then return false end
     self:Changed();return true
@@ -126,7 +126,9 @@ function M:BestItem(list)
     for _,id in ipairs(list or {}) do if self:ItemCount(id)>0 then return id end end
 end
 -- Chain to cast for a buff: its own chain, or the chain of its saved choice.
+-- Custom buffs carry their own ranks (BuffRemindersCustom.lua).
 function M:ChainFor(b)
+    if b.chain then return b.chain end
     local db=self.db
     if b.choice then
         local pick=db.choices[b.choice]
@@ -151,6 +153,11 @@ end
 -- Whether the player can have this buff at all (class, learned spell, choice).
 function M:Applicable(b)
     if b.class~="ALL" and b.class~=self.class then return false end
+    -- Custom entries: items always apply (dimmed with none carried); spells once learned.
+    if b.custom then
+        if b.useItem then return true end
+        return self:Best(b.chain)~=nil
+    end
     if b.kind=="totem" then
         local t=D.TotemType(b.element,self.db.totems[b.element])
         return t~=nil and self:Best(t.spells)~=nil
@@ -176,6 +183,7 @@ end
 --   "ok", "mana" (temporary: always dims), "craft" (none carried, but you can
 --   make one: not dimmed) or "none" (no item or reagent)
 function M:Resource(b)
+    if b.useItem then return self:ItemCount(b.useItem)>0 and "ok" or "none" end
     -- Item reminders can apply as long as anything in their menu is in your bags.
     if b.kind=="food" then return (self.bagFoods and #self.bagFoods>0) and "ok" or "none" end
     if b.kind=="weapon" then
@@ -242,7 +250,7 @@ function M:FoodNames()
 end
 function M:MatchAura(b,list)
     local set=detectSets[b.key];local best
-    local names=b.kind=="food" and self:FoodNames() or nil
+    local names=b.kind=="food" and self:FoodNames() or b.names
     for _,rec in ipairs(list) do
         if (set and set[rec.id]) or (names and rec.name and names[rec.name]) then
             if not b.mine or Mine(rec) then
@@ -566,9 +574,12 @@ end
 function M:RefreshKnowledge()
     self.bestCache={}
     self.learnedCache={}
+    self.bookCache=nil
     self.class=self:PlayerClass()
     local name=Call(UnitName,"player")
     if Public(name) and type(name)=="string" then self.playerName=name end
+    -- Custom buffs' ranks and which bars apply to this class.
+    if self.RebuildCustom then self:RebuildCustom() end
 end
 
 -- The read-and-count engine ---------------------------------------------------
@@ -582,7 +593,7 @@ function M:Scan(full)
     self.readable=list~=nil
     -- Still restricted after combat (encounter, PvP): read again next tick.
     if not list and not self:InCombat() then self.retryRead=true else self.retryRead=nil end
-    for _,b in ipairs(D.buffs) do
+    for _,b in ipairs(self:AllBuffs()) do
         if b.class=="ALL" or b.class==self.class then
             local s=states[b.key] or {};states[b.key]=s
             if b.kind=="aura" or b.kind=="food" or b.kind=="active" then
@@ -627,7 +638,8 @@ end
 function M:WarnAt(b,s)
     if b.poison then return self.db.poisonWarn*60 end
     local duration=(s and s.duration) or b.duration
-    local minutes=self.db.warnMinutes
+    -- Custom entries have their own Warn before expiry.
+    local minutes=b.custom and (b.warn or 0) or self.db.warnMinutes
     -- A fixed time that would cover half the buff or more falls back to automatic,
     -- so short buffs (Battle Shout, Inner Fire) never warn from the moment they're cast.
     if minutes>0 and (not duration or minutes*60<duration*0.5) then return minutes*60 end
@@ -641,13 +653,15 @@ function M:Evaluate()
     local inGroup=self:InGroup()
     -- Aura timers are estimates whenever auras can't be read now (combat, restrictions).
     local estimating=self:InCombat() or not self.readable
-    for _,b in ipairs(D.buffs) do
+    for _,b in ipairs(self:AllBuffs()) do
         if b.kind=="carrot" then
             -- Equipment changes are learned out of combat whether or not it reminds.
             if not self:InCombat() then self:TrackTrinkets() end
             local e=self:Applicable(b) and self:CarrotEntry(b)
-            if e then out[#out+1]=e end
-        elseif self:Applicable(b) and (not b.groupOnly or inGroup or (b.solo and self.db[b.solo]==true)) then
+            if e then e.home=self:Home(b.key);out[#out+1]=e end
+        -- A custom group buff limited to some classes reminds you only if you are one of them.
+        elseif self:Applicable(b) and (not b.groupOnly or inGroup or (b.solo and self.db[b.solo]==true))
+            and not (b.memberClasses and not b.memberClasses[self.class or ""]) then
             local s=self.states[b.key] or {}
             local auraKind=b.kind=="aura" or b.kind=="food" or b.kind=="active" or b.kind=="group"
             local entry={buff=b,key=b.key,state=s,estimated=s.estimated or (estimating and auraKind and s.present~=nil)}
@@ -676,6 +690,7 @@ function M:Evaluate()
                 -- What the click makes when its own item is missing.
                 if entry.resource~="none" and entry.status~="ok" and self.MakeFor then entry.make=self:MakeFor(b) end
                 entry.who=s.who
+                entry.home=self:Home(b.key)
                 out[#out+1]=entry
             end
         end
@@ -768,15 +783,20 @@ function M:InGroup()
     return Truthy(IsInGroup) or Truthy(IsInRaid) or (Number(Call(GetNumGroupMembers),1) and Call(GetNumGroupMembers)>0) or false
 end
 -- ignoreMounted: everything but Hide While Mounted (the carrot reminder is for mounts).
-function M:PlaceAllowed(ignoreMounted)
+-- rec: a custom bar's display uses its own Where and Show (group size); While
+-- resting, mounted and dead are module-wide.
+function M:PlaceAllowed(ignoreMounted,rec)
     local db=self.db
+    local bar=rec and rec.bar
     local inside,kind=Call(IsInInstance)
     local place="world"
     if Public(inside) and inside==true and Public(kind) then
         if kind=="party" or kind=="scenario" then place="dungeon" elseif kind=="raid" then place="raid"
         elseif kind=="pvp" or kind=="arena" then place="battleground" end
     end
-    if not db.where[place] then return false end
+    if not (bar and bar.where or db.where)[place] then return false end
+    if bar and bar.group=="raid" and not Truthy(IsInRaid) then return false end
+    if bar and bar.group=="group" and not self:InGroup() then return false end
     local resting=Truthy(IsResting)
     if db.resting=="hide" and resting then return false end
     if db.resting=="only" and not resting then return false end
@@ -785,24 +805,33 @@ function M:PlaceAllowed(ignoreMounted)
     return true
 end
 
--- Entries the display shows now, in catalog order.
-function M:Visible(entries)
+-- When a display shows: the main display (and group watcher) use the module's
+-- When; each custom bar has its own.
+function M:When(rec) return rec and rec.bar and rec.bar.when or self.db.when end
+function M:Look(rec) return rec and rec.bar and rec.bar.look or self.db.look end
+function M:WatchLook(rec) return rec and rec.bar and rec.bar.watchLook or self.db.watchLook end
+
+-- Entries a display shows now, in catalog order. rec: the display (the module
+-- itself is the main display); only entries that live on it are shown.
+function M:Visible(entries,rec)
+    rec=rec or self
     local db=self.db
-    self.suppressed=true
+    rec.suppressed=true
     if not db.show then return {} end
     local combat=self:InCombat()
-    if combat and (db.when=="neededOOC" or db.when=="alwaysOOC") then return {} end
+    local when=self:When(rec)
+    if combat and (when=="neededOOC" or when=="alwaysOOC") then return {} end
     -- Hidden while mounted, except the Carrot on a Stick reminder.
     local carrotOnly=false
-    if not self:PlaceAllowed() then
-        if not self:PlaceAllowed(true) then return {} end
+    if not self:PlaceAllowed(false,rec) then
+        if not self:PlaceAllowed(true,rec) then return {} end
         carrotOnly=true
     end
-    self.suppressed=false
-    local all=db.when=="always" or (db.when=="alwaysOOC" and not combat)
+    rec.suppressed=false
+    local all=when=="always" or (when=="alwaysOOC" and not combat)
     local out={}
     for _,e in ipairs(entries) do
-        if not carrotOnly or e.carrot then
+        if (e.home or self)==rec and (not carrotOnly or e.carrot) then
             local due=e.status=="missing" or e.status=="expiring"
             local hide=e.resource=="none" and db.cant=="hide"
             if (due or (all and e.status~="unknown")) and not hide and not (due and self.dismissed[e.key]) then out[#out+1]=e end
@@ -844,7 +873,7 @@ function M:Update(rescan)
         self:Scan(rescan or not self.lastScan)
     else
         -- Combat: weapons and totems are still read; auras keep their stored end times.
-        for _,b in ipairs(D.buffs) do
+        for _,b in ipairs(self:AllBuffs()) do
             if (b.kind=="weapon" or b.kind=="pet" or b.kind=="totem") and (b.class=="ALL" or b.class==self.class) then
                 local s=self.states[b.key] or {};self.states[b.key]=s
                 if b.kind=="totem" then
@@ -864,10 +893,15 @@ function M:Update(rescan)
     local entries=self:Evaluate()
     for _,e in ipairs(entries) do if e.status=="ok" then self.dismissed[e.key]=nil end end
     self.entries=entries
+    -- One list per display: the main display, then each custom bar.
     local shown=self:Visible(entries)
+    for _,rec in ipairs(self.barRecs or {}) do rec.shown=self:Visible(entries,rec) end
     self:Announce(entries)
     self.shown=shown
-    if self.Render then self:Render(shown) end
+    if self.Render then
+        self:Render(shown)
+        for _,rec in ipairs(self.barRecs or {}) do self:Render(rec.shown,rec) end
+    end
     if self.RenderGroup then self:RenderGroup() end
     if self.LayoutSecure then self:LayoutSecure() end
     if self.LayoutTabs then self:LayoutTabs() end
@@ -877,12 +911,20 @@ end
 -- Tracks what is due whether or not it is on screen, so dismounting or leaving
 -- combat never replays the sound for reminders that were already up.
 function M:Announce(entries)
-    local now={}
-    for _,e in ipairs(entries) do if (e.status=="missing" or e.status=="expiring") and not self.dismissed[e.key] then now[e.key]=true end end
-    local fresh=false
-    if self.announced then for key in pairs(now) do if not self.announced[key] then fresh=true end end end
+    local now,homes={},{}
+    for _,e in ipairs(entries) do
+        if (e.status=="missing" or e.status=="expiring") and not self.dismissed[e.key] then now[e.key]=true;homes[e.key]=e.home or self end
+    end
+    -- Each display's own Sound switch counts for the reminders on it.
+    local sound=false
+    if self.announced then
+        for key in pairs(now) do
+            local rec=homes[key]
+            if not self.announced[key] and not rec.suppressed and self:Look(rec).sound then sound=true end
+        end
+    end
     self.announced=now
-    if fresh and not self.suppressed and self.db.look.sound and not self.previewing and not self.editing then
+    if sound and not self.previewing and not self.editing then
         local sound=SOUNDKIT and SOUNDKIT.RAID_WARNING
         if sound then pcall(PlaySound,sound,"Master") end
     end
@@ -903,7 +945,7 @@ function M:OnSpellCast(unit,guid,spell)
         local drop=self.foodDrop
         if drop and now-drop.at<=8 then self:SetLastUsed("food",drop.id);self.foodDrop=nil;self.ateAt=nil end
     end
-    for _,b in ipairs(D.buffs) do
+    for _,b in ipairs(self:AllBuffs()) do
         if b.class==self.class or b.class=="ALL" then
             local s=self.states[b.key]
             local hit=false
@@ -914,6 +956,8 @@ function M:OnSpellCast(unit,guid,spell)
                 local chain=self:ChainFor(b)
                 if chain then for _,id in ipairs(chain) do hit=hit or id==spell end end
                 if not hit and b.kind=="active" then hit=detectSets[b.key][spell]==true end
+                -- Custom buffs: any rank, matched by name.
+                if not hit and b.custom and b.names and name then hit=b.names[name]==true end
             end
             -- A group buff cast on someone else restarts their timer, not yours.
             local target=self.castTarget
@@ -934,16 +978,19 @@ end
 
 -- Layout samples ----------------------------------------------------------------
 
-function M:Samples()
+function M:Samples(rec)
+    rec=rec or self
     local out={}
-    for _,b in ipairs(D.buffs) do
+    for _,b in ipairs(self:AllBuffs()) do
         -- Layout samples show the carrot only to a character who has one.
-        if (b.class==self.class or b.class=="ALL") and b.kind~="totem" and self.db.buffs[b.key] and (b.kind~="carrot" or self:Applicable(b)) then
+        local own=b.custom or (b.kind=="totem" and rec~=self) or (b.kind~="totem" and self.db.buffs[b.key])
+        if (b.class==self.class or b.class=="ALL") and own and self:Home(b.key)==rec and (b.kind~="carrot" or self:Applicable(b)) then
             out[#out+1]={buff=b,key=b.key,state={},status=#out==0 and "missing" or "expiring",left=(#out+1)*60,sample=true,resource="ok"}
             if #out>=4 then break end
         end
     end
-    if #out==0 then out[1]={buff=D.byKey.food,key="food",state={},status="missing",sample=true,resource="ok"} end
+    -- Nothing to sample: a stand-in, so the display can still be placed.
+    if #out==0 then out[1]={buff=D.byKey.food,key="food",state={},status="missing",sample=true,resource="ok",placeholder=true} end
     return out
 end
 
@@ -972,6 +1019,11 @@ function M:OnEvent(event,a,b,c,d)
     if (event=="UNIT_INVENTORY_CHANGED" or event=="UNIT_PET") and not (Public(a) and a=="player") then return end
     -- A carried item's details arrived: read the bags again (once per burst).
     if event=="ITEM_DATA_LOAD_RESULT" then
+        -- A custom bar's item details arrived: names, icons and its aura.
+        if Public(a) and self.customItems and self.customItems[a] then
+            self.customItems[a]=nil
+            self:RebuildCustom();self:Update()
+        end
         local bag=Public(a) and self.bagPending and self.bagPending[a]
         if not bag then return end
         self.bagPending[a]=nil
@@ -1001,6 +1053,7 @@ function M:OnEvent(event,a,b,c,d)
         -- Anything a combat login or reload postponed: click buttons and Layout registration.
         if self.secureAvailable==nil and self.CreateSecure then self:CreateSecure() end
         self.registerTries=0
+        if self.barsPending and self.SyncBars then self:SyncBars() end
         if self.ThawSecure then self:ThawSecure() end
     end
     if event=="PLAYER_REGEN_DISABLED" then
@@ -1031,6 +1084,7 @@ function M:OnInitialize()
     self.Initialize(self.db)
     self.states,self.dismissed,self.entries,self.shown={},{},{},{}
     self.class=self:PlayerClass()
+    if self.RebuildCustom then self:RebuildCustom() end
 end
 
 function M:OnEnable()
@@ -1039,6 +1093,7 @@ function M:OnEnable()
     self:RefreshKnowledge()
     if self.CreateDisplay then self:CreateDisplay() end
     if self.CreateSecure then self:CreateSecure() end
+    if self.SyncBars then self:SyncBars() end
     self.events=self.events or CreateFrame("Frame")
     for _,event in ipairs(EVENTS) do
         if event=="UNIT_AURA" then pcall(self.events.RegisterEvent,self.events,event)
