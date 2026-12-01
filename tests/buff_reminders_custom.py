@@ -289,6 +289,7 @@ B:CloseMenu();assert(B:MainAdd('paladinAura') and B:Home('paladinAura')==B,'Pala
 MenuRow('New Empty Bar').scripts.OnClick(MenuRow('New Empty Bar'))
 local barId=B:BuilderBar();local bar=B:FindBar(barId)
 assert(bar and bar.name=='New Bar 3' and #bar.entries==0 and bd.picker:IsShown(),'a new bar opens the picker')
+assert(bd.host.title:IsShown() and bd.host.title:GetText()=='NEW BAR 3' and bd.host.title:GetParent()==bd.stage,'the title: small, unscaled, top center of the preview')
 assert(bd:CountText()=='3 of 8 Bars' and bd.host.empty:IsShown(),'empty bar message')
 local function PickRow(text)
     bd.picker.search:SetText(text);bd:FillPicker()

@@ -246,7 +246,9 @@ sample is picked, and the fold plus beside its title shrinks it to its head row.
   first, then each custom bar with its count, marked **Off** when off),
   **Create** → **New Empty Bar**, and **From Preset** (see [Presets](#presets)).
 - **Preview**: the selected bar drawn with its real look across the whole
-  preview. In its corners: top left **Where** (a dropdown reading e.g. **Where:
+  preview, its title (custom bars with **Bar Title** on) small at the top center.
+  An empty bar shows its **+** at real size with "Empty bar. Press + to add its
+  first reminder." under it. In its corners: top left **Where** (a dropdown reading e.g. **Where:
   Everywhere** or **Where: Open World +1**; its list has a check beside
   **Everywhere**, **Open World**, **Dungeons**, **Raids** and **Battlegrounds**,
   stays open while you pick, and picking one place from Everywhere keeps only it;
@@ -298,12 +300,37 @@ sample is picked, and the fold plus beside its title shrinks it to its head row.
 
 ### Settings below the builder
 
-Three tabs under the builder: **Icon**, **Text** and **General**. Only the
-selected tab's sections show (one scroll; the tab is remembered for the
-session), and a settings search switches to the tab of the setting it finds.
+Three tabs under the builder: **General** (selected first), **Icon** and
+**Text**. Only the selected tab's sections show (one scroll; the tab is
+remembered for the session), and a settings search switches to the tab of the setting it finds.
 Each section folds with the sidebar's spinning plus. **Icon**, **Text**, **Glow &
 Sound** and **Bar** edit the bar picked in the builder; the rest are
 module-wide unless noted.
+
+**General** tab:
+
+- **Reminders**: **Time Reminder**, **Charge Reminder**, **Left-Click
+  Reapplies**, **Right-Click Dismisses**, **Left-Click Makes One**, **Warn
+  Before Expiry**, **Can't Apply It** (**Dim the Reminder**, **Hide the
+  Reminder**); Shamans **Several Totems Missing**; Rogues **Poison Warn Before
+  Expiry** (1–20 min) and **Poison Warn at Charges** (5–25); Warlocks
+  **Soulstone When Solo**; **Restore Dismissed**.
+- **Glow & Sound**: **Glow** (as in Alerts), **Glow Style** (**Border Pulse**,
+  **PTG Glow**, **Pixel**, **Blizzard Proc** when the client has its art; no
+  other addon needed), **Glow Color**, **Sound** (**None**, the game's raid
+  warning, ready check, alarm and whisper sounds when present, and every
+  LibSharedMedia sound). A sound plays once when a reminder appears.
+- **Visibility**: custom bars **When to Show** and **Classes** (none chosen:
+  every class); **While Resting** (**Show**, **Hide**, **Only While Resting**),
+  **Hide While Mounted**, **Hide While Dead**.
+- **Group Watcher** (main display): **Watch My Buffs on Group Members**,
+  **Watcher Shows** (**Icons with Names**, **List**), **Customize Group
+  Watcher**.
+- **Bar**: custom bars **Bar Name** (Enter saves) and **Bar Title**; the main
+  display **Show As** (**Icons**, **Text**); **Use Bar Default** (the bar's look
+  back to Bar Default; icons' own settings are kept), **Move in Layout**, and for
+  custom bars **Turn Bar Off** / **Turn Bar On** and **Delete Bar** (asks once
+  more: **Click Again to Delete**).
 
 **Icon** tab:
 
@@ -332,31 +359,6 @@ module-wide unless noted.
   Hand Labels: **Label Text** (**MH / OH**, **Main Hand / Off Hand**). Texts
   sharing an inside position stack; a centered time moves clear of a corner
   charge count. Totems say **Missing**.
-
-**General** tab:
-
-- **Reminders**: **Time Reminder**, **Charge Reminder**, **Left-Click
-  Reapplies**, **Right-Click Dismisses**, **Left-Click Makes One**, **Warn
-  Before Expiry**, **Can't Apply It** (**Dim the Reminder**, **Hide the
-  Reminder**); Shamans **Several Totems Missing**; Rogues **Poison Warn Before
-  Expiry** (1–20 min) and **Poison Warn at Charges** (5–25); Warlocks
-  **Soulstone When Solo**; **Restore Dismissed**.
-- **Glow & Sound**: **Glow** (as in Alerts), **Glow Style** (**Border Pulse**,
-  **PTG Glow**, **Pixel**, **Blizzard Proc** when the client has its art; no
-  other addon needed), **Glow Color**, **Sound** (**None**, the game's raid
-  warning, ready check, alarm and whisper sounds when present, and every
-  LibSharedMedia sound). A sound plays once when a reminder appears.
-- **Visibility**: custom bars **When to Show** and **Classes** (none chosen:
-  every class); **While Resting** (**Show**, **Hide**, **Only While Resting**),
-  **Hide While Mounted**, **Hide While Dead**.
-- **Group Watcher** (main display): **Watch My Buffs on Group Members**,
-  **Watcher Shows** (**Icons with Names**, **List**), **Customize Group
-  Watcher**.
-- **Bar**: custom bars **Bar Name** (Enter saves) and **Bar Title**; the main
-  display **Show As** (**Icons**, **Text**); **Use Bar Default** (the bar's look
-  back to Bar Default; icons' own settings are kept), **Move in Layout**, and for
-  custom bars **Turn Bar Off** / **Turn Bar On** and **Delete Bar** (asks once
-  more: **Click Again to Delete**).
 
 ### Bar Default
 
@@ -500,9 +502,9 @@ Built on `feature/buff-reminders-builder`, one commit per stage:
 - [x] Builder pinned above the settings; Bar menu, Condition, Most Urgent
   Only, Bar On, Where, Zoom, Sample, + picker, drag to reorder.
 - [x] Slot popout: Reminder, Application and Alerts.
-- [x] Settings in three tabs: Icon (Icons, Border), Text (Text, Time Text,
-  Charge Text, State Text, Hand Labels), General (Reminders, Glow & Sound,
-  Visibility, Group Watcher, Bar); the look moved off the Layout card.
+- [x] Settings in three tabs: General (Reminders, Glow & Sound, Visibility,
+  Group Watcher, Bar), Icon (Icons, Border), Text (Text, Time Text, Charge
+  Text, State Text, Hand Labels); the look moved off the Layout card.
 - [x] Mock tests (`tests/buff_reminders_builder.py` and the updated Buff
   Reminders tests); smoke test.
 - [ ] In-game checks B48–B63 (needs the player).
@@ -654,5 +656,5 @@ Fear Ward), `python tests/smoke.py`, the full suite and
 | B60 Ammo opt-in | Builder **+** | As a Warrior or Rogue, look for **Ammo**; pick it | Out of combat | Not on the display by default; after picking it, it tracks your equipped ammo |
 | B61 Builder in combat | Builder with a popout open | Pull a mob | Enter combat | The popout closes and the builder's controls are disabled until combat ends |
 | B62 Search a reminder | Window header search | Type **arcane intellect** (or one of your reminders) and pick the Buff Reminders result | Out of combat | The page opens with that reminder's popout on **Application** (or says it is off and to add it with +) |
-| B63 Settings tabs | `/ptg` → sidebar **Buff Reminders**, the tabs under the builder | Click **Icon**, **Text**, **General**; then search **font** in the window header and pick the Buff Reminders result | Out of combat | Each tab shows only its sections (Icon: Icons, Border; Text: Text, Time Text, Charge Text, State Text, Hand Labels; General: Reminders, Glow & Sound, Visibility, Group Watcher, Bar) and starts at the top; the search switches to **Text** and flashes **Font** |
+| B63 Settings tabs | `/ptg` → sidebar **Buff Reminders**, the tabs under the builder | Click **General**, **Icon**, **Text**; then search **font** in the window header and pick the Buff Reminders result | Out of combat | Each tab shows only its sections (General, selected first: Reminders, Glow & Sound, Visibility, Group Watcher, Bar; Icon: Icons, Border; Text: Text, Time Text, Charge Text, State Text, Hand Labels) and starts at the top; the search switches to **Text** and flashes **Font** |
 | B15 Food aura | (display on screen) | Eat a Forever food; if the Food buff reminder stays, run `/run for i=1,40 do local a=C_UnitAuras.GetAuraDataByIndex("player",i,"HELPFUL") if not a then break end print(a.name,a.spellId) end` | Out of combat | The reminder clears once fed; otherwise report the printed food aura name and ID |

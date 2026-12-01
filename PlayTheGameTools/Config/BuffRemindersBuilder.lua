@@ -222,9 +222,12 @@ function M:CreateBuilder(page)
     if viewport.SetClipsChildren then viewport:SetClipsChildren(true) end
     local host=CreateFrame("Frame",nil,viewport);host:SetSize(10,10);host:SetPoint("CENTER")
     host.icons={}
-    host.title=host:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");host.title:Hide()
+    -- The bar's title: small and unscaled, at the top center of the preview.
+    host.title=W.Label(stage,"",nil,0,0,260,T.secondary);host.title:SetJustifyH("CENTER");host.title:SetWordWrap(false)
+    addon.Media:BindInterfaceFont(host.title,GameFontHighlight,T.fontSize.small);host.title:Hide()
     host.more=host:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");host.more:Hide()
-    host.empty=W.Label(viewport,"Empty bar. Press + to add its first reminder.",nil,0,0,260,T.muted);host.empty:Hide()
+    host.empty=W.Label(viewport,"Empty bar. Press + to add its first reminder.",nil,0,0,360,T.muted)
+    host.empty:SetJustifyH("CENTER");host.empty:SetWordWrap(false);host.empty:Hide()
     builder.stage,builder.viewport,builder.host=stage,viewport,host
     local marker=host:CreateTexture(nil,"OVERLAY",nil,7);marker:SetColorTexture(T.primary[1],T.primary[2],T.primary[3],1);marker:Hide()
     builder.marker=marker
@@ -248,7 +251,7 @@ function M:CreateBuilder(page)
 
     -- Where: a dropdown listing Everywhere and each place with a check; picks
     -- stay open so several places can be switched in one go.
-    local whereButton=W.Button(area,"",150,22,"secondary");whereButton.label:SetWordWrap(false)
+    local whereButton=W.Button(area,"",150,22);whereButton.label:SetWordWrap(false)
     local whereMenu=W.Popup(whereButton,200,24+5*26);W.Texture(whereMenu,"Window")
     local where={}
     for i,p in ipairs({{"all","Everywhere"},PLACES[1],PLACES[2],PLACES[3],PLACES[4]}) do
@@ -337,7 +340,7 @@ function M:CreateBuilder(page)
                 local ok,id,skipped=self:NewBarFromPreset(preset.id)
                 if ok then
                     builder:Select(id)
-                    builder:Status("Made "..preset.name.."."..((skipped and #skipped>0) and (" Left where they are: "..table.concat(skipped,", ")..".") or ""))
+                    builder:Status((skipped and #skipped>0) and ("Left where they are: "..table.concat(skipped,", ")..".") or nil)
                 end
             end}
         end
@@ -425,7 +428,7 @@ function M:CreateBuilder(page)
         local left,right=0,width
         local pickW=math.min(320,math.max(250,width*0.42))
         stage:SetShown(not folded)
-        for _,r in ipairs({whereButton,tag,zoomLabel,fit,sampleLabel,sample}) do r:SetShown(not folded) end
+        for _,r in ipairs({whereButton,zoomLabel,fit,sampleLabel,sample}) do r:SetShown(not folded) end
         for _,c in ipairs(zooms) do c:SetShown(not folded) end
         if folded then whereMenu:Hide() end
         if vertical then left=VERT_W+16 end
@@ -463,9 +466,10 @@ function M:CreateBuilder(page)
         if vertical then stageTop,stageLeft,stageRight,stageBottom=0,0,VERT_W,height-2
         else stageTop,stageLeft,stageRight,stageBottom=headH,0,right,headH+STAGE_H end
         stage:ClearAllPoints();stage:SetPoint("TOPLEFT",area,"TOPLEFT",stageLeft,-stageTop);stage:SetSize(stageRight-stageLeft,stageBottom-stageTop)
-        tag:ClearAllPoints()
-        if vertical then tag:SetPoint("TOPLEFT",area,"TOPLEFT",6,-6);tag:SetWidth(VERT_W-12);tag:SetJustifyH("LEFT");tag:Show()
-        else tag:Hide() end
+        tag:Hide()
+        -- Corner controls draw above the preview's background.
+        for _,f in ipairs({whereButton,sample}) do f:SetFrameLevel(stage:GetFrameLevel()+6) end
+        for _,c in ipairs(zooms) do c:SetFrameLevel(stage:GetFrameLevel()+6) end
         local whereW=whereButton:GetWidth()
         local zoomW=0;for _,c in ipairs(zooms) do zoomW=zoomW+c:Fit()+4 end
         local sampleW=sample:GetWidth()
@@ -533,9 +537,9 @@ function M:CreateBuilder(page)
         local slotW=width+extra
         local n=#list+((M:Mode(rec)=="single") and 0 or 1)
         local titleH=0
-        if barId and look.title and rec.bar then
-            host.title:SetText(string.upper(M:BarName(rec.bar)));host.title:ClearAllPoints();host.title:SetPoint("TOPLEFT",0,0);host.title:Show()
-            titleH=14
+        local titled=barId and look.title and rec.bar
+        if titled then
+            host.title:SetText(string.upper(M:BarName(rec.bar)));host.title:ClearAllPoints();host.title:SetPoint("TOP",stage,"TOP",0,-10);host.title:Show()
         end
         local cellW,cellH=slotW+gap,top+height+bottom+gap
         local frameW=vertical and slotW or math.max(1,n*slotW+(n-1)*gap)
@@ -565,7 +569,6 @@ function M:CreateBuilder(page)
         if more>0 then host.more:SetText("+"..more.." More");host.more:ClearAllPoints();host.more:SetPoint("LEFT",host,"RIGHT",6,0);host.more:Show() end
         host:SetSize(frameW+(more>0 and 50 or 0),frameH+titleH)
         host.empty:SetShown(#list==0)
-        if #list==0 then host.empty:ClearAllPoints();host.empty:SetPoint("BOTTOM",viewport,"BOTTOM",0,6) end
         -- Zoom: the chosen step when it fits, else the largest that does; below 1x only if 1x doesn't fit.
         local vw,vh=viewport:GetWidth(),viewport:GetHeight()
         local hw,hh=host:GetWidth(),host:GetHeight()
@@ -574,17 +577,25 @@ function M:CreateBuilder(page)
             -- The largest size that fits, kept clear of the Zoom chips in the bottom-left
             -- corner: a bar both tall and wide enough to reach them gets the larger of
             -- "above them" and "beside them".
+            -- A title takes a line at the top center: the bar sits below it.
+            if titled then vh=vh-20 end
             local most=math.min((vw-8)/hw,(vh-8)/hh)
             local footW=self.footW or 0
             if footW>0 and hh*most>vh-2*FOOT_H and hw*most>vw-2*footW then
                 most=math.max(math.min(most,(vh-2*FOOT_H-4)/hh),math.min(most,(vw-2*footW-8)/hw))
             end
             most=math.max(0.2,most)
+            -- An empty bar shows its + at real size, with the note under it.
+            if #list==0 then most=math.min(most,1) end
             zoom=math.min(self.zoom,most)
             for _,c in ipairs(zooms) do c:SetEnabled(c.zoom==1 or c.zoom<=most+0.001);c:SetSelected(c.zoom==self.zoom) end
         end
         host:SetScale(zoom)
-        host:ClearAllPoints();host:SetPoint("CENTER",viewport,"CENTER",0,0)
+        local y=(titled and -10 or 0)+(#list==0 and 8 or 0)
+        host:ClearAllPoints();host:SetPoint("CENTER",viewport,"CENTER",0,y/zoom)
+        if #list==0 then
+            host.empty:ClearAllPoints();host.empty:SetPoint("TOP",viewport,"CENTER",0,y-(host:GetHeight()*zoom)/2-6)
+        end
         fit:SetText(zoom<self.zoom-0.001 and ("Fit "..(math.floor(zoom*10)/10).."x") or "")
         -- Icons repainted at the new scale snap their borders to it.
         if zoom~=self.paintedZoom then self.paintedZoom=zoom;for i,e in ipairs(list) do M:PaintIcon(i,e,true,rec) end end

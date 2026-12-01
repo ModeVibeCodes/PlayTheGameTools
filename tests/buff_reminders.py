@@ -132,11 +132,11 @@ assert(table.concat(titles,'|')=='Icons|Border|Text|Time Text|Charge Text|State 
 local tabs={};for _,sec in ipairs(page.sections) do tabs[#tabs+1]=sec.tab end
 assert(table.concat(tabs,',')=='icon,icon,text,text,text,text,text,general,general,general,general,general','sections per tab')
 local strip=page.tabStrip
-assert(strip and strip.buttons[1].label:GetText()=='Icon' and strip.buttons[2].label:GetText()=='Text' and strip.buttons[3].label:GetText()=='General','Icon, Text, General')
-assert(page.selectedTab=='icon' and strip.buttons[1].selected and page.sections[1].header:IsShown() and not page.sections[3].header:IsShown(),'Icon tab first')
-strip.buttons[3].scripts.OnClick(strip.buttons[3])
-assert(page.selectedTab=='general' and B.configTab=='general' and strip.buttons[3].selected and not strip.buttons[1].selected,'General selected')
-assert(page.sections[8].header:IsShown() and not page.sections[1].header:IsShown(),'only General sections show')
+assert(strip and strip.buttons[1].label:GetText()=='General' and strip.buttons[2].label:GetText()=='Icon' and strip.buttons[3].label:GetText()=='Text','General, Icon, Text')
+assert(page.selectedTab=='general' and strip.buttons[1].selected and page.sections[8].header:IsShown() and not page.sections[1].header:IsShown(),'General tab first')
+strip.buttons[2].scripts.OnClick(strip.buttons[2])
+assert(page.selectedTab=='icon' and B.configTab=='icon' and strip.buttons[2].selected and not strip.buttons[1].selected,'Icon selected')
+assert(page.sections[1].header:IsShown() and not page.sections[8].header:IsShown(),'only Icon sections show')
 local fontEntry;for _,e in ipairs(page.searchEntries) do if e.label=='Font' then fontEntry=e end end
 page:Reveal(fontEntry)
 assert(page.selectedTab=='text' and fontEntry.row:IsShown(),'a search hit switches to its tab')

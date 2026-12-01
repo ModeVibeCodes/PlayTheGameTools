@@ -136,7 +136,7 @@ function M:CreateConfigPage(parent)
         page.buffControls["Fine Tune:"..kx]={buttons=buttons,readout=readout,reset=reset}
     end
 
-    -- Three tabs, one scroll each: Icon, Text and General (Config/Pages.lua
+    -- Three tabs, one scroll each: General, Icon and Text (Config/Pages.lua
     -- page:SelectTab). Sections still fold; tighter gaps between them.
     page.sectionGap=18
 
@@ -367,7 +367,7 @@ function M:CreateConfigPage(parent)
     local strip=CreateFrame("Frame",nil,page);strip:SetHeight(26)
     strip.line=W.Fill(strip,T.line,"BORDER");strip.line:ClearAllPoints();strip.line:SetPoint("BOTTOMLEFT");strip.line:SetPoint("BOTTOMRIGHT");strip.line:SetHeight(1)
     strip.buttons={}
-    for i,tab in ipairs({{"icon","Icon"},{"text","Text"},{"general","General"}}) do
+    for i,tab in ipairs({{"general","General"},{"icon","Icon"},{"text","Text"}}) do
         local b=W.Button(strip,tab[2],92,24,"tab");b.id=tab[1]
         b:SetPoint("BOTTOMLEFT",(i-1)*96,1)
         b:SetScript("OnClick",function() self.configTab=b.id;page:SelectTab(b.id) end)
@@ -376,7 +376,7 @@ function M:CreateConfigPage(parent)
     page.tabStrip=strip
     page.onTabChanged=function(id) for _,b in ipairs(strip.buttons) do b:SetSelected(b.id==id) end end
     page:Finish()
-    page:SelectTab(self.configTab or "icon")
+    page:SelectTab(self.configTab or "general")
     -- Groups' visibility depends on the selected bar: lay out again on refresh.
     page.refreshers[#page.refreshers+1]=function() page:Layout() end
     return page

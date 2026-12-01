@@ -20,7 +20,7 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
   charges top right; **Missing** / **Expiring** under the icon. Every text has
   nine positions, Fine Tune and its own color; borders can use SharedMedia;
   four glows (Border Pulse, PTG Glow, Pixel, Blizzard Proc) and sounds, off by
-  default. Settings sit in three tabs, **Icon**, **Text** and **General**, in
+  default. Settings sit in three tabs, **General**, **Icon** and **Text**, in
   sections that fold with the sidebar's spinning plus.
 - **Settings pages**: the group name above each page title is gone (the
   sidebar shows it), so pages start higher. Slider fills now end at the
