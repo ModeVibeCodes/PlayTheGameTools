@@ -381,4 +381,4 @@ Run `python tests/buff_reminders.py` with the full suite. New TOC files
 (`Modules/BuffReminders*.lua`, `Config/BuffReminders.lua`): restart the client
 once, then `/reload` OOC. The module is off by default; turn it on from sidebar
 **Buff Reminders**. Mock checks only; use the
-[in-game checklist](docs/BUFF_REMINDERS.md#in-game-checks) (B1–B62). Custom bars: `python tests/buff_reminders_custom.py`; checks B36–B47. Reminder bar builder, Bar Default and the new reminders: `python tests/buff_reminders_builder.py`; checks B48–B62 (new TOC files: restart the client first).
+[in-game checklist](docs/BUFF_REMINDERS.md#in-game-checks) (B1–B63). Custom bars: `python tests/buff_reminders_custom.py`; checks B36–B47. Reminder bar builder, Bar Default and the new reminders: `python tests/buff_reminders_builder.py`; checks B48–B63 (new TOC files: restart the client first).

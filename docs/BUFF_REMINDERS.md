@@ -505,7 +505,7 @@ Built on `feature/buff-reminders-builder`, one commit per stage:
   Visibility, Group Watcher, Bar); the look moved off the Layout card.
 - [x] Mock tests (`tests/buff_reminders_builder.py` and the updated Buff
   Reminders tests); smoke test.
-- [ ] In-game checks B48–B60 (needs the player).
+- [ ] In-game checks B48–B63 (needs the player).
 
 ## Carrot on a Stick
 
@@ -654,4 +654,5 @@ Fear Ward), `python tests/smoke.py`, the full suite and
 | B60 Ammo opt-in | Builder **+** | As a Warrior or Rogue, look for **Ammo**; pick it | Out of combat | Not on the display by default; after picking it, it tracks your equipped ammo |
 | B61 Builder in combat | Builder with a popout open | Pull a mob | Enter combat | The popout closes and the builder's controls are disabled until combat ends |
 | B62 Search a reminder | Window header search | Type **arcane intellect** (or one of your reminders) and pick the Buff Reminders result | Out of combat | The page opens with that reminder's popout on **Application** (or says it is off and to add it with +) |
+| B63 Settings tabs | `/ptg` → sidebar **Buff Reminders**, the tabs under the builder | Click **Icon**, **Text**, **General**; then search **font** in the window header and pick the Buff Reminders result | Out of combat | Each tab shows only its sections (Icon: Icons, Border; Text: Text, Time Text, Charge Text, State Text, Hand Labels; General: Reminders, Glow & Sound, Visibility, Group Watcher, Bar) and starts at the top; the search switches to **Text** and flashes **Font** |
 | B15 Food aura | (display on screen) | Eat a Forever food; if the Food buff reminder stays, run `/run for i=1,40 do local a=C_UnitAuras.GetAuraDataByIndex("player",i,"HELPFUL") if not a then break end print(a.name,a.spellId) end` | Out of combat | The reminder clears once fed; otherwise report the printed food aura name and ID |

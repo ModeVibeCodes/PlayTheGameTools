@@ -12,7 +12,7 @@ only) and `mainOrder`, validated by `BuffRemindersData.InitializeSlots`; bar
 to Bar Default once at load (approved: the look had not shipped); nothing else
 is reset. `page:Section(title,desc,"fold")` and `page:Group(title,{rule=true})`
 (Config/Pages.lua) add folding sections and fading separator lines for any
-page. Tests: `tests/buff_reminders_builder.py`; in-game checks B48-B62 in
+page. Tests: `tests/buff_reminders_builder.py`; in-game checks B48-B63 in
 [Buff Reminders](BUFF_REMINDERS.md#in-game-checks). Native confirmation is
 pending; new TOC files: restart the client once.
 
