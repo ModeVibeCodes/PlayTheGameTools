@@ -42,7 +42,8 @@ local function Valid(self,mutate)
     return true
 end
 function M:SetOption(key,value)
-    if not self:CanConfigure() or key=="buffs" or key=="totems" or key=="choices" or key=="where" or key=="look" or key=="watchLook" or key=="custom" then return false end
+    if not self:CanConfigure() or key=="buffs" or key=="totems" or key=="choices" or key=="where" or key=="look" or key=="watchLook" or key=="custom"
+        or key=="slots" or key=="mainOrder" then return false end
     if self.db[key]==nil or value==nil then return false end
     if not Valid(self,function(db) db[key]=value end) then return false end
     self:Changed();return true
@@ -168,6 +169,9 @@ function M:Applicable(b)
     if b.kind=="food" or b.key=="elixir" or b.key=="weaponOil" then return true end
     if b.poison or b.key=="weaponStone" then return true end
     if b.key=="soulstone" then return self:Best(D.chains.createSoulstone)~=nil or self:BestItem(D.items.soulstone)~=nil end
+    -- A carried item you can make (Healthstone, mana gem): once you know the spell or carry one.
+    if b.kind=="bagitem" then return self:Best(self:ChainFor(b))~=nil or self:BestItem(D.items[b.items])~=nil end
+    if b.kind=="ammo" then return true end
     if b.kind=="active" then
         for _,id in ipairs(b.detect) do if self:Known(id) then return true end end
         return false
@@ -201,6 +205,12 @@ function M:Resource(b)
         if self:BestItem(D.items.soulstone) then return "ok" end
         if self:ItemCount(D.items.soulShard[1])>0 and self:Best(D.chains.createSoulstone) then return "ok" end
         return "none"
+    end
+    if b.kind=="ammo" then return "ok" end
+    -- A Healthstone costs a Soul Shard; a mana gem costs mana (the check below).
+    if b.kind=="bagitem" then
+        if self:BestItem(D.items[b.items]) then return "ok" end
+        if b.resource=="reagent" and self:ItemCount(D.items.soulShard[1])<=0 then return "none" end
     end
     local spell
     if b.kind=="totem" then
@@ -319,6 +329,27 @@ function M:ReadTotem(b)
     if not match then return {missing=true} end
     local expires=Number(start,0.001) and Number(duration,0.001) and start+duration or nil
     return {expires=expires,icon=Public(icon) and icon or nil}
+end
+
+-- Equipped ammo: {present, charges=count}; {missing} with none equipped. Readable in combat.
+function M:ReadAmmo()
+    local ok,item=pcall(GetInventoryItemID or function() error("unavailable") end,"player",D.AMMO_SLOT)
+    if not ok or not Public(item) then return {unknown=true} end
+    if item==nil then return {missing=true} end
+    local count=Call(GetInventoryItemCount,"player",D.AMMO_SLOT)
+    if not Number(count,0,1000000) then return {unknown=true} end
+    if count<=0 then return {missing=true} end
+    return {present=true,charges=count,icon=Call(GetInventoryItemTexture,"player",D.AMMO_SLOT)}
+end
+-- A carried item reminder (Healthstone, mana gem): present while one is in your bags.
+function M:ApplyBagItem(b,s)
+    s.present=self:BestItem(D.items[b.items])~=nil;s.estimated=false
+end
+function M:ApplyAmmo(s)
+    local a=self:ReadAmmo()
+    if a.unknown then return end
+    s.present=a.present==true;s.charges=a.charges;s.estimated=false
+    s.icon=Public(a.icon) and a.icon or nil
 end
 
 -- Foods in your bags (consumable food with a Food item spell) for the food menu,
@@ -622,6 +653,8 @@ function M:Scan(full)
                         for _,rec in ipairs(list) do for _,id in ipairs(b.skipAura) do if rec.id==id then s.present=true end end end
                     end
                 end
+            elseif b.kind=="bagitem" then self:ApplyBagItem(b,s)
+            elseif b.kind=="ammo" then self:ApplyAmmo(s)
             end
         end
     end
@@ -635,11 +668,18 @@ function M:Remaining(s)
     if not s or not s.expires then return nil end
     return s.expires-self:Now()
 end
+-- One reminder's own settings (db.slots[key], set in its popout); a missing
+-- field uses the bar's (Bar Setting).
+function M:Slot(key) local slots=self.db and self.db.slots;return slots and slots[key] end
+function M:SlotValue(key,field) local s=self:Slot(key);if s then return s[field] end end
+
 function M:WarnAt(b,s)
-    if b.poison then return self.db.poisonWarn*60 end
+    local own=self:SlotValue(b.key,"warn")
+    if b.poison and own==nil then return self.db.poisonWarn*60 end
     local duration=(s and s.duration) or b.duration
-    -- Custom entries have their own Warn before expiry.
+    -- Custom entries have their own Warn Before Expiry; any reminder can set one in its popout.
     local minutes=b.custom and (b.warn or 0) or self.db.warnMinutes
+    if own~=nil then minutes=own end
     -- A fixed time that would cover half the buff or more falls back to automatic,
     -- so short buffs (Battle Shout, Inner Fire) never warn from the moment they're cast.
     if minutes>0 and (not duration or minutes*60<duration*0.5) then return minutes*60 end
@@ -678,7 +718,7 @@ function M:Evaluate()
                     local due=false
                     if self.db.timeReminder and left then due=left<=self:WarnAt(b,s) end
                     if self.db.chargeReminder and s.charges then
-                        local limit=b.poison and self.db.poisonCharges or b.charges
+                        local limit=self:SlotValue(b.key,"charges") or (b.poison and self.db.poisonCharges) or b.charges
                         if limit and s.charges<=limit then due=true end
                     end
                     entry.status=due and "expiring" or "ok"
@@ -808,6 +848,35 @@ end
 -- When a display shows: the main display (and group watcher) use the module's
 -- When; each custom bar has its own.
 function M:When(rec) return rec and rec.bar and rec.bar.when or self.db.when end
+-- Most Urgent Only: the main display's Display (Icons, Text, Most Urgent Only), or a bar's own.
+function M:Mode(rec)
+    if rec and rec.bar then return rec.bar.mode=="single" and "single" or "icons" end
+    return self.db.mode
+end
+-- The order reminders show in on a display: a bar's entries in their order; the
+-- main display's db.mainOrder, then the rest in catalog order.
+function M:OrderOf(rec)
+    rec=rec or self
+    local order={}
+    if rec.bar then
+        for i,e in ipairs(rec.bar.entries) do order[e.kind=="builtin" and e.key or ("custom:"..tostring(e.uid))]=i end
+    else
+        for i,key in ipairs(self.db.mainOrder or {}) do order[key]=i end
+    end
+    return order
+end
+function M:SortForDisplay(list,rec)
+    local order=self:OrderOf(rec)
+    local catalog={}
+    for i,b in ipairs(self:AllBuffs()) do catalog[b.key]=i end
+    for i,e in ipairs(list) do e.sortIndex=i end
+    table.sort(list,function(a,b)
+        local oa,ob=order[a.key] or (1000+(catalog[a.key] or a.sortIndex)),order[b.key] or (1000+(catalog[b.key] or b.sortIndex))
+        if oa~=ob then return oa<ob end
+        return a.sortIndex<b.sortIndex
+    end)
+    return list
+end
 function M:Look(rec) return rec and rec.bar and rec.bar.look or self.db.look end
 function M:WatchLook(rec) return rec and rec.bar and rec.bar.watchLook or self.db.watchLook end
 
@@ -819,8 +888,18 @@ function M:Visible(entries,rec)
     rec.suppressed=true
     if not db.show then return {} end
     local combat=self:InCombat()
-    local when=self:When(rec)
-    if combat and (when=="neededOOC" or when=="alwaysOOC") then return {} end
+    local barWhen=self:When(rec)
+    local function OOC(when) return when=="neededOOC" or when=="alwaysOOC" end
+    -- A reminder can set its own Show Condition; the display hides in combat only
+    -- when every reminder on it does.
+    if combat and OOC(barWhen) then
+        local any=false
+        for _,e in ipairs(entries) do
+            local own=(e.home or self)==rec and self:SlotValue(e.key,"when")
+            if own and not OOC(own) then any=true end
+        end
+        if not any then return {} end
+    end
     -- Hidden while mounted, except the Carrot on a Stick reminder.
     local carrotOnly=false
     if not self:PlaceAllowed(false,rec) then
@@ -828,16 +907,23 @@ function M:Visible(entries,rec)
         carrotOnly=true
     end
     rec.suppressed=false
-    local all=when=="always" or (when=="alwaysOOC" and not combat)
+    local inGroup,inRaid=self:InGroup(),Truthy(IsInRaid)
     local out={}
     for _,e in ipairs(entries) do
         if (e.home or self)==rec and (not carrotOnly or e.carrot) then
-            local due=e.status=="missing" or e.status=="expiring"
-            local hide=e.resource=="none" and db.cant=="hide"
-            if (due or (all and e.status~="unknown")) and not hide and not (due and self.dismissed[e.key]) then out[#out+1]=e end
+            local when=self:SlotValue(e.key,"when") or barWhen
+            -- When to Show: Always, Group (party or raid) or Raid.
+            local group=self:SlotValue(e.key,"group")
+            local allowed=not (combat and OOC(when)) and not (group=="group" and not inGroup) and not (group=="raid" and not inRaid)
+            if allowed then
+                local all=when=="always" or (when=="alwaysOOC" and not combat)
+                local due=e.status=="missing" or e.status=="expiring"
+                local hide=e.resource=="none" and db.cant=="hide"
+                if (due or (all and e.status~="unknown")) and not hide and not (due and self.dismissed[e.key]) then out[#out+1]=e end
+            end
         end
     end
-    return out
+    return self:SortForDisplay(out,rec)
 end
 
 -- Dismissed until the next loading screen; a dismissal clears once the buff is fine again.
@@ -874,9 +960,11 @@ function M:Update(rescan)
     else
         -- Combat: weapons and totems are still read; auras keep their stored end times.
         for _,b in ipairs(self:AllBuffs()) do
-            if (b.kind=="weapon" or b.kind=="pet" or b.kind=="totem") and (b.class=="ALL" or b.class==self.class) then
+            if (b.kind=="weapon" or b.kind=="pet" or b.kind=="totem" or b.kind=="bagitem" or b.kind=="ammo") and (b.class=="ALL" or b.class==self.class) then
                 local s=self.states[b.key] or {};self.states[b.key]=s
-                if b.kind=="totem" then
+                if b.kind=="bagitem" then self:ApplyBagItem(b,s)
+                elseif b.kind=="ammo" then self:ApplyAmmo(s)
+                elseif b.kind=="totem" then
                     -- A readable slot is exact; a secret one keeps its estimate.
                     local t=self:ReadTotem(b)
                     if t.missing then s.present=false;s.expires=nil;s.estimated=false
@@ -915,19 +1003,40 @@ function M:Announce(entries)
     for _,e in ipairs(entries) do
         if (e.status=="missing" or e.status=="expiring") and not self.dismissed[e.key] then now[e.key]=true;homes[e.key]=e.home or self end
     end
-    -- Each display's own Sound switch counts for the reminders on it.
-    local sound=false
+    -- Each reminder's Sound (its own, else its bar's) plays once when it appears;
+    -- several at once play the first.
+    local sound
     if self.announced then
         for key in pairs(now) do
             local rec=homes[key]
-            if not self.announced[key] and not rec.suppressed and self:Look(rec).sound then sound=true end
+            if not self.announced[key] and not rec.suppressed then sound=sound or self:SoundFor(key,rec) end
         end
     end
     self.announced=now
-    if sound and not self.previewing and not self.editing then
-        local sound=SOUNDKIT and SOUNDKIT.RAID_WARNING
-        if sound then pcall(PlaySound,sound,"Master") end
+    if sound and not self.previewing and not self.editing then self:PlayReminderSound(sound) end
+end
+-- "none", "kit:<SOUNDKIT name>" or "media:<LibSharedMedia sound>". A bar saved
+-- with the older Sound switch on plays the raid warning.
+function M:SoundFor(key,rec)
+    local own=self:SlotValue(key,"soundName")
+    local look=self:Look(rec)
+    local name=own or look.soundName
+    if (name==nil or name=="none") and own==nil and look.sound then name="kit:RAID_WARNING" end
+    if name and name~="none" then return name end
+end
+function M:PlayReminderSound(name)
+    if type(name)~="string" then return false end
+    local kit=name:match("^kit:([%w_]+)$")
+    if kit then
+        local id=SOUNDKIT and SOUNDKIT[kit]
+        return id~=nil and (pcall(PlaySound,id,"Master"))
     end
+    if name:sub(1,6)=="media:" then
+        local lib=addon.Media and addon.Media.library
+        local ok,path=pcall(function() return lib and lib:Fetch("sound",name:sub(7),true) end)
+        return ok and path~=nil and (pcall(PlaySoundFile,path,"Master"))
+    end
+    return false
 end
 
 -- Your own casts are visible in combat: a reapplied buff restarts its timer.

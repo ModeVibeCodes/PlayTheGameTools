@@ -21,7 +21,7 @@ function M:CustomDB() return self.db and self.db.custom end
 function M:FindBar(id)
     for i,bar in ipairs((self:CustomDB() or {}).bars or {}) do if bar.id==id then return bar,i end end
 end
-function M:BarName(bar) return bar and bar.name~="" and bar.name or "Unnamed bar" end
+function M:BarName(bar) return bar and bar.name~="" and bar.name or "Unnamed Bar" end
 -- Whether a bar shows for this character: switched on, and for its class.
 function M:BarApplies(bar)
     if not bar or not bar.enabled then return false end
@@ -199,19 +199,19 @@ function M:CustomChanged()
 end
 
 local function NewId(custom) local id=custom.nextId;custom.nextId=id+1;return id end
--- A new bar starts with a copy of the main display's look.
 local function CopyLook(look)
     local out={}
     for k,v in pairs(look) do out[k]=type(v)=="table" and {v[1],v[2],v[3]} or v end
     return out
 end
 
+-- A new bar starts on Bar Default (D.LOOK) and the group watcher's tile look.
 function M:NewBar(name)
-    local main,watch=self.db.look,self.db.watchLook
+    local main,watch=D.LOOK,self.db.watchLook
     return self:EditCustom(function(custom)
         if #custom.bars>=D.MAX_BARS then return false end
         local id=NewId(custom)
-        custom.bars[#custom.bars+1]={id=id,name=name or ("New Bar "..(#custom.bars+1)),enabled=true,classes={},when="needed",group="always",
+        custom.bars[#custom.bars+1]={id=id,name=name or ("New Bar "..(#custom.bars+1)),enabled=true,classes={},when="needed",group="always",mode="icons",
             where={world=true,dungeon=true,raid=true,battleground=true},look=CopyLook(main),watchLook=CopyLook(watch),entries={}}
         return id
     end)
@@ -221,6 +221,19 @@ end
 function M:BuiltinForClass(key)
     local b=D.byKey[key]
     return b~=nil and (b.class=="ALL" or b.class==self.class)
+end
+-- The presets the From Preset menu offers: every-class presets and this
+-- character's class's, never another class's.
+function M:Presets()
+    local out={}
+    for _,p in ipairs(D.PRESETS) do
+        if not p.class or p.class==self.class then
+            local any=false
+            for _,key in ipairs(p.keys) do if self:BuiltinForClass(key) then any=true end end
+            if any then out[#out+1]=p end
+        end
+    end
+    return out
 end
 -- A preset: only reminders this character can have; ones placed elsewhere stay put.
 -- Returns ok, id, skipped (names of reminders left where they were).
@@ -235,7 +248,7 @@ function M:NewBarFromPreset(presetId)
             if placed then skipped[#skipped+1]=self:SpecByKey(key).name.." ("..self:BarName(placed)..")" else keys[#keys+1]=key end
         end
     end
-    local main,watch=self.db.look,self.db.watchLook
+    local main,watch=D.LOOK,self.db.watchLook
     local ok,id=self:EditCustom(function(custom,db)
         if #custom.bars>=D.MAX_BARS then return false end
         local id=NewId(custom)
@@ -244,7 +257,7 @@ function M:NewBarFromPreset(presetId)
             entries[#entries+1]={kind="builtin",key=key}
             if type(db.buffs[key])=="boolean" then db.buffs[key]=true end
         end
-        custom.bars[#custom.bars+1]={id=id,name=preset.name,enabled=true,classes=preset.class and {[preset.class]=true} or {},when="needed",
+        custom.bars[#custom.bars+1]={id=id,name=preset.name,enabled=true,classes=preset.class and {[preset.class]=true} or {},when="needed",mode="icons",
             group=preset.show or "always",where={world=true,dungeon=true,raid=true,battleground=true},look=CopyLook(main),watchLook=CopyLook(watch),entries=entries}
         return id
     end)
@@ -252,10 +265,11 @@ function M:NewBarFromPreset(presetId)
 end
 
 function M:DeleteBar(id)
-    local ok=self:EditCustom(function(custom)
+    local ok=self:EditCustom(function(custom,db)
         local _,index=nil,nil
         for i,bar in ipairs(custom.bars) do if bar.id==id then index=i end end
         if not index then return false end
+        for _,e in ipairs(custom.bars[index].entries) do if e.uid then db.slots["custom:"..e.uid]=nil end end
         table.remove(custom.bars,index)
     end)
     -- Its Edit Mode position and style go with it.
@@ -263,8 +277,8 @@ function M:DeleteBar(id)
     return ok
 end
 
--- name | enabled | when | group
-local BAR_KEYS={name=true,enabled=true,when=true,group=true}
+-- name | enabled | when (Show Condition) | group (When to Show) | mode (Most Urgent Only)
+local BAR_KEYS={name=true,enabled=true,when=true,group=true,mode=true}
 function M:SetBarOption(id,key,value)
     if not BAR_KEYS[key] then return false end
     if key=="name" and type(value)=="string" then value=value:gsub("^%s+",""):gsub("%s+$","") end
@@ -305,6 +319,7 @@ function M:SetBarLook(id,which,key,value)
     local check=which=="look" and D.CheckBarLook or D.CheckBarWatchLook
     if not pcall(check,copy,"bar look") then return false end
     bar[which][key]=value
+    self.fitCache=nil
     self:Update()
     if addon.RefreshConfig then addon:RefreshConfig() end
     return true
@@ -339,9 +354,13 @@ function M:AddEntry(id,entry)
     return ok,index
 end
 function M:RemoveEntry(id,index)
-    return (self:EditCustom(function(custom)
+    return (self:EditCustom(function(custom,db)
         for _,bar in ipairs(custom.bars) do
-            if bar.id==id and bar.entries[index] then table.remove(bar.entries,index);return end
+            if bar.id==id and bar.entries[index] then
+                local e=table.remove(bar.entries,index)
+                if e.uid then db.slots["custom:"..e.uid]=nil end
+                return
+            end
         end
         return false
     end))
@@ -447,26 +466,26 @@ end
 function M:EntryInfo(e)
     if e.kind=="builtin" then
         local b=D.byKey[e.key]
-        if not b then return {label=e.key,icon=134400,type="Built-in reminder"} end
+        if not b then return {label=e.key,icon=134400,type="Built-In Reminder"} end
         local icon=self.IconFor and self:IconFor({buff=b,state={}}) or 134400
         local sub
         if b.kind=="totem" then
             local t=D.TotemType(b.element,self.db.totems[b.element])
             sub=t and t.label or "No totem chosen"
         elseif b.party then sub="Watches each group member"
-        elseif b.kind=="weapon" then sub=b.hand==2 and "Off hand" or "Main hand"
+        elseif b.kind=="weapon" then sub=b.hand==2 and "Off Hand" or "Main Hand"
         elseif self.db.buffs[b.key]==false then sub="Off on the main display" end
-        return {label=b.name,icon=icon,sub=sub,type="Built-in reminder"}
+        return {label=b.name,icon=icon,sub=sub,type="Built-In Reminder"}
     end
     if e.kind=="buff" then
         local name=self:SpellName(e.spell) or ("Spell "..e.spell)
         local check=e.check=="members" and "On each group member" or e.check=="one" and "On one person in the group" or "On you"
-        return {label=name,icon=self:SpellIcon(e.spell) or 134400,sub=check,type="Custom buff"}
+        return {label=name,icon=self:SpellIcon(e.spell) or 134400,sub=check,type="Custom Buff"}
     end
     local n=self:ItemCount(e.item)
-    local sub=(e.kind=="weapon" and (e.hand==2 and "Off-hand weapon" or "Main-hand weapon") or "On you").." · "..n.." in bags"
+    local sub=(e.kind=="weapon" and (e.hand==2 and "Off-Hand Weapon" or "Main-Hand Weapon") or "On You").." · "..n.." in bags"
     return {label=self:ItemName(e.item),icon=self:ItemIcon(e.item) or 134400,sub=sub,count=n,
-        type=e.kind=="weapon" and "Custom weapon enhancement" or "Custom item"}
+        type=e.kind=="weapon" and "Custom Weapon Enhancement" or "Custom Item"}
 end
 
 -- Consumables in your carried bags that have a use spell (not food: the Food
@@ -499,7 +518,7 @@ end
 
 -- Every reminder the bar maker can add, in groups. Each item: {entry, info,
 -- status = "main" | "here" | "placed" | "new", placedIn = bar name}.
-function M:Catalog(barId)
+function M:Catalog(barId,builtinsOnly)
     local groups={}
     local function Group(title)
         local g={title=title,items={}};groups[#groups+1]=g;return g
@@ -521,21 +540,143 @@ function M:Catalog(barId)
     for _,b in ipairs(D.buffs) do
         if b.class=="ALL" and (b.kind~="carrot" or self:Applicable(b) or self.carrotCarried) then Add(general,{kind="builtin",key=b.key}) end
     end
+    if builtinsOnly then
+        local out={}
+        for _,g in ipairs(groups) do if #g.items>0 then out[#out+1]=g end end
+        return out
+    end
     -- Buffs on you now (out of combat): other players' buffs and item auras too.
-    local onYou=Group("On you now")
+    local onYou=Group("On You Now")
     local list=not self:InCombat() and self:ReadAuras("player") or nil
     local names={}
     for _,rec in ipairs(list or {}) do
         if rec.name and not names[rec.name] then names[rec.name]=true;Add(onYou,{kind="buff",spell=rec.id,check="self"}) end
     end
-    local spells=Group("Your spells")
+    local spells=Group("Your Spells")
     local helpful=C_Spell and C_Spell.IsSpellHelpful
     for _,s in ipairs(self:Spellbook().list) do
         if type(helpful)~="function" or Truthy(helpful,s.id) then Add(spells,{kind="buff",spell=s.id,check="self"}) end
     end
-    local bags=Group("In your bags")
+    local bags=Group("In Your Bags")
     for _,id in ipairs(self:BagConsumables()) do Add(bags,self:ItemEntry(id)) end
     local out={}
     for _,g in ipairs(groups) do if #g.items>0 then out[#out+1]=g end end
     return out
+end
+
+-- The builder (Config/BuffRemindersBuilder.lua) ------------------------------------
+
+-- Whether a built-in reminder shows on the main display now: this class's, not
+-- placed on a bar that shows for you, and switched on (a totem: one chosen).
+function M:OnMain(b)
+    if not b or (b.class~="ALL" and b.class~=self.class) or b.custom then return false end
+    if self:Home(b.key)~=self then return false end
+    if b.kind=="totem" then return (self.db.totems[b.element] or "")~="" end
+    if b.kind=="carrot" then return self.db.buffs.carrot==true and self:Applicable(b) end
+    return self.db.buffs[b.key]==true
+end
+-- The main display's reminders in its order (db.mainOrder, then catalog order).
+function M:MainKeys()
+    local keys={}
+    for _,b in ipairs(D.buffs) do if self:OnMain(b) then keys[#keys+1]=b.key end end
+    local order={}
+    for i,key in ipairs(self.db.mainOrder or {}) do order[key]=i end
+    local catalog={};for i,key in ipairs(keys) do catalog[key]=i end
+    table.sort(keys,function(a,b) return (order[a] or 1000+catalog[a])<(order[b] or 1000+catalog[b]) end)
+    return keys
+end
+-- A display's reminder keys in order: nil is the main display.
+function M:BarKeys(barId)
+    if not barId then return self:MainKeys() end
+    local bar=self:FindBar(barId)
+    local keys={}
+    for _,e in ipairs(bar and bar.entries or {}) do keys[#keys+1]=e.kind=="builtin" and e.key or ("custom:"..e.uid) end
+    return keys
+end
+
+-- Adds a built-in reminder to the main display: off ones switch on (a totem
+-- takes its element's first type); one on a custom bar moves back.
+function M:MainAdd(key)
+    local b=D.byKey[key]
+    if not b or not self:BuiltinForClass(key) then return false end
+    local placed,index=self:Placement({kind="builtin",key=key})
+    return (self:EditCustom(function(custom,db)
+        if placed then
+            for _,bar in ipairs(custom.bars) do if bar.id==placed.id then table.remove(bar.entries,index) end end
+        end
+        if b.kind=="totem" then
+            if (db.totems[b.element] or "")=="" then db.totems[b.element]=D.totems[b.element][1].id end
+        elseif type(db.buffs[key])=="boolean" then db.buffs[key]=true end
+        local listed=false
+        for _,k in ipairs(db.mainOrder) do listed=listed or k==key end
+        if not listed then db.mainOrder[#db.mainOrder+1]=key end
+    end))
+end
+-- Removing from the main display switches the reminder off (a totem: no type).
+function M:MainRemove(key)
+    local b=D.byKey[key]
+    if not b then return false end
+    return (self:EditCustom(function(_,db)
+        if b.kind=="totem" then db.totems[b.element]=""
+        elseif type(db.buffs[key])=="boolean" then db.buffs[key]=false
+        else return false end
+        for i,k in ipairs(db.mainOrder) do if k==key then table.remove(db.mainOrder,i);break end end
+    end))
+end
+-- Moves a reminder from one place to another on a display (drag or arrows).
+function M:MoveSlot(barId,from,to)
+    if from==to then return true end
+    if barId then
+        return (self:EditCustom(function(custom)
+            for _,bar in ipairs(custom.bars) do
+                if bar.id==barId and bar.entries[from] and to>=1 and to<=#bar.entries then
+                    table.insert(bar.entries,to,table.remove(bar.entries,from));return
+                end
+            end
+            return false
+        end))
+    end
+    local keys=self:MainKeys()
+    if not keys[from] or to<1 or to>#keys then return false end
+    table.insert(keys,to,table.remove(keys,from))
+    return (self:EditCustom(function(_,db) db.mainOrder=keys end))
+end
+
+-- One reminder's own setting (db.slots[key][field]); nil puts it back to the bar's.
+function M:SetSlotOption(key,field,value)
+    if type(key)~="string" or type(field)~="string" then return false end
+    if type(value)=="table" then value={value[1],value[2],value[3]} end
+    return (self:EditCustom(function(_,db)
+        local slot=db.slots[key] or {}
+        slot[field]=value
+        db.slots[key]=next(slot) and slot or nil
+    end))
+end
+-- Use Bar Settings: a reminder's Alerts back to its bar's.
+local ALERTS={"glow","glowBelow","glowStyle","glowColor","soundName","timeShown","chargesShown","statusText"}
+M.SLOT_ALERTS=ALERTS
+function M:ClearSlotAlerts(key)
+    return (self:EditCustom(function(_,db)
+        local slot=db.slots[key]
+        if not slot then return end
+        for _,k in ipairs(ALERTS) do slot[k]=nil end
+        db.slots[key]=next(slot) and slot or nil
+    end))
+end
+function M:SlotAlertCount(key)
+    local slot=self:Slot(key)
+    local n=0
+    for _,k in ipairs(ALERTS) do if slot and slot[k]~=nil then n=n+1 end end
+    return n
+end
+
+-- A display's look: nil is the main display.
+function M:BarLook(barId)
+    if barId then local bar=self:FindBar(barId);return bar and bar.look end
+    return self.db.look
+end
+function M:SetLook(barId,key,value)
+    if barId then return self:SetBarLook(barId,"look",key,value) end
+    self.fitCache=nil
+    return self:SetGroupOption("look",key,value)
 end
