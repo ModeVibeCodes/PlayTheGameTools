@@ -67,7 +67,8 @@ for _,id in ipairs(addon.moduleOrder) do
   -- A search hit scrolls the one page to the row and flashes it.
   for _,entry in ipairs(p.searchEntries) do
    local row=entry.row
-   if row.modeRoute and not row.sectionHeader and not row.subsectionHeading then
+   -- Entries for controls outside the scroll (the Buff Reminders builder) have no row.
+   if row and row.modeRoute and not row.sectionHeader and not row.subsectionHeading then
     -- Hold the 1.5 s fade so the flash can be seen (mock timers fire at once).
     local after,faded=C_Timer.After,nil;C_Timer.After=function(delay,callback) assert(delay==1.5);faded=callback end
     p.scrollbar:SetValue(0);p:Reveal(entry);C_Timer.After=after

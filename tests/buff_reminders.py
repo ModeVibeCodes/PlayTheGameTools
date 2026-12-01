@@ -21,7 +21,7 @@ local shown=Keys(B.shown)
 assert(shown.arcaneIntellect and shown.arcaneIntellect.status=='missing','missing Arcane Intellect shown')
 assert(not shown.armor,'30 min of armor left is not due')
 assert(not shown.battleShout and not shown.blessing and not shown.poisonMain,'other classes never appear')
-assert(B.frame:IsShown() and B.frame.icons[1]:IsShown() and B.frame.icons[1].timer:GetText()=='Missing')
+assert(B.frame:IsShown() and B.frame.icons[1]:IsShown() and B.frame.icons[1].status:GetText()=='Missing' and not B.frame.icons[1].timer:IsShown(),'Missing sits below the icon; no time')
 -- Click layer: highest known rank, on yourself; laid out of combat over the icon.
 local s=Button('arcaneIntellect')
 assert(B.secureAvailable and s and s:IsShown() and s:GetAttribute('type1')=='spell' and s:GetAttribute('spell1')==1460 and s:GetAttribute('unit1')=='player','left-click casts the highest rank')
@@ -106,22 +106,19 @@ assert(PM.elements.buffRemindersGroup and PM.elements.buffRemindersGroup.editMod
 assert(B.slots[1].entry.sample and not s:IsShown(),'samples while placing; no click buttons')
 local card=addon.editWindow.styleCard
 assert(PM:SelectElement('buffReminders') and card:IsShown())
+-- The look is set on the Buff Reminders page; Layout keeps position, scale, opacity and background.
 local groups=card.extras.buffReminders
-local titles={};for _,g in ipairs(groups or {}) do titles[#titles+1]=g.title end
-assert(table.concat(titles,'|')=='Display|Icons|Timer text|Hand labels','card groups: '..table.concat(titles,'|'))
-assert(groups[1].toggle:IsShown() and groups[1].rows[1].label:IsShown() and not groups[2].rows[1].label:IsShown(),'only the first group starts open')
+assert(groups==nil or #groups==0,'no look groups on the main card')
+assert(#PM.elements.buffReminders.styleGroups==0,'main display card: shared rows only')
 assert(card.sliders.scale.label:GetText()=='Scale','shared rows still first')
 assert(card.backgroundRow.switch.selected==false or not PM:GetStyle('buffReminders').background,'no background by default')
-local spec=PM.elements.buffReminders.styleGroups
-spec[1].rows[1].set('down');spec[2].rows[1].set(52);spec[2].rows[2].set(30)
-assert(B.db.look.grow=='down' and B.db.look.iconWidth==52 and B.db.look.iconHeight==30 and B.frame.icons[1].width==52 and B.frame.icons[1].height==30,'card changes the look')
-spec[2].rows[4].set({0.1,0.2,0.3})
-assert(B.db.look.colorMissing[1]==0.1,'colour swatch saves')
-assert(PM:ResetLayout('buffReminders') and B.db.look.grow=='right' and B.db.look.iconWidth==40 and B.db.look.colorMissing[1]==0.87,'Reset restores the look')
+assert(B:SetLook(nil,'grow','down') and B:SetLook(nil,'iconWidth',52) and B:SetLook(nil,'iconHeight',30))
+assert(B.db.look.grow=='down' and B.frame.icons[1].width==52 and B.frame.icons[1].height==30,'the page changes the look')
+assert(B:SetLook(nil,'colorMissing',{0.1,0.2,0.3}) and B.db.look.colorMissing[1]==0.1,'color swatch saves')
+assert(B:UseBarDefault(nil) and B.db.look.grow=='centerH' and B.db.look.iconWidth==40 and B.db.look.iconHeight==32 and B.db.look.colorMissing[1]==0.87,'Use Bar Default restores the look')
 assert(PM:SelectElement('buffRemindersGroup'))
 local gx=card.extras.buffRemindersGroup
-assert(gx[1].title=='Icons' and gx[2].title=='Timer text' and gx[3].title=='Names','group card matches the main card plus Names')
-assert(not groups[1].toggle:IsShown(),'other display groups hidden')
+assert(gx[1].title=='Icons' and gx[2].title=='Timer text' and gx[3].title=='Names','group watcher card keeps Icons, Timer text and Names')
 addon:SetEditMode(false)
 assert(not B:SetGroupOption('look','grow','up') or true)
 
@@ -130,11 +127,14 @@ addon:ToggleConfig();addon:SelectConfigPage('buffReminders')
 local page=addon:EnsureConfigPage('buffReminders')
 local titles={}
 for _,section in ipairs(page.sections) do titles[#titles+1]=section.title end
-assert(table.concat(titles,'|')=='Reminder|Mage Buffs|Group|General|Where to Show|Look|Custom Bars','page sections: '..table.concat(titles,'|'))
-assert(page.buffControls['When'] and page.buffControls['Armor to cast'] and page.buffControls['Watcher shows'])
+assert(table.concat(titles,'|')=='Icons|Text|Glow & Sound|Reminders|Visibility|Group Watcher|Bar','page sections: '..table.concat(titles,'|'))
+assert(page.builder and page.builder.whenSelect and page.builder.barButton,'the builder heads the page')
 local found=false
 for _,r in ipairs(addon:SearchSettings('well fed')) do found=found or r.label:find('Buff Reminders',1,true)~=nil end
 assert(found,'search finds Buff Reminders')
+local reminder
+for _,r in ipairs(addon:SearchSettings('arcane intellect')) do if r.entry and r.entry.onReveal then reminder=r end end
+assert(reminder,'search finds a reminder, which opens its slot')
 
 -- Profile: round trip and strict validation.
 local V=addon.ProfileValidation
@@ -343,7 +343,7 @@ Aura('player',588,580,{applications=0});Aura('player',1243,3000,{applications=0}
 FireEvent('UNIT_AURA','player')
 assert(not Keys(B.shown).innerFire and B.states.innerFire.charges==nil,'unstacked aura has no charges')
 B:SetOption('when','always')
-for _,icon in ipairs(B.frame.icons) do if icon:IsShown() then assert(icon.count:GetText()=='','no 0 badge') end end
+for _,icon in ipairs(B.frame.icons) do if icon:IsShown() then assert(not icon.count:IsShown() or icon.count:GetText()~='0','no 0 badge') end end
 B:SetOption('when','needed')
 -- A fixed 15 min warning never makes a 10 min buff due from the start.
 assert(B:SetOption('warnMinutes',15))
@@ -432,7 +432,7 @@ assert(Icon('poisonMain').edges[1].height==1,'1px border by default')
 assert(PM:GetStyle('buffReminders').background==false and not B.frame.background:IsShown(),'no background by default')
 assert(Icon('poisonMain').label:GetText()=='MH' and Icon('poisonOff').label:GetText()=='OH','hand labels')
 assert(not Icon('food').label:IsShown(),'food has no hand label')
-assert(select(3,Icon('poisonMain').timer:GetFont())=='OUTLINE','outlined timer')
+assert(select(3,Icon('poisonMain').status:GetFont())=='OUTLINE','outlined text')
 -- Click applies the last used poison family; the corner tab opens the menu outside the display.
 assert(Button('poisonMain'):GetAttribute('item1')=='item:6949','last used family (Instant), best rank carried')
 local tab=Tab('poisonMain')
@@ -444,7 +444,7 @@ assert(Row('Instant Poison').check:IsShown() and not Row('Deadly Poison').check:
 -- Blizzard theme: stock art. Tab = round scroll button pointing where the menu opened,
 -- pressed while open; menu = tooltip backdrop, gold group title as written, counts on icons.
 assert(menu.native and tab.native and tab.direction=='up' and tab.pressed,'native tab, pressed, pointing up')
-assert(menu.headers[1]:GetText()=='Main-hand poison','stock menus title as written')
+assert(menu.headers[1]:GetText()=='Main-Hand Poison','stock menus title as written')
 assert(Row('Instant Poison').count:GetText()=='7' and Row('Instant Poison').name:GetText()=='Instant Poison','count on the icon, plain name')
 Row('Instant Poison').scripts.OnEnter(Row('Instant Poison'));Row('Instant Poison').scripts.OnLeave(Row('Instant Poison'))
 local _,fy,_,fh=B:ScreenRect(B.frame)
@@ -478,7 +478,7 @@ assert(not B:SetOption('foodDefault','sometimes') and B.db.foodDefault=='eaten',
 assert(B:SetOption('foodDefault','pick') and Button('food'):GetAttribute('item1')=='item:4536','pick mode eats the apple again')
 -- Labels follow the text choice; text mode too.
 assert(B:SetGroupOption('look','labelStyle','long') and Icon('poisonMain').label:GetText()=='Main Hand')
-assert(B:SetGroupOption('look','timerOutline','thick') and select(3,Icon('poisonMain').timer:GetFont())=='THICKOUTLINE')
+assert(B:SetGroupOption('look','timerOutline','thick') and select(3,Icon('poisonMain').status:GetFont())=='THICKOUTLINE')
 assert(B:SetOption('mode','text') and B.frame.rows[1].label:GetText()=='Poison Missing (Main Hand/Off Hand)')
 assert(not Tab('poisonMain'),'no corner tabs in text mode')
 assert(B:SetOption('mode','icons'))
@@ -545,15 +545,28 @@ addon:ToggleConfig();addon:SelectConfigPage('buffReminders');local page=addon:En
 assert(B:SetChoice('poisonMain','wound') and B:GetLastUsed('poisonMain')=='wound' and B:ChoiceValue('poisonMain')=='wound','settings picker sets the click default')
 Tab('poisonMain').scripts.OnClick(Tab('poisonMain'));Pick(Row('Deadly Poison'))
 page:Refresh()
-assert(B:ChoiceValue('poisonMain')=='deadly' and page.buffControls['Main-hand poison'].label:GetText()=='Deadly Poison','menu pick shows on the settings page')
--- Food icon eats: on the page while the food reminder is on.
-local fd=page.buffControls['Food icon eats']
-assert(fd and fd.label:GetText()=='Food picked in its menu','food default picker shows the menu pick choice')
+-- The pick shows in the poison slot's popout (Application tab).
+local bd=page.builder
+local function OpenSlot(key,tab)
+    local index;for i,k in ipairs(B:BarKeys(nil)) do if k==key then index=i end end
+    assert(index,'slot on the main display: '..key..' in '..table.concat(B:BarKeys(nil),','))
+    bd.slotTab=tab;bd:OpenSlot(index,bd.host.icons[index] or bd.stage)
+    return bd.slotMenu
+end
+local menu=OpenSlot('poisonMain','application')
+assert(B:ChoiceValue('poisonMain')=='deadly' and menu:IsShown() and menu.controls.choice:IsShown() and menu.controls.choice.label:GetText()=='Deadly Poison','menu pick shows in the slot popout')
+assert(menu.rows[1].label:GetText()=='Main-Hand Poison','popout names the choice')
+-- Food Icon Eats: in the food slot's popout.
+assert(B:SetBuff('food',true));page:Refresh()
+menu=OpenSlot('food','application')
+local fd=menu.controls.food
+assert(fd and fd:IsShown() and fd.label:GetText()=='Food Picked in Its Menu','food default picker shows the menu pick choice')
 assert(B:SetOption('foodDefault','eaten'));page:Refresh()
-assert(fd.label:GetText()=='Last food eaten','picker follows the setting')
+assert(fd.label:GetText()=='Last Food Eaten','picker follows the setting')
 assert(B:SetOption('foodDefault','pick'))
--- Poison warning sliders: down to 1 minute; the unit sits after the number box.
-local pw,pc=page.buffControls['Poison time warning'],page.buffControls['Poison charge warning']
+bd:CloseAll();assert(not menu:IsShown(),'popout closes')
+-- Poison warning sliders (Reminders): down to 1 minute; the unit sits after the number box.
+local pw,pc=page.buffControls['Poison Warn Before Expiry:poisonWarn'],page.buffControls['Poison Warn at Charges:poisonCharges']
 assert(pw.unitLabel and pw.unitLabel:GetText()=='min' and pc.unitLabel:GetText()=='charges','units shown after the number box')
 assert(pw.numericInput.points[1][2]==pw.unitLabel and pw.slider.points[#pw.slider.points][2]==pw.numericInput,'box sits left of the unit, slider left of the box')
 assert(B:SetOption('poisonWarn',1) and B.db.poisonWarn==1,'poison time warning goes down to 1 minute')
@@ -727,7 +740,7 @@ assert(not Carrot() and Keys(B.shown).arcaneIntellect,'not mounted, not worn: no
 -- Mounted: only the carrot shows (Hide While Mounted hides the rest).
 testMounted=true;B:Update()
 local c=Carrot()
-assert(c and c.entry.key=='carrotEquip' and c.timer:GetText()=='Equip' and c.icon.texture==7000+11122,'equip reminder with the carrot icon')
+assert(c and c.entry.key=='carrotEquip' and c.status:GetText()=='Equip' and c.icon.texture==7000+11122,'equip reminder with the carrot icon')
 assert(not Keys(B.shown).arcaneIntellect and #B.shown==1,'everything else still hidden while mounted')
 assert(not Button('carrotEquip'),'no secure button: the icon handles its own click')
 c.scripts.OnClick(c,'LeftButton')
@@ -737,7 +750,7 @@ assert(B:GetLastUsed('carrotSwap')==501 and B:GetLastUsed('carrotSlot')==14,'rem
 -- Dismounted while wearing it: remove reminder; the click puts the old trinket back.
 testMounted=false;B:Update()
 c=Carrot()
-assert(c and c.entry.key=='carrotRemove' and c.timer:GetText()=='Remove' and c.entry.back==501 and Keys(B.shown).arcaneIntellect,'remove reminder, other reminders back')
+assert(c and c.entry.key=='carrotRemove' and c.status:GetText()=='Remove' and c.entry.back==501 and Keys(B.shown).arcaneIntellect,'remove reminder, other reminders back')
 assert(B.frame.icons[1]==c,'carrot comes first')
 -- Combat: hidden at once, and its place stays empty under the frozen layout.
 Combat(true)
@@ -916,7 +929,7 @@ local fresh={};D.Initialize(fresh)
 assert(fresh.craft==true and fresh.soulstoneSolo==false)
 assert(not pcall(D.Initialize,{craft='yes'}) and not pcall(D.Initialize,{soulstoneSolo=1}),'bad values refused')
 local page=B:CreateConfigPage(UIParent)
-assert(page.buffControls['Left-click makes one'],'setting on the page')
+assert(page.buffControls['Left-Click Makes One'],'setting on the page')
 """)
 
 # Warlock: Firestone from Create Firestone with a shard; weapon oil from Enchanting; solo Soulstone.
@@ -959,7 +972,7 @@ assert(B:SetOption('soulstoneSolo',true))
 local stone=Keys(B.shown).soulstone
 assert(stone and B:EntryName(stone)=='Create Soulstone' and Button('soulstone'):GetAttribute('spell1')==693,'solo option: Create Soulstone')
 local page=B:CreateConfigPage(UIParent)
-assert(page.buffControls['Soulstone when solo'],'Warlock page has the solo switch')
+assert(page.buffControls['Soulstone When Solo'],'Warlock page has the solo switch')
 """)
 
 print('PASS Buff Reminders: classes, read-and-count timing, combat estimates/frozen slots, own casts, deaths, resources, dismissal, icons/text/single, totems and Totems Missing, imbues/charges, group watcher with names and clicks, Soulstone target-or-self, secure layer never touched in combat, Layout card groups and Reset, page, search, validation, group watcher look, retired Rogue Tools adoption and import, bag food and bag re-reads, Carrot on a Stick, making one (poison and oil crafts, Warlock stones, solo Soulstone)')
