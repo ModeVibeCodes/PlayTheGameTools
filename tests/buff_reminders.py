@@ -371,11 +371,18 @@ assert(sounds==1,'one sound for the new Fortitude reminder: '..sounds)
 function IsMounted() return true end;B:Update()
 function IsMounted() return false end;B:Update()
 assert(sounds==1,'no replay after dismount')
--- Unclickable reminder (nothing to apply with) keeps its mouse for tooltip and dismiss.
+-- Elixirs and Flasks: only while one is in your bags (found by its use spell).
 B.db.buffs.elixir=true;B:Update(true)
+assert(not Keys(B.shown).elixir,'no elixir or flask carried: no reminder')
+items[13452]={name='Elixir of the Mongoose',icon=210,effect=17538};spells[17538]={name='Elixir of the Mongoose',iconID=1}
+table.insert(bags[1],{itemID=13452,stackCount=2,isLocked=false});FireEvent('BAG_UPDATE',1);FireEvent('BAG_UPDATE_DELAYED');B:Update(true)
+assert(Keys(B.shown).elixir and B.bagElixirs==2,'an elixir carried: reminds')
+assert(not (B.bagCounts or {})[13452],'kept out of the food-learning counts')
+-- Unclickable reminder (nothing to apply with) keeps its mouse for tooltip and dismiss.
 local elixirSlot;for _,s in ipairs(B.slots) do if s.entry.key=='elixir' then elixirSlot=s end end
 assert(elixirSlot and not elixirSlot.covered and elixirSlot.region.mouse==true,'no button over elixirs: icon takes the mouse')
-B.db.buffs.elixir=false;B:Update(true)
+B.db.buffs.elixir=false
+table.remove(bags[1]);FireEvent('BAG_UPDATE',1);FireEvent('BAG_UPDATE_DELAYED');B:Update(true)
 -- Combat: frame size held while a late reminder appears in text mode.
 assert(B:SetOption('mode','text'))
 Combat(true)

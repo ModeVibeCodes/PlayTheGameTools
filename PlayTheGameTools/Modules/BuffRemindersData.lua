@@ -125,6 +125,8 @@ for item,r in pairs(D.itemRecipes) do D.recipeItems[r[1]]=item end
 D.foodAuras={19705,19706,19708,19709,19710,19711,24799,25694,25941,1248406,1249517,1249519,1249520,1249521,1225778,1225780,1225782,1294007}
 -- Elixirs and flasks [Classic IDs, unverified on Forever].
 D.elixirAuras={17538,11405,11334,11328,11396,17539,11474,26276,3593,11348,24363,17535,17537,3166,17626,17627,17628,17629}
+D.elixirAuraIDs={}
+for _,id in ipairs(D.elixirAuras) do D.elixirAuraIDs[id]=true end
 -- Item spells that mark a carried food (not a drink); matched by ID or by name, and
 -- the tooltip ("while eating") backs them up. Classic "Food" IDs (1131 "Food" is on
 -- Wowhead's Forever database, the rest unverified there), plus Forever's Well Fed

@@ -20,7 +20,7 @@ combat works for later changes.
 
 | Class | Reminders (default on unless marked opt-in) | Detected by |
 | --- | --- | --- |
-| All | Food Buff (any Well Fed or Forever food aura); Elixirs and Flasks (opt-in); Weapon Oils and Stones (opt-in); Carrot on a Stick (only if you own one) | Aura; weapon enchant (Temporary); trinket slots and mounted state |
+| All | Food Buff (any Well Fed or Forever food aura); Elixirs and Flasks (opt-in; only while an elixir or flask is in your bags: a Consumable listed as Elixir or Flask, or one whose use spell is a known elixir buff); Weapon Oils and Stones (opt-in); Carrot on a Stick (only if you own one) | Aura; weapon enchant (Temporary); trinket slots and mounted state |
 | Warrior | Battle Shout; Ammo (opt-in) | Aura; equipped ammo count, with a bow, crossbow or gun and its arrows or bullets equipped or in bags |
 | Paladin | Blessing (yours, on you); Paladin Aura; Righteous Fury (opt-in) | Aura, "one active" check |
 | Hunter | Aspect; Trueshot Aura; Pet; Ammo (warns at 200 or fewer) | "One active" check, aura, pet unit, equipped ammo count, with a bow, crossbow or gun and its arrows or bullets equipped or in bags |

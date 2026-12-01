@@ -167,7 +167,9 @@ function M:Applicable(b)
     if not self.db.buffs[b.key] then return false end
     -- Only while it is worn or in your carried bags (the addon's own bag read).
     if b.kind=="carrot" then return self:CarrotSlot() and true or self.carrotCarried==true end
-    if b.kind=="food" or b.key=="elixir" or b.key=="weaponOil" then return true end
+    -- Elixirs and Flasks: only while one is in your bags (the addon's own bag read).
+    if b.key=="elixir" then return (self.bagElixirs or 0)>0 end
+    if b.kind=="food" or b.key=="weaponOil" then return true end
     if b.poison or b.key=="weaponStone" then return true end
     if b.key=="soulstone" then return self:Best(D.chains.createSoulstone)~=nil or self:BestItem(D.items.soulstone)~=nil end
     -- A carried item you can make (Healthstone, mana gem): once you know the spell or carry one.
@@ -343,6 +345,32 @@ function M:AmmoKindOf(id)
     kind=class==6 and D.PROJECTILES[subclass] or false
     self.ammoKinds[id]=kind
     return kind
+end
+-- Whether a carried item is an elixir or flask: a Consumable listed as Elixir
+-- (2) or Flask (3), or one whose use spell is an elixir buff, by ID or name.
+-- nil while its details load; kept per item.
+function M:IsElixirItem(id)
+    self.elixirItems=self.elixirItems or {}
+    local known=self.elixirItems[id]
+    if known~=nil then return known end
+    local _,_,_,_,_,class,subclass=Call(C_Item and C_Item.GetItemInfoInstant,id)
+    if not Number(class,0,100) then return nil end
+    local elixir=false
+    if class==0 and (subclass==2 or subclass==3) then elixir=true
+    elseif class==0 then
+        local name,spell=Call(C_Item.GetItemSpell,id)
+        if Number(spell,1) and D.elixirAuraIDs[spell] then elixir=true
+        elseif Public(name) and type(name)=="string" and name~="" then
+            if not self.elixirNames then
+                local names,any={},false
+                for _,aura in ipairs(D.elixirAuras) do local n=self:SpellName(aura);if n then names[n]=true;any=true end end
+                if any then self.elixirNames=names end
+            end
+            elixir=(self.elixirNames and self.elixirNames[name])==true
+        end
+    end
+    self.elixirItems[id]=elixir
+    return elixir
 end
 -- The ammo your equipped ranged weapon takes: "arrow" (bow, crossbow),
 -- "bullet" (gun) or nil (none, thrown, wand). Readable in combat.
@@ -538,7 +566,7 @@ function M:ReadBag(bag,known)
         local id,n=Field(info,"itemID"),Field(info,"stackCount")
         if Number(id,1,2147483647) then
             n=Number(n,1,100000) and n or 1
-            if known[id] or id==D.CARROT or self:AmmoKindOf(id) or self:ItemKind(id,bag)=="food" then counts[id]=(counts[id] or 0)+n end
+            if known[id] or id==D.CARROT or self:AmmoKindOf(id) or self:IsElixirItem(id) or self:ItemKind(id,bag)=="food" then counts[id]=(counts[id] or 0)+n end
         end
     end
     return counts
@@ -565,18 +593,21 @@ function M:ScanBags(only)
     -- counts, so putting it on never reads as food you just ate.
     self.carrotCarried=(counts[D.CARROT] or 0)>0
     counts[D.CARROT]=nil
-    -- Arrows and bullets in your bags, kept out of the counts too (shooting would
-    -- read as food just eaten).
-    local ammo={arrow=0,bullet=0,icons={}}
+    -- Arrows, bullets, elixirs and flasks in your bags, kept out of the counts
+    -- too (shooting or drinking would read as food just eaten).
+    local ammo,elixirs={arrow=0,bullet=0,icons={}},0
     for id,n in pairs(counts) do
         local kind=self.ammoKinds and self.ammoKinds[id]
         if kind then
             ammo[kind]=ammo[kind]+n
             ammo.icons[kind]=ammo.icons[kind] or self:ItemIcon(id)
             counts[id]=nil
+        elseif self.elixirItems and self.elixirItems[id] then
+            elixirs=elixirs+n
+            counts[id]=nil
         end
     end
-    self.bagAmmo=ammo
+    self.bagAmmo,self.bagElixirs=ammo,elixirs
     for id,n in pairs(counts) do
         if self.itemKinds and self.itemKinds[id]=="food" then
             foods[#foods+1]={id=id,count=n,name=self:ItemName(id),icon=self.foodIcons and self.foodIcons[id],buff=self:FoodGivesBuff(id)}
