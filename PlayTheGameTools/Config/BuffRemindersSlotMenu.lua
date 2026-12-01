@@ -273,7 +273,7 @@ function M:BuilderOpenSlot(builder,index,anchor)
     builder.slotAnchor=anchor
     builder.slotTab=builder.slotTab or "reminder"
     builder:RefreshSlot()
-    W.PlacePopup(builder.slotMenu,anchor)
+    builder:PlacePopout(builder.slotMenu,anchor)
     builder.slotMenu:Show()
     builder:Watch()
 end
@@ -289,7 +289,7 @@ local function Install(builder)
         if M:MoveSlot(barId,index,to) then self.slotIndex=to end
         local anchor=self.host.icons[to]
         self.page:Refresh()
-        if anchor and self.slotMenu then self.slotAnchor=anchor;W.PlacePopup(self.slotMenu,anchor) end
+        if anchor and self.slotMenu then self.slotAnchor=anchor;self:PlacePopout(self.slotMenu,anchor) end
     end
     function builder:RemoveSlot()
         local key,b,_,barId=Slot(self.slotIndex)

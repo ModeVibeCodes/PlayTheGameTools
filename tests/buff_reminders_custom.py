@@ -298,6 +298,9 @@ end
 -- A click inside the picker (its search box, a row) never counts as outside,
 -- even before any slot popout has been made.
 assert(bd.slotMenu==nil,'no slot popout yet')
+-- The list keeps the page's scale whatever the preview's zoom, under the preview.
+bd.host:SetScale(1.8);bd:PlacePopout(bd.picker,bd.add)
+assert(math.abs(bd.picker:GetEffectiveScale()-bd.area:GetEffectiveScale())<0.001 and bd.picker.points[1][2]==bd.stage,'fixed size, placed by the preview')
 bd.picker.mouseOver=true;bd.watcher.scripts.OnEvent(bd.watcher,'GLOBAL_MOUSE_DOWN')
 assert(bd.picker:IsShown(),'clicking in the picker keeps it open')
 bd.picker.mouseOver=false

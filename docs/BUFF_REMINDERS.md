@@ -294,7 +294,9 @@ sample is picked, and the fold plus beside its title shrinks it to its head row.
     Style**, **Glow Color**, **Sound**, **Show Time**, **Show Charges** and **Show
     State Text**. A value changed from the bar's shows a gold dot and
     **Reset**; the tab reads **Alerts · N**; **Use Bar Settings** resets them all.
-  Sizes, fonts and positions are bar-wide, on the page below. Popouts close on
+  The **+** list and the popouts open just under the preview (above it when the
+  screen has no room), lined up with the icon clicked, at the page's size
+  whatever the zoom. Sizes, fonts and positions are bar-wide, on the page below. Popouts close on
   a click outside them, a bar switch, folding, leaving the page and combat.
 - Out of combat only: in combat every builder control is disabled and popouts
   close.
@@ -648,7 +650,7 @@ Fear Ward), `python tests/smoke.py`, the full suite and
 | B48 Restart and Bar Default | Quit and restart the game; `/ptg` → sidebar **Buff Reminders** | Look at the page, then the reminders on screen | Client restarted after updating (new files), out of combat | The **Reminder Bars** builder sits at the top; scrolling the settings leaves it in place. On screen: 40×32 icons, a 1 px border, the time centered, **Missing** / **Expiring** under each icon within its width |
 | B49 Fixed size | Builder | Switch **Bar** between **Buff Reminders** and a custom bar; click **1x**, **2x**, **3x**; change **Sample** | Out of combat | The builder keeps the same height throughout; a bar too wide for the preview shrinks to fit |
 | B50 Vertical | **Icon** tab → **Grow** → **Vertical Centered** | Look at the builder | Out of combat | The head moves beside the preview at the same height; the preview shows a vertical bar |
-| B51 Slot popout | Click an icon in the preview | Open **Reminder**, **Application** and **Alerts**; in **Alerts** set **Glow** → **Under 2 Min**; then **Use Bar Settings** | Out of combat | The popout opens by the icon; **Glow** gets a gold dot and **Reset**, the tab reads **Alerts · 2**; **Use Bar Settings** clears them; clicking outside closes the popout |
+| B51 Slot popout | Click an icon in the preview | Open **Reminder**, **Application** and **Alerts**; in **Alerts** set **Glow** → **Under 2 Min**; then **Use Bar Settings** | Out of combat | The popout opens under the preview, lined up with the icon and at normal size at any zoom; **Glow** gets a gold dot and **Reset**, the tab reads **Alerts · 2**; **Use Bar Settings** clears them; clicking outside closes the popout |
 | B52 Glow styles | **General** tab → **Glow & Sound** → **Glow** → **Whenever Expiring**; **Glow Style** | With **Sample** → **Mixed States**, try **Border Pulse**, **PTG Glow**, **Pixel** and **Blizzard Proc** | Out of combat | Expiring icons glow in each style (pulsing edge, soft glow past the icon, running lines, proc loop); missing ones never glow; nothing glows with **Glow** → **Off** |
 | B53 Crisp border | Global settings → UI scale | Change the UI scale twice; look at the reminder borders and the builder preview at **1x** | Out of combat | Each border stays one crisp, even pixel on all four sides |
 | B54 Text places and colors | **Text** tab → **Time Text** → **Position**; **Fine Tune** | Try **Top Left**, **Bottom**, **Below Icon**; press > three times; set **Sample** → **Live Countdown** | Out of combat | The time moves to each place and 3 units right; times of 2 min or less are red, 5 min or less yellow, longer white |

@@ -747,6 +747,27 @@ function M:CreateBuilder(page)
         return ok
     end
 
+    -- Popouts opened from the preview (the + list, an icon's popout) keep the
+    -- page's scale whatever the zoom, and sit just under the preview (above it
+    -- when the screen has no room below), lined up with the icon clicked.
+    function builder:PlacePopout(menu,anchor)
+        local ui=UIParent:GetEffectiveScale()
+        local own=area:GetEffectiveScale()
+        local scale=own/ui
+        menu:SetScale(scale)
+        local x=0
+        local ax,sx=anchor and anchor.GetLeft and anchor:GetLeft(),stage:GetLeft()
+        if Number(ax,-100000,100000) and Number(sx,-100000,100000) then
+            x=(ax*anchor:GetEffectiveScale()-sx*stage:GetEffectiveScale())/own
+        end
+        local room=stage:GetWidth()
+        if Number(room,1,10000) then x=math.max(0,math.min(x,room-menu:GetWidth())) end
+        local bottom=stage:GetBottom()
+        local below=Number(bottom,-100000,100000) and bottom*stage:GetEffectiveScale()/ui or 1000
+        menu:ClearAllPoints()
+        if below<menu:GetHeight()*scale+8 then menu:SetPoint("BOTTOMLEFT",stage,"TOPLEFT",x,4)
+        else menu:SetPoint("TOPLEFT",stage,"BOTTOMLEFT",x,-4) end
+    end
     function builder:MouseInside()
         -- Listed by key: a popout not made yet is nil, and ipairs would stop there.
         for _,key in ipairs({"slotMenu","picker","barMenu","whereMenu","viewport"}) do
@@ -831,7 +852,7 @@ function M:CreateBuilder(page)
         end
         picker.offset=0;picker.search:SetText("")
         self:FillPicker()
-        W.PlacePopup(picker,anchor)
+        self:PlacePopout(picker,anchor)
         picker:Show()
         self:Watch()
     end
