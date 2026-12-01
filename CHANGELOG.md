@@ -4,6 +4,13 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
+- **Automation**: **Auto Sell Junk** and **Auto Repair** work again. They
+  waited for the merchant window before it had opened, then gave up for the
+  whole visit. **Auto Accept Quests** now accepts gossip quests and goes on past
+  the quest text to accept them. **Auto Turn-In Quests** now runs the
+  Continue and reward pages for quests that ask you to hand in items, and for
+  delivery quests. Quests with several rewards to choose from, or that cost
+  money, still wait for you.
 - **Settings window regrouped.** The sidebar groups modules under Combat,
   Buffs & Reminders, Questing & Leveling, Professions and Utility. Each group
   has a drawn icon and its name flush left, with its modules indented below on

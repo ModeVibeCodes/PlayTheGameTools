@@ -25,15 +25,15 @@ end
 local function Acceptable(id)
     return Ordinary(id) and Log("IsOnQuest", id) == false and Log("IsQuestFlaggedCompleted", id) == false
 end
-local function Completable(id)
-    return Ordinary(id) and Log("IsOnQuest", id) == true and Log("IsComplete", id) == true
+local function TurnInable(id)
+    -- Completion itself is judged per page: the menu's complete flag, then
+    -- IsQuestCompletable on the progress page. C_QuestLog.IsComplete is not
+    -- required: objective-less delivery quests need not report it.
+    return Ordinary(id) and Log("IsOnQuest", id) == true
 end
 local function NoPayment()
+    -- Completions that cost money keep Blizzard's confirmation and stay manual.
     return Read(GetQuestMoneyToGet) == 0
-end
-local function NoRequiredItems()
-    -- Required inventory/currency hand-ins are deliberately manual in this phase.
-    return Read(GetNumQuestItems) == 0 and Read(GetNumQuestCurrencies) == 0
 end
 local function InteractionEnded()
     local types = Enum and Enum.PlayerInteractionType
@@ -92,7 +92,7 @@ function M:QuestMenu(gossip)
                 local title; title, complete = Read(GetActiveTitle, i)
                 ignored = false
             end
-            if complete == true and ignored == false and Completable(id) then
+            if complete == true and ignored ~= true and TurnInable(id) then
                 if not self.questSession.done["active:" .. id] then
                     self:QuestAction("active", id, gossip and C_GossipInfo.SelectActiveQuest or SelectActiveQuest, gossip and id or i)
                     return
@@ -110,7 +110,8 @@ function M:QuestMenu(gossip)
                 local trivial, frequency, legendary
                 trivial, frequency, repeatable, legendary, id = Read(GetAvailableQuestInfo, i)
             end
-            if repeatable == false and Acceptable(id) then
+            -- GossipQuestUIInfo.repeatable is nilable: absent means not repeatable.
+            if repeatable ~= true and Acceptable(id) then
                 if not self.questSession.done["available:" .. id] then
                     self:QuestAction("available", id, gossip and C_GossipInfo.SelectAvailableQuest or SelectAvailableQuest, gossip and id or i)
                     return
@@ -149,10 +150,14 @@ function M:QuestEvent(event, arg)
     if not Ordinary(id) then return end
     if event == "QUEST_DETAIL" and self.db.autoAccept == true then
         if not Plain(arg) or (arg ~= nil and arg ~= 0) then return end
-        if Read(QuestIsFromAdventureMap) ~= false or Read(QuestIsFromAreaTrigger) ~= false or
-            Read(QuestGetAutoAccept) ~= false or Read(QuestFlagsPVP) ~= false then return end
-        if Acceptable(id) and NoPayment() then self:QuestAction("accept", id, AcceptQuest) end
-    elseif self.db.autoTurnIn == true and Completable(id) and NoPayment() and NoRequiredItems() then
+        -- Same exclusions as Blizzard's QuestFrame: map/area-trigger/auto-accept
+        -- offers have their own flow and PvP quests ask for confirmation.
+        if Read(QuestIsFromAdventureMap) == true or Read(QuestIsFromAreaTrigger) == true or
+            Read(QuestGetAutoAccept) == true or Read(QuestFlagsPVP) == true then return end
+        if Acceptable(id) then self:QuestAction("accept", id, AcceptQuest) end
+    elseif self.db.autoTurnIn == true and TurnInable(id) and NoPayment() then
+        -- Item and currency hand-ins continue too: the client only reports the
+        -- progress page completable once everything required is carried.
         if event == "QUEST_PROGRESS" and Read(IsQuestCompletable) == true then
             self:QuestAction("progress", id, CompleteQuest)
         elseif event == "QUEST_COMPLETE" then

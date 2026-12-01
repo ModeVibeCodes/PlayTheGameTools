@@ -138,7 +138,8 @@ game state. Leave a feature off if you are not ready to exercise it.
    Auto Loot option is unchanged by the addon).
 2. **Navigation:** `/ptg` → sidebar **Automation** → **Quests** group → **Auto Accept
    Quests** / **Auto Turn-In Quests** / **Modifier Bypass**.
-   **Action:** Select Shift; test an ordinary eligible offer/turn-in, then hold
+   **Action:** Select Shift; take an ordinary quest from a gossip NPC, turn in
+   a quest that asks for items (Continue page, then reward page), then hold
    Shift while opening the next interaction. Inspect a multiple-choice reward.
    **Required state:** OOC, master enabled, only intended actions opted in.
    **Confirmation:** Eligible actions happen once; bypass and multiple-choice
