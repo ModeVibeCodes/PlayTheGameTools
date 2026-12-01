@@ -229,32 +229,34 @@ Paladin aura, aspect, Mage armor, demon, totem per element):
 
 ## The settings page
 
-`/ptg` → sidebar **Buff Reminders**. The page opens with the **Reminder Bars**
-builder pinned at the top (`Config/BuffRemindersBuilder.lua`); the settings
-scroll below it and never move it. The builder has a fixed height (220–270 px,
-at most 40% of the page) whatever bar, zoom or sample is picked, and the
-fold plus beside its title shrinks it to its head row.
+`/ptg` → sidebar **Buff Reminders**. The page opens with the **Reminders
+Preview** builder pinned at the top (`Config/BuffRemindersBuilder.lua`); the
+settings scroll below it and never move it. The builder has a fixed height
+(head, a 118 px preview and a status line, about 216 px) whatever bar, zoom or
+sample is picked, and the fold plus beside its title shrinks it to its head row.
 
 ### The reminder bar builder
 
-- **Head**: the title **Reminder Bars**, the line "Configure each icon
+- **Head**: the title **Reminders Preview**, a small line "Configure each icon
   individually by clicking on it. Otherwise icons follow the settings of the
   entire reminder bar.", and on the right **Bar** (the bar being edited),
   **Show Condition** (**When Needed**, **When Needed (OOC)**, **Always Outside
-  Combat**, **Always, Including Combat**), **Most Urgent Only** and **Bar On**,
-  with how many custom bars there are (**2 of 8 Bars**).
-- **Bar** menu: **Bars** (the main display **Buff Reminders** first, then each
-  custom bar with its count, marked **Off** when off), **Create** → **New Empty
-  Bar**, and **From Preset** (see [Presets](#presets)).
-- **Preview**: the selected bar drawn with its real look, top left the Where
-  chips (**Everywhere**, **Open World**, **Dungeons**, **Raids**,
-  **Battlegrounds**; picking one from Everywhere keeps only it, at least one
-  stays on), top right **Sample** (**Mixed States**, **Live Countdown**, **All
-  Missing**), bottom left the zoom chips **1x**, **2x**, **3x** (a bar too big for
-  the chosen zoom shows at the largest size that fits, kept clear of the chips,
-  and the status row says **Fit 1.4x**). A vertical bar (Grow **Vertical ...**) puts the
-  head beside the preview at the same height. One status line under it says what
-  the last action did.
+  Combat**, **Always, Including Combat**), **Most Urgent Only** and **Bar On**.
+- **Bar** menu: **Bars · 2 of 8 Bars** (the main display **Buff Reminders**
+  first, then each custom bar with its count, marked **Off** when off),
+  **Create** → **New Empty Bar**, and **From Preset** (see [Presets](#presets)).
+- **Preview**: the selected bar drawn with its real look across the whole
+  preview. In its corners: top left **Where** (a dropdown reading e.g. **Where:
+  Everywhere** or **Where: Open World +1**; its list has a check beside
+  **Everywhere**, **Open World**, **Dungeons**, **Raids** and **Battlegrounds**,
+  stays open while you pick, and picking one place from Everywhere keeps only it;
+  at least one stays on), top right **Sample** (**Mixed States**, **Live
+  Countdown**, **All Missing**), bottom left the zoom chips **1x**, **2x**, **3x**.
+  A bar too big for the chosen zoom shows at the largest size that fits, kept
+  clear of the corner controls, and **Fit 1.4x** (for example) shows under the
+  preview's right edge. A vertical bar (Grow **Vertical ...**) puts the head and
+  those controls beside the preview. One status line under it says what the last
+  action did.
 - **+** at the end of the bar opens the list of reminders: your class's
   reminders, **General**, and on custom bars **On You Now**, **Your Spells** and
   **In Your Bags**, with a search box (on a custom bar Enter adds a typed spell or
@@ -618,7 +620,7 @@ Fear Ward), `python tests/smoke.py`, the full suite and
 | B41 Item | A custom bar selected → **+** → **In Your Bags** | Pick an elixir or flask; drink one | Out of combat | Before: the icon shows **Missing**; after drinking it clears; with none left it dims (or hides with **Can't Apply It** → **Hide the Reminder**) |
 | B42 Weapon stone | Click an item in the preview → **Application** → **Applies To** → **Off-Hand Weapon** | With a stone or oil in your bags and an off-hand weapon, click the icon on screen | Out of combat | The item is used on the off-hand weapon and the icon clears while the enchant lasts |
 | B43 Drop and name | A custom bar selected in the builder | Drag a spell from the spellbook onto the **+**; then click **+**, type a spell name in the search box and press Enter | Out of combat | Both are added as custom buffs; on the main display the status line says spells and items go on custom bars |
-| B44 Bar rules | A custom bar selected: Where chips, **Visibility** → **Classes**, **Show Condition** | Click **Dungeons** (from **Everywhere**); then another class's chip; then **Show Condition** → **When Needed (OOC)** and pull a mob | Out of combat, then combat | The bar hides in the open world; with another class chosen it hides and its built-in reminders return to the main display; with OOC it hides in combat |
+| B44 Bar rules | A custom bar selected: **Where** dropdown, **Visibility** → **Classes**, **Show Condition** | In **Where**, click **Dungeons** (from **Everywhere**); then another class's chip; then **Show Condition** → **When Needed (OOC)** and pull a mob | Out of combat, then combat | The bar hides in the open world; with another class chosen it hides and its built-in reminders return to the main display; with OOC it hides in combat |
 | B45 Edit Mode | A custom bar selected → **Bar** group → **Move in Layout** | Drag the bar; back on the page change **Icons** → **Grow** and **Width** and **Bar** → **Bar Title**; then **Use Bar Default** | Out of combat | Only that bar moves and changes; the main display is unchanged; **Use Bar Default** puts that bar back on Bar Default |
 | B46 Combat | (bars on screen) | With an expiring custom reminder up, pull a mob; click the icon | In combat | The bar's icons keep their places, the timer keeps counting with no mark in front, and the click still applies it |
 | B47 Off and delete | A custom bar selected → **Bar** group | Click **Turn Bar Off**; then **Turn Bar On**; then **Delete Bar** twice | Out of combat | Off: the bar hides and its built-in reminders show on the main display; on: back on the bar; the first **Delete Bar** click reads **Click Again to Delete**, the second deletes, returns the reminders and selects **Buff Reminders** |

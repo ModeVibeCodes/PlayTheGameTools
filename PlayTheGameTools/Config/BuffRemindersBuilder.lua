@@ -15,8 +15,8 @@ local Number=D.Number
 -- bar: a bar that doesn't fit is drawn at a smaller zoom ("fit 1x"). Vertical
 -- bars switch it to a side-by-side layout at the same height. Every control
 -- works out of combat only.
-local HEAD_H,STATUS_H,ROW_H=86,16,26
-local FOOT_H=24 -- the Zoom chips sit in the preview's bottom-left corner
+local HEAD_H,STATUS_H,ROW_H,STAGE_H=76,16,22,118
+local FOOT_H=26 -- the corner controls' band at the preview's top and bottom
 local VERT_W=210
 local ZOOMS={1,2,3}
 local PLACES={{"world","Open World"},{"dungeon","Dungeons"},{"raid","Raids"},{"battleground","Battlegrounds"}}
@@ -180,19 +180,19 @@ function M:CreateBuilder(page)
         builder:CloseAll();builder:Layout()
     end)
     builder.fold=fold;PaintFold()
-    local title=W.Heading(area,"Reminder Bars",T.fontSize.group,0,0,240,T.text)
+    local title=W.Heading(area,"Reminders Preview",T.fontSize.group,0,0,240,T.text)
     local intro=W.Label(area,"Configure each icon individually by clicking on it. Otherwise icons follow the settings of the entire reminder bar.",nil,0,0,300,T.muted)
+    addon.Media:BindInterfaceFont(intro,GameFontHighlight,T.fontSize.small-1)
     intro:SetWordWrap(true)
     builder.title,builder.intro=title,intro
 
-    local barLabel=W.Label(area,"Bar",nil,0,0,96,T.secondary);barLabel:SetJustifyH("RIGHT")
+    local barLabel=W.Label(area,"Bar",nil,0,0,96,T.secondary);barLabel:SetJustifyH("RIGHT");barLabel:SetWordWrap(false)
     local barButton=W.Button(area,"",220,ROW_H);barButton.label:SetWordWrap(false)
-    local whenLabel=W.Label(area,"Show Condition",nil,0,0,96,T.secondary);whenLabel:SetJustifyH("RIGHT")
+    local whenLabel=W.Label(area,"Show Condition",nil,0,0,96,T.secondary);whenLabel:SetJustifyH("RIGHT");whenLabel:SetWordWrap(false)
     local whenSelect=W.Select(area,220,function() return WHEN_LIST end,
         function() local id=self:BuilderBar();local bar=id and self:FindBar(id);return Find(WHEN_LIST,bar and bar.when or self.db.when) end,
         function(v) local id=self:BuilderBar();if id then self:SetBarOption(id,"when",v) else self:SetOption("when",v) end;builder:Status("Show Condition: "..select(2,Find(WHEN_LIST,v))..".");page:Refresh() end)
     whenSelect:SetHeight(ROW_H)
-    local count=W.Label(area,"",nil,0,0,140,T.muted);count:SetWordWrap(false);count:SetJustifyH("RIGHT")
     local urgent=Toggle(area,"Most Urgent Only",function()
         local id=self:BuilderBar()
         return self:Mode(id and {bar=self:FindBar(id)} or nil)=="single"
@@ -211,7 +211,7 @@ function M:CreateBuilder(page)
         else self:SetOption("show",v);builder:Status(v and "Main display on." or "Main display off.") end
         page:Refresh()
     end)
-    builder.barButton,builder.whenSelect,builder.count,builder.urgent,builder.barOn=barButton,whenSelect,count,urgent,barOn
+    builder.barButton,builder.whenSelect,builder.urgent,builder.barOn=barButton,whenSelect,urgent,barOn
     builder.barLabel,builder.whenLabel=barLabel,whenLabel
 
     -- The stage: Where chips, the preview viewport, Zoom and Sample.
@@ -246,17 +246,45 @@ function M:CreateBuilder(page)
     add:SetScript("OnReceiveDrag",function() builder:Drop() end)
     builder.add=add
 
+    -- Where: a dropdown listing Everywhere and each place with a check; picks
+    -- stay open so several places can be switched in one go.
+    local whereButton=W.Button(area,"",150,22,"secondary");whereButton.label:SetWordWrap(false)
+    local whereMenu=W.Popup(whereButton,200,24+5*26);W.Texture(whereMenu,"Window")
     local where={}
     for i,p in ipairs({{"all","Everywhere"},PLACES[1],PLACES[2],PLACES[3],PLACES[4]}) do
-        local chip=Chip(area,p[2]);chip.place=p[1]
-        chip:SetScript("OnClick",function()
+        local place=p[1]
+        local row=Toggle(whereMenu,p[2],function() return builder:Where(place) end,function()
             if not CanEdit() then return end
-            builder:SetPlace(chip.place)
+            builder:SetPlace(place)
             page:Refresh()
         end)
-        where[i]=chip
+        row.place=place
+        row:ClearAllPoints();row:SetPoint("TOPLEFT",whereMenu,"TOPLEFT",14,-10-(i-1)*26);row:SetWidth(172)
+        where[i]=row
     end
-    builder.where=where
+    whereMenu:SetHeight(20+5*26)
+    whereButton:SetScript("OnClick",function()
+        if whereMenu:IsShown() then whereMenu:Hide();builder:Watch();return end
+        if not CanEdit() then return end
+        builder:CloseAll()
+        W.PlacePopup(whereMenu,whereButton)
+        whereMenu:Show()
+        builder:Refresh()
+        builder:Watch()
+    end)
+    whereButton:HookScript("OnEnter",function()
+        if GameTooltip then GameTooltip:SetOwner(whereButton,"ANCHOR_TOP");GameTooltip:SetText("Where");GameTooltip:AddLine("Where this bar shows. Pick Everywhere, or any of the places.",0.8,0.8,0.8,true);GameTooltip:Show() end
+    end)
+    whereButton:HookScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+    whereMenu:SetScript("OnHide",function() builder:Watch() end)
+    builder.where,builder.whereButton,builder.whereMenu=where,whereButton,whereMenu
+    function builder:WhereText()
+        if self:Where("all") then return "Everywhere" end
+        local names={}
+        for _,p in ipairs(PLACES) do if self:Where(p[1]) then names[#names+1]=p[2] end end
+        if #names==0 then return "Nowhere" end
+        return #names==1 and names[1] or (names[1].." +"..(#names-1))
+    end
     local tag=W.Label(area,"",nil,0,0,140,T.muted);tag:SetJustifyH("RIGHT");tag:SetWordWrap(false)
     local zoomLabel=W.Label(area,"Zoom",nil,0,0,40,T.muted)
     local zooms={}
@@ -271,11 +299,11 @@ function M:CreateBuilder(page)
     end
     local fit=W.Label(area,"",nil,0,0,60,T.primary);fit:SetWordWrap(false)
     local sampleLabel=W.Label(area,"Sample",nil,0,0,52,T.muted)
-    local sample=W.Select(area,140,function()
+    local sample=W.Select(area,130,function()
         local out={};for _,s in ipairs(SAMPLES) do out[#out+1]={id=s[2],label=s[1]} end;return out
     end,function() for _,s in ipairs(SAMPLES) do if s[2]==builder.sample then return s[2],s[1] end end end,
     function(v) builder.sample=v;builder:Refresh() end)
-    sample:SetHeight(22)
+    sample:SetHeight(22);sample:SetWidth(130);sample.label:SetWidth(114)
     builder.tag,builder.zoomLabel,builder.zooms,builder.fitLabel,builder.sampleLabel,builder.sampleSelect=tag,zoomLabel,zooms,fit,sampleLabel,sample
     local status=W.Label(area,"",nil,0,0,400,T.secondary);status:SetWordWrap(false)
     builder.status=status
@@ -287,7 +315,7 @@ function M:CreateBuilder(page)
         if not CanEdit() then return end
         if barMenu:IsShown() then barMenu:Hide();return end
         builder:CloseAll()
-        local items={{header="Bars"}}
+        local items={{header="Bars  \194\183  "..builder:CountText()}}
         local selected=self:BuilderBar()
         items[#items+1]={label="Buff Reminders",meta="Main \194\183 "..#self:MainKeys().." Reminders",selected=selected==nil,onClick=function() builder:Select(nil) end}
         local custom=(self:CustomDB() or {}).bars or {}
@@ -368,110 +396,106 @@ function M:CreateBuilder(page)
         local g=look and look.grow
         return (g=="down" or g=="up" or g=="centerV") and area:GetWidth()>=560 and not self.folded
     end
-    -- Fixed height: at most 40% of the page, never shifting with the bar.
+    -- Fixed height (head, preview, status line), never shifting with the bar.
     function builder:Height()
-        local h=page:GetHeight()
-        if not Number(h,1,10000) then h=600 end
-        return math.floor(math.max(220,math.min(270,h*0.4)))
+        local width=area:GetWidth()
+        local narrow=Number(width,1,10000) and width<560 and not self:Vertical()
+        return (narrow and (HEAD_H+2*ROW_H+30) or HEAD_H)+STAGE_H+STATUS_H+6
+    end
+    function builder:CountText()
+        return #((M:CustomDB() or {}).bars or {}).." of "..D.MAX_BARS.." Bars"
     end
     function builder:Layout()
         local width=area:GetWidth()
         if not Number(width,1,10000) then return end
         local folded=self.folded
-        local height=folded and 58 or self:Height()
+        local height=folded and 30 or self:Height()
         area:SetHeight(height)
         -- The page scroll starts under the builder.
-        local top=height+12
+        local top=height+10
         page.scroll:ClearAllPoints();page.scroll:SetPoint("TOPLEFT",0,-top);page.scroll:SetPoint("BOTTOMRIGHT",-24,0)
         page.scrollbar:ClearAllPoints();page.scrollbar:SetPoint("TOPRIGHT",-4,-top-4);page.scrollbar:SetPoint("BOTTOMRIGHT",-4,4)
         local vertical=self:Vertical()
         local left,right=0,width
-        local pickW=math.min(330,math.max(250,width*0.42))
+        local pickW=math.min(320,math.max(250,width*0.42))
         stage:SetShown(not folded)
-        for _,c in ipairs(where) do c:SetShown(not folded) end
+        for _,r in ipairs({whereButton,tag,zoomLabel,fit,sampleLabel,sample}) do r:SetShown(not folded) end
         for _,c in ipairs(zooms) do c:SetShown(not folded) end
-        for _,r in ipairs({tag,zoomLabel,fit,sampleLabel,sample}) do r:SetShown(not folded) end
+        if folded then whereMenu:Hide() end
         if vertical then left=VERT_W+16 end
         local narrow=(right-left)<560
-        -- Head.
-        fold:ClearAllPoints();fold:SetPoint("TOPLEFT",area,"TOPLEFT",left-4,-2)
-        title:ClearAllPoints();title:SetPoint("TOPLEFT",area,"TOPLEFT",left+18,-4);title:SetWidth(200)
+        -- Head: fold and title, a small description; Bar, Show Condition, toggles on the right.
+        fold:ClearAllPoints();fold:SetPoint("TOPLEFT",area,"TOPLEFT",left-4,1)
+        title:ClearAllPoints();title:SetPoint("TOPLEFT",area,"TOPLEFT",left+18,-2);title:SetWidth(200)
         local picksX=narrow and left or (right-pickW)
-        local picksY=narrow and -48 or 0
-        intro:ClearAllPoints();intro:SetPoint("TOPLEFT",area,"TOPLEFT",left+18,-24)
+        local picksY=narrow and -(HEAD_H-8) or 0
+        intro:ClearAllPoints();intro:SetPoint("TOPLEFT",area,"TOPLEFT",left+18,-22)
         intro:SetWidth(math.max(120,(narrow and right-left or picksX-left)-30))
         intro:SetShown(not folded)
         local labelW=104
-        barLabel:ClearAllPoints();barLabel:SetPoint("TOPLEFT",area,"TOPLEFT",picksX,picksY-6);barLabel:SetWidth(labelW-8)
+        barLabel:ClearAllPoints();barLabel:SetPoint("RIGHT",barButton,"LEFT",-8,0);barLabel:SetWidth(labelW-8)
         barButton:ClearAllPoints();barButton:SetPoint("TOPLEFT",area,"TOPLEFT",picksX+labelW,picksY);barButton:SetSize(pickW-labelW,ROW_H)
         barButton.label:SetWidth(pickW-labelW-16)
-        whenLabel:ClearAllPoints();whenLabel:SetPoint("TOPLEFT",area,"TOPLEFT",picksX,picksY-ROW_H-8);whenLabel:SetWidth(labelW-8)
-        whenSelect:ClearAllPoints();whenSelect:SetPoint("TOPLEFT",area,"TOPLEFT",picksX+labelW,picksY-ROW_H-2);whenSelect:SetSize(pickW-labelW,ROW_H)
+        whenLabel:ClearAllPoints();whenLabel:SetPoint("RIGHT",whenSelect,"LEFT",-8,0);whenLabel:SetWidth(labelW-8)
+        whenSelect:ClearAllPoints();whenSelect:SetPoint("TOPLEFT",area,"TOPLEFT",picksX+labelW,picksY-ROW_H-4);whenSelect:SetSize(pickW-labelW,ROW_H)
         whenSelect.label:SetWidth(pickW-labelW-16)
-        for _,r in ipairs({whenLabel,whenSelect,count,urgent,barOn}) do r:SetShown(not folded or not narrow) end
         if folded then
-            for _,r in ipairs({whenLabel,whenSelect,count,urgent,barOn}) do r:SetShown(false) end
+            for _,r in ipairs({whenLabel,whenSelect,urgent,barOn}) do r:SetShown(false) end
             if narrow then barLabel:Hide();barButton:Hide() else barLabel:Show();barButton:Show() end
             status:Hide()
             return
         end
-        barLabel:Show();barButton:Show()
-        local togY=picksY-2*ROW_H-6
-        local bw=barOn:Fit();local uw=urgent:Fit()
+        for _,r in ipairs({barLabel,barButton,whenLabel,whenSelect,urgent,barOn}) do r:Show() end
+        local togY=picksY-2*ROW_H-8
+        barOn:Fit();urgent:Fit()
         barOn:ClearAllPoints();barOn:SetPoint("TOPRIGHT",area,"TOPLEFT",picksX+pickW,togY)
         urgent:ClearAllPoints();urgent:SetPoint("RIGHT",barOn,"LEFT",-14,0)
-        count:ClearAllPoints();count:SetPoint("RIGHT",urgent,"LEFT",-10,0);count:SetWidth(math.max(40,pickW-bw-uw-24))
-        local headH=narrow and (HEAD_H+48) or HEAD_H
-        -- Stage and its controls.
+        local headH=narrow and (HEAD_H+2*ROW_H+30) or HEAD_H
+        -- Stage: the preview takes all of it; Where (top left), Sample (top right)
+        -- and the zoom chips (bottom left) sit in its corners.
         local stageTop,stageLeft,stageRight,stageBottom
-        if vertical then
-            stageTop,stageLeft,stageRight,stageBottom=0,0,VERT_W,height-2
-        else
-            stageTop,stageLeft,stageRight,stageBottom=headH,0,right,height-STATUS_H-4
-        end
+        if vertical then stageTop,stageLeft,stageRight,stageBottom=0,0,VERT_W,height-2
+        else stageTop,stageLeft,stageRight,stageBottom=headH,0,right,headH+STAGE_H end
         stage:ClearAllPoints();stage:SetPoint("TOPLEFT",area,"TOPLEFT",stageLeft,-stageTop);stage:SetSize(stageRight-stageLeft,stageBottom-stageTop)
-        local chipsTop,chipsLeft,chipsRight
-        if vertical then chipsTop,chipsLeft,chipsRight=headH-6,left,right
-        else chipsTop,chipsLeft,chipsRight=stageTop+4,6,right-6 end
-        local x,y=chipsLeft,chipsTop
-        for _,c in ipairs(where) do
-            local w=c:Fit()
-            if x>chipsLeft and x+w>chipsRight-(vertical and 0 or 210) then x=chipsLeft;y=y+24 end
-            c:ClearAllPoints();c:SetPoint("TOPLEFT",area,"TOPLEFT",x,-y);x=x+w+6
-        end
-        -- The Bar button already names the bar; the tag only shows in the vertical column.
         tag:ClearAllPoints()
         if vertical then tag:SetPoint("TOPLEFT",area,"TOPLEFT",6,-6);tag:SetWidth(VERT_W-12);tag:SetJustifyH("LEFT");tag:Show()
         else tag:Hide() end
-        local chipsBottom=y+20
-        local footY=vertical and (chipsBottom+10) or (stageBottom-FOOT_H)
+        local whereW=whereButton:GetWidth()
+        local zoomW=0;for _,c in ipairs(zooms) do zoomW=zoomW+c:Fit()+4 end
+        local sampleW=sample:GetWidth()
         local footLeft=vertical and left or 8
-        -- In the preview's corner the chips stand alone (small footprint); "Zoom"
-        -- and the fit note show in the vertical column, the note under the stage here.
-        zoomLabel:ClearAllPoints();zoomLabel:SetPoint("TOPLEFT",area,"TOPLEFT",footLeft,-(footY+4));zoomLabel:SetShown(vertical)
-        local zx=footLeft+(vertical and 42 or 0)
-        for _,c in ipairs(zooms) do local w=c:Fit();c:ClearAllPoints();c:SetPoint("TOPLEFT",area,"TOPLEFT",zx,-footY);zx=zx+w+4 end
-        fit:ClearAllPoints();fit:SetJustifyH(vertical and "LEFT" or "RIGHT")
-        if vertical then fit:SetPoint("TOPLEFT",area,"TOPLEFT",zx+6,-(footY+4))
-        else fit:SetPoint("BOTTOMRIGHT",area,"BOTTOMRIGHT",-4,2) end
-        self.footW=vertical and 0 or zx
-        sample:ClearAllPoints();sampleLabel:ClearAllPoints()
+        whereButton:ClearAllPoints();sample:ClearAllPoints();sampleLabel:ClearAllPoints();fit:ClearAllPoints()
+        local zx,zy
         if vertical then
-            sampleLabel:SetPoint("TOPLEFT",area,"TOPLEFT",footLeft,-(footY+32));sample:SetPoint("TOPLEFT",area,"TOPLEFT",footLeft+56,-(footY+28))
+            -- The column beside the head: Where, Zoom, Sample stacked.
+            local y=HEAD_H+4
+            whereButton:SetPoint("TOPLEFT",area,"TOPLEFT",footLeft,-y)
+            zoomLabel:ClearAllPoints();zoomLabel:SetPoint("TOPLEFT",area,"TOPLEFT",footLeft,-(y+32));zoomLabel:Show()
+            zx,zy=footLeft+42,y+28
+            sampleLabel:SetPoint("TOPLEFT",area,"TOPLEFT",footLeft,-(y+60));sampleLabel:Show()
+            sample:SetPoint("TOPLEFT",area,"TOPLEFT",footLeft+56,-(y+56))
+            fit:SetJustifyH("LEFT")
+            self.footW=0
         else
-            sample:SetPoint("TOPRIGHT",area,"TOPLEFT",right-6,-chipsTop);sampleLabel:SetPoint("RIGHT",sample,"LEFT",-6,0)
+            whereButton:SetPoint("TOPLEFT",stage,"TOPLEFT",6,-6)
+            sample:SetPoint("TOPRIGHT",stage,"TOPRIGHT",-6,-6);sampleLabel:Hide()
+            zoomLabel:Hide()
+            zx,zy=8,stageBottom-26
+            fit:SetJustifyH("RIGHT");fit:SetPoint("TOPRIGHT",stage,"BOTTOMRIGHT",-2,-3)
+            -- How far the corner controls reach in from each side.
+            self.footW=math.max(whereW,zoomW,sampleW)+12
         end
-        -- Viewport: the stage between its chips and its foot (or the whole column).
+        for _,c in ipairs(zooms) do local w=c:GetWidth();c:ClearAllPoints();c:SetPoint("TOPLEFT",area,"TOPLEFT",zx,-zy);zx=zx+w+4 end
+        if vertical then fit:SetPoint("TOPLEFT",area,"TOPLEFT",zx+6,-(zy+4)) end
+        -- Viewport: the whole stage (or the whole column).
         viewport:ClearAllPoints()
         if vertical then viewport:SetPoint("TOPLEFT",stage,"TOPLEFT",4,-22);viewport:SetPoint("BOTTOMRIGHT",stage,"BOTTOMRIGHT",-4,4)
-        else viewport:SetPoint("TOPLEFT",stage,"TOPLEFT",4,-(chipsBottom-stageTop+2));viewport:SetPoint("BOTTOMRIGHT",stage,"BOTTOMRIGHT",-4,2) end
+        else viewport:SetPoint("TOPLEFT",stage,"TOPLEFT",2,-2);viewport:SetPoint("BOTTOMRIGHT",stage,"BOTTOMRIGHT",-2,2) end
         status:ClearAllPoints();status:Show()
         if vertical then status:SetPoint("BOTTOMLEFT",area,"BOTTOMLEFT",left,2);status:SetWidth(right-left)
-        else status:SetPoint("BOTTOMLEFT",area,"BOTTOMLEFT",2,2);status:SetWidth(right-80) end
+        else status:SetPoint("TOPLEFT",stage,"BOTTOMLEFT",2,-3);status:SetWidth(right-80) end
         self:Paint()
     end
-
-    -- The preview: the bar as it shows on screen, with sample states.
     function builder:PreviewRec()
         local barId=M:BuilderBar()
         local bar=barId and M:FindBar(barId)
@@ -702,19 +726,20 @@ function M:CreateBuilder(page)
     end
 
     function builder:MouseInside()
-        local frames={self.slotMenu,self.picker,barMenu,self.viewport}
+        local frames={self.slotMenu,self.picker,barMenu,whereMenu,self.viewport}
         for _,f in ipairs(frames) do if f and Visible(f) and f:IsMouseOver() then return true end end
         for menu in pairs(addon.fontDropdownMenus or {}) do if Visible(menu) and menu:IsMouseOver() then return true end end
         if ColorPickerFrame and ColorPickerFrame:IsShown() then return true end
         return false
     end
     function builder:Watch()
-        local open=(self.slotMenu and self.slotMenu:IsShown()) or (self.picker and self.picker:IsShown())
+        local open=(self.slotMenu and self.slotMenu:IsShown()) or (self.picker and self.picker:IsShown()) or whereMenu:IsShown()
         if open then pcall(watcher.RegisterEvent,watcher,"GLOBAL_MOUSE_DOWN") else pcall(watcher.UnregisterEvent,watcher,"GLOBAL_MOUSE_DOWN") end
     end
     function builder:CloseAll()
         if self.slotMenu then self.slotMenu:Hide() end
         if self.picker then self.picker:Hide() end
+        whereMenu:Hide()
         barMenu:Hide()
         if addon.CloseFontDropdown then addon:CloseFontDropdown() end
         self.slotIndex=nil
@@ -729,9 +754,8 @@ function M:CreateBuilder(page)
         barButton:SetEnabled(can)
         whenSelect:Refresh();whenSelect:SetEnabled(can)
         urgent:Refresh(can);barOn:Refresh(can)
-        local n=#((M:CustomDB() or {}).bars or {})
-        count:SetText(n.." of "..D.MAX_BARS.." Bars")
-        for _,c in ipairs(where) do c:SetSelected(self:Where(c.place));c:SetEnabled(can) end
+        for _,c in ipairs(where) do c:Refresh(can);c.selected=self:Where(c.place) end
+        whereButton.label:SetText("Where: "..self:WhereText());whereButton:SetEnabled(can)
         tag:SetText((bar and "Custom Bar" or "Main Display")..((bar and not bar.enabled or (not bar and not M.db.show)) and "  \194\183  Off" or ""))
         sample:Refresh()
         add:SetEnabled(can)

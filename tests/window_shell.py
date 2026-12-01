@@ -1,6 +1,6 @@
 """Settings window shell: size, header (search, Edit Mode, Close), reload banner,
 grouped sidebar (Home, groups with icons, branches, sockets, fold rules,
-Settings), page header breadcrumb, Home, the remembered page, search, motion
+Settings), page header, Home, the remembered page, search, motion
 and /ptg dev (mock only, not native WoW)."""
 from harness import load
 
@@ -165,18 +165,16 @@ assert(w.selectedPage=='trinketSwap' and combat.open and not addon.navigationFol
 Click(quest.name);Motion:Finish();Click(quest.name);Motion:Finish()
 for _,group in ipairs(nav.groups) do assert(group.open) end
 
--- Page header: breadcrumb (group icon and name), title, description, switch.
+-- Page header: title, description, switch; no group label above the title.
 local h=w.moduleHeader
 addon:SelectConfigPage('threatMeter');Motion:Finish()
-assert(h.crumb:GetText()=='Combat' and h.crumbIcon:IsShown() and h.crumbIcon.texture==addon.Media:GetTexture('NavCombat'),'breadcrumb names the group')
+assert(h.crumb==nil and h.title.points[1][5]==0,'no breadcrumb: the title starts the header')
 assert(h.title:GetText()=='Threat Meter' and h.description:GetText()==addon.modules.threatMeter.configDescription)
 assert(h.toggle:IsShown() and h.toggle.selected==addon.modules.threatMeter.enabled)
 Click(h.toggle);assert(addon.modules.threatMeter.enabled and h.toggle.selected)
 for _,id in ipairs(addon.moduleOrder) do
     addon:SelectConfigPage(id)
     assert(h.title:IsShown() and h.title:GetText()==addon.modules[id].title,id)
-    local category=addon.categories[addon.modules[id].category]
-    assert(h.crumb:GetText()==(category and category.title or ''),'breadcrumb '..id)
     for _,region in ipairs({h.title,h.description,h.toggle.label}) do
         local text=region:GetText() or ''
         assert(text~='Enabled' and text~='Disabled',id..' echoes the switch')
@@ -186,9 +184,9 @@ Motion:Finish()
 local W=addon.ConfigWidgets
 addon:SelectConfigPage('testClassTool')
 assert(h.description:GetText()==addon.modules.testClassTool.configDescription and h.description.wordWrap and h.description.justifyV=='TOP','long descriptions wrap')
-assert(h.description.height==W.PAGE_DESCRIPTION_HEIGHT and h:GetHeight()==W.PAGE_HEADER_HEIGHT and 46+W.PAGE_DESCRIPTION_HEIGHT<=W.PAGE_HEADER_HEIGHT-12,'two description lines clear the divider')
+assert(h.description.height==W.PAGE_DESCRIPTION_HEIGHT and h:GetHeight()==W.PAGE_HEADER_HEIGHT and 28+W.PAGE_DESCRIPTION_HEIGHT<=W.PAGE_HEADER_HEIGHT-12,'two description lines clear the divider')
 Click(w.settingsButton);Motion:Finish()
-assert(w.selectedPage=='globalSettings' and h.title:GetText()=='Settings' and h.crumb:GetText()=='' and not h.crumbIcon:IsShown())
+assert(w.selectedPage=='globalSettings' and h.title:GetText()=='Settings')
 assert(h.description:GetText()=='How the addon looks, and your profiles.')
 assert(not h.toggle:IsShown(),'Settings has no switch')
 assert(nav.selected=='globalSettings' and w.settingsButton.icon.vertexColor[1]==T.primary[1],'the gear lights when Settings is open')
@@ -394,4 +392,4 @@ assert(addon.searchPending and w.pages.combatTimer==nil,'no page building in com
 addon:UpdateWindowBounds();assert(w.boundsPending,'bounds wait for the end of combat')
 testCombat=false
 ''')
-print('PASS settings shell: 960x640 fit/recovery, header search/Edit Mode/Close, grouped sidebar (icons, sockets, faint branches, lit path, fold rules), breadcrumb, Home, remembered page, search dropdown, motion and Animations off, /ptg dev, combat (mock only)')
+print('PASS settings shell: 960x640 fit/recovery, header search/Edit Mode/Close, grouped sidebar (icons, sockets, faint branches, lit path, fold rules), page header, Home, remembered page, search dropdown, motion and Animations off, /ptg dev, combat (mock only)')

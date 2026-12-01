@@ -131,23 +131,18 @@ local function PageHeader(parent)
     header:SetPoint("TOPRIGHT")
     header:SetHeight(W.PAGE_HEADER_HEIGHT)
     header:EnableMouse(false)
-    -- Breadcrumb: the module's group icon and name above its title.
-    local crumbIcon = header:CreateTexture(nil, "ARTWORK")
-    crumbIcon:SetSize(13, 13); crumbIcon:SetPoint("TOPLEFT", 0, 0)
-    local crumb = W.Label(header, "", nil, 18, 0, 400, T.secondary)
-    addon.Media:BindInterfaceFont(crumb, GameFontHighlight, T.fontSize.small)
-    crumb:SetPoint("TOPLEFT", crumbIcon, "TOPRIGHT", 5, 0); crumb:SetHeight(13); crumb:SetWordWrap(false)
-    local title = W.Heading(header, "", T.fontSize.page, 0, -18, 520, T.text)
-    title:SetPoint("TOPRIGHT", -64, -18)
+    -- No group label above the title: the sidebar already shows the group.
+    local title = W.Heading(header, "", T.fontSize.page, 0, 0, 520, T.text)
+    title:SetPoint("TOPRIGHT", -64, 0)
     title:SetWordWrap(false)
-    local description = W.Label(header, "", nil, 0, -46, 520, T.muted)
-    description:SetPoint("TOPRIGHT", -64, -46)
+    local description = W.Label(header, "", nil, 0, -28, 520, T.muted)
+    description:SetPoint("TOPRIGHT", -64, -28)
     -- Long descriptions wrap; the fixed height holds two lines.
     description:SetHeight(W.PAGE_DESCRIPTION_HEIGHT)
     description:SetJustifyV("TOP")
     description:SetWordWrap(true)
     local toggle = W.Button(header, "", 44, 24, "toggle")
-    toggle:SetPoint("TOPRIGHT", 0, -18)
+    toggle:SetPoint("TOPRIGHT", 0, 0)
     local divider = W.Fill(header, T.line, "BORDER")
     divider:ClearAllPoints(); divider:SetPoint("BOTTOMLEFT", 0, 12); divider:SetPoint("BOTTOMRIGHT", 0, 12)
     divider:SetHeight(1)
@@ -170,7 +165,7 @@ local function PageHeader(parent)
         open:SetShown(label ~= nil)
         if label then open.label:SetText(label); open:SetEnabled(self.module.enabled == true) end
         local right = label and -(64 + 172) or -64
-        title:SetPoint("TOPRIGHT", right, -18); description:SetPoint("TOPRIGHT", right, -46)
+        title:SetPoint("TOPRIGHT", right, 0); description:SetPoint("TOPRIGHT", right, -28)
     end
     -- module is nil for Home and Settings, which have no switch or group.
     function header:SetModule(module, info)
@@ -178,17 +173,9 @@ local function PageHeader(parent)
         info = info or module
         title:SetText(info.title)
         description:SetText(info.configDescription or info.description or "")
-        local category = module and addon.categories[module.category]
-        crumb:SetText(category and category.title or "")
-        crumbIcon:SetShown(category ~= nil and category.icon ~= nil)
-        if category and category.icon then
-            addon.Media:ApplyTexture(crumbIcon, category.icon)
-            crumbIcon:SetVertexColor(T.secondary[1], T.secondary[2], T.secondary[3], 1)
-        end
         self:Refresh()
     end
     header.title, header.description, header.toggle, header.divider = title, description, toggle, divider
-    header.crumb, header.crumbIcon = crumb, crumbIcon
     header.openButton = open
     return header
 end

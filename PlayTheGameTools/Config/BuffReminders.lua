@@ -36,13 +36,20 @@ function M:CreateConfigPage(parent)
     local function Main() return Sel()==nil end
     local function Custom() return Sel()~=nil end
     local function Can() return self:CanConfigure() end
+    -- A compact row: its label centered on the control beside it.
+    local ROW,SLIDER_ROW=36,38
+    local function Row(label,height,keywords)
+        local c=page:Row(label,height,keywords)
+        c.rowLabel:ClearAllPoints();c.rowLabel:SetPoint("LEFT",c.row,"LEFT",0,0)
+        return c
+    end
     local function FullRow(height)
         local c=page:Row("",height);c.rowLabel:Hide();c:ClearAllPoints();c:SetAllPoints(c.row)
         table.remove(page.searchEntries)
         return c,c.row
     end
     local function Select(label,list,get,set,keywords)
-        local select=W.Select(page:Row(label,44,keywords),240,type(list)=="function" and list or function() return list end,
+        local select=W.Select(Row(label,ROW,keywords),240,type(list)=="function" and list or function() return list end,
             function() local items=type(list)=="function" and list() or list;return Find(items,get()) end,
             function(v) set(v);page:Refresh() end)
         page.refreshers[#page.refreshers+1]=function() select:Refresh();select:SetEnabled(Can()) end
@@ -52,7 +59,7 @@ function M:CreateConfigPage(parent)
     local function LookSelect(label,key,list,keywords) return Select(label,list,function() return L()[key] end,function(v) SetLook(key,v) end,keywords) end
     -- get/set: a module option instead of the selected bar's look.
     local function Slider(label,key,low,high,unit,get,set,keywords)
-        local c=page:Row(label,52,keywords)
+        local c=Row(label,SLIDER_ROW,keywords)
         local host=CreateFrame("Frame",nil,c);host:SetPoint("TOPLEFT",0,-2);host:SetPoint("BOTTOMRIGHT",0,2)
         page.refreshers[#page.refreshers+1]=W.Slider(host,low,high,1,get or function() return L()[key] end,
             set and function(v) set(v);page:Refresh() end or function(v) SetLook(key,v) end," "..unit,true)
@@ -75,7 +82,7 @@ function M:CreateConfigPage(parent)
     local function LookToggle(label,key) return {label=label,get=function() return L()[key] end,set=function(v) SetLook(key,v) end} end
     -- A row of color swatches: {key, label} pairs on the bar look.
     local function Colors(label,list)
-        local c=page:Row(label,44)
+        local c=Row(label,ROW)
         local row=c.row
         local buttons={}
         for i,p in ipairs(list) do
@@ -99,7 +106,7 @@ function M:CreateConfigPage(parent)
     end
     -- Fine Tune: nudge a text one unit at a time (x right, y up), from -20 to 20.
     local function Nudge(kx,ky)
-        local c=page:Row("Fine Tune",44,{"nudge","offset","move text"})
+        local c=Row("Fine Tune",ROW,{"nudge","offset","move text"})
         local x=0
         local function Move(dx,dy)
             if not Can() then return end
@@ -257,7 +264,7 @@ function M:CreateConfigPage(parent)
 
     -- Bar ---------------------------------------------------------------------------
     page:Section("Bar",nil,"fold")
-    local nameHost=page:Row("Bar Name",44,{"rename bar"});Visible(Custom)
+    local nameHost=Row("Bar Name",ROW,{"rename bar"});Visible(Custom)
     local name=CreateFrame("EditBox",nil,nameHost);name:SetSize(240,26);name:SetPoint("LEFT")
     name:SetAutoFocus(false);name:SetMaxLetters(D.MAX_NAME);name:SetFontObject(GameFontHighlight);name:SetTextInsets(8,8,0,0)
     addon.Media:BindInterfaceFont(name,GameFontHighlight);W.Texture(name,"InputField")

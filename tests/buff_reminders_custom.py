@@ -270,7 +270,7 @@ addon:ToggleConfig();addon:SelectConfigPage('buffReminders')
 local page=addon:EnsureConfigPage('buffReminders')
 page:Refresh()
 local bd=page.builder
-assert(bd.count:GetText()=='2 of 8 Bars','bar count: '..tostring(bd.count:GetText()))
+assert(bd:CountText()=='2 of 8 Bars','bar count: '..bd:CountText())
 assert(bd.barButton.label:GetText():find('Buff Reminders',1,true) and B:BuilderBar()==nil,'the main display is selected first')
 local found={}
 for _,e in ipairs(page.searchEntries) do found[e.label]=true end
@@ -288,7 +288,7 @@ B:CloseMenu();assert(B:MainAdd('paladinAura') and B:Home('paladinAura')==B,'Pala
 MenuRow('New Empty Bar').scripts.OnClick(MenuRow('New Empty Bar'))
 local barId=B:BuilderBar();local bar=B:FindBar(barId)
 assert(bar and bar.name=='New Bar 3' and #bar.entries==0 and bd.picker:IsShown(),'a new bar opens the picker')
-assert(bd.count:GetText()=='3 of 8 Bars' and bd.host.empty:IsShown(),'empty bar message')
+assert(bd:CountText()=='3 of 8 Bars' and bd.host.empty:IsShown(),'empty bar message')
 local function PickRow(text)
     bd.picker.search:SetText(text);bd:FillPicker()
     for _,r in ipairs(bd.picker.rows) do if r:IsShown() and r.label:GetText()==text then return r end end
@@ -343,10 +343,15 @@ bd.whenSelect.menu:Hide()
 assert(bd.where[1].label:GetText()=='Everywhere' and bd.where[1].selected,'Everywhere by default')
 bd.where[2].scripts.OnClick(bd.where[2])
 assert(bar.where.world and not bar.where.dungeon and not bd.where[1].selected and bd.where[2].selected,'one place picked from Everywhere')
+bd.whereButton.scripts.OnClick(bd.whereButton)
+assert(bd.whereMenu:IsShown() and bd.whereButton.label:GetText()=='Where: Open World','Where dropdown names the place')
 bd.where[3].scripts.OnClick(bd.where[3])
 assert(bar.where.world and bar.where.dungeon,'a second place')
+assert(bd.whereMenu:IsShown() and bd.where[2].selected and bd.where[3].selected and not bd.where[4].selected,'checks show what is on; the menu stays open')
+assert(bd.whereButton.label:GetText()=='Where: Open World +1','several places')
 bd.where[1].scripts.OnClick(bd.where[1])
 assert(bar.where.raid and bar.where.battleground and bd.where[1].selected,'Everywhere again')
+assert(bd.whereButton.label:GetText()=='Where: Everywhere');bd:CloseAll();assert(not bd.whereMenu:IsShown())
 page.customClasses[2].scripts.OnClick(page.customClasses[2])
 assert(bar.classes.PALADIN,'Classes')
 -- Remove sends a built-in back; delete asks once more.
@@ -357,7 +362,7 @@ local del=page.customActions.delete
 del.scripts.OnClick(del)
 assert(B:FindBar(bar.id) and del.label:GetText()=='Click Again to Delete','asks first')
 del.scripts.OnClick(del)
-assert(not B:FindBar(bar.id) and bd.count:GetText()=='2 of 8 Bars' and B:BuilderBar()==nil,'deleted; back on the main display')
+assert(not B:FindBar(bar.id) and bd:CountText()=='2 of 8 Bars' and B:BuilderBar()==nil,'deleted; back on the main display')
 -- The main display: Remove turns a reminder off, + turns it back on.
 local keys=B:BarKeys(nil)
 local index;for i,k in ipairs(keys) do if k=='paladinAura' then index=i end end

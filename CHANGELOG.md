@@ -5,7 +5,7 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 ## Unreleased
 
 - **Buff Reminders: reminder bar builder.** The Buff Reminders page opens
-  with **Reminder Bars**: a live preview of the bar you pick, pinned above the
+  with **Reminders Preview**: a live preview of the bar you pick, pinned above the
   settings. Pick a bar or make one (**New Empty Bar**, **From Preset**) in
   **Bar**; set **Show Condition**, **Most Urgent Only**, **Bar On** and where it
   shows beside it. **+** adds any reminder (your class's, general ones, buffs on
@@ -21,6 +21,9 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
   nine positions, Fine Tune and its own color; borders can use SharedMedia;
   four glows (Border Pulse, PTG Glow, Pixel, Blizzard Proc) and sounds, off by
   default. Settings fold in groups with the sidebar's spinning plus.
+- **Settings pages**: the group name above each page title is gone (the
+  sidebar shows it), so pages start higher. Slider fills now end at the
+  thumb instead of short of it.
 - **Buff Reminders: new reminders.** Fear Ward (Priest), Omen of Clarity
   (Druid), Mana Gem (Mage) and Healthstone (Warlock) while none is carried,
   and Ammo for Hunters at 200 or fewer (Warriors and Rogues can add it).
@@ -41,8 +44,7 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
   on. The open page lights its name and the line from its group icon. A faint
   plus folds a group; a group's name shows only that group. Home sits at the top
   and Settings (a gear) at the bottom. Search moved to the window header, and
-  the header button is **Edit Mode** again. Pages show their group above the
-  title. See docs/SETTINGS_SIDEBAR.md.
+  the header button is **Edit Mode** again. See docs/SETTINGS_SIDEBAR.md.
 - **Sidebar**: opening another module in the same group no longer redraws the
   gold line from the group icon. The old branch pulls back and the line runs
   up or down from where it was to the new module.
