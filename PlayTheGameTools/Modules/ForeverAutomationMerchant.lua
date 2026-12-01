@@ -195,8 +195,12 @@ function M:MerchantEvent(event)
         self:StopMerchantWork(); self.merchantVisit = nil; return
     end
     if not self.active then return end
-    if event == "MERCHANT_SHOW" then
+    if event == "MERCHANT_SHOW" or event == "MERCHANT_FRAME_SHOWN" then
         if self.merchantVisit then return end
+        -- Forever shows MerchantFrame from PLAYER_INTERACTION_MANAGER_FRAME_SHOW
+        -- (PlayerInteractionFrameManager.lua), which can follow MERCHANT_SHOW. A
+        -- not-yet-visible frame is not a visit yet: the OnShow hook starts it.
+        if not MerchantFrame or Read(MerchantFrame.IsShown, MerchantFrame) ~= true then return end
         -- A visit opened in combat/unknown context stays manual until closed/reopened.
         local v = { queue = {}, index = 1, attempted = {}, stopped = not self:MerchantContext() }
         self.merchantVisit = v
@@ -225,5 +229,13 @@ function M:ConfigureMerchant()
     end
     if not self.merchantFrame then self.merchantFrame = CreateFrame("Frame") end
     self.merchantFrame:SetScript("OnEvent", function(_, event) self:MerchantEvent(event) end)
+    -- Post-hook only (Blizzard's OnShow runs first, untouched). Installed once;
+    -- inert while the merchant features are off because the event frame is idle.
+    if not self.merchantShowHooked and MerchantFrame and type(MerchantFrame.HookScript) == "function" then
+        self.merchantShowHooked = pcall(MerchantFrame.HookScript, MerchantFrame, "OnShow", function()
+            local f = self.merchantFrame
+            if f and f:IsEventRegistered("MERCHANT_SHOW") then self:MerchantEvent("MERCHANT_FRAME_SHOWN") end
+        end) == true
+    end
     for _, event in ipairs({"MERCHANT_SHOW", "MERCHANT_CLOSED", "PLAYER_ENTERING_WORLD"}) do self.merchantFrame:RegisterEvent(event) end
 end
