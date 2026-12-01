@@ -48,7 +48,14 @@ for _,id in ipairs(addon.moduleOrder) do
   local saved=addon.ProfileCodec.Encode(PTGToolsDB)
   for _,size in ipairs({1000,560,1200}) do
    p.scroll:SetWidth(size);p:Refresh();p:Layout()
+   -- Tabbed pages (page:SelectTab): every tab in turn; each shows only its own sections.
+   local tabs,seen={},{}
+   for _,section in ipairs(p.sections) do if section.tab and not seen[section.tab] then seen[section.tab]=true;tabs[#tabs+1]=section.tab end end
+   if #tabs==0 then tabs={false} end
+   for _,tab in ipairs(tabs) do
+   if tab then p:SelectTab(tab) end
    for row,route in pairs(s.routes) do
+    if tab and row.section and row.section.tab and row.section.tab~=tab then assert(not row:IsShown(),'other tabs hidden '..id) else
     -- Display styling is not on these pages (v2): layout_style.py.
     assert(row.editAppearance==nil and row.modePaired==nil and row.modeReplacedNavigation==nil,'no hidden styling rows '..id)
     if not row.sectionHeader and not row.subsectionHeading and (not row.visibleWhen or row.visibleWhen()) then
@@ -56,18 +63,21 @@ for _,id in ipairs(addon.moduleOrder) do
      assert(row.points[1][4]==p.contentInset,'one column, no gutter '..id)
      if row.section then assert(row.section.header:IsShown(),'a shown row has its section heading '..id..' '..row.section.title) end
     end
+    end
    end
    local last=-1
    for _,section in ipairs(p.sections) do
     local header=section.header
     if header:IsShown() then assert(header.offset>last,'sections run top to bottom '..id);last=header.offset;assert(id=='foundation' or not section.button or (id=='quickActions' and (section.title=='Customize Look' or section.title=='Fine-Tune Animations')),'plain group heading (Developer and the Quick Action Keyring detail sections fold) '..id) end
    end
+   end
   end
   assert(addon.ProfileCodec.Encode(PTGToolsDB)==saved,'layout must not edit saved settings '..id)
   -- A search hit scrolls the one page to the row and flashes it.
   for _,entry in ipairs(p.searchEntries) do
    local row=entry.row
-   if row.modeRoute and not row.sectionHeader and not row.subsectionHeading then
+   -- Entries for controls outside the scroll (the Buff Reminders builder) have no row.
+   if row and row.modeRoute and not row.sectionHeader and not row.subsectionHeading then
     -- Hold the 1.5 s fade so the flash can be seen (mock timers fire at once).
     local after,faded=C_Timer.After,nil;C_Timer.After=function(delay,callback) assert(delay==1.5);faded=callback end
     p.scrollbar:SetValue(0);p:Reveal(entry);C_Timer.After=after
@@ -197,7 +207,8 @@ for _,width in ipairs({1000,560}) do
  p.scroll:SetWidth(width);p:Layout()
  for _,cells in ipairs(p.toggleGrids or {}) do for _,cell in ipairs(cells) do assert(cell.frame:GetParent().row,'toggle stays in its row') end end
 end
-assert(p.sections[1].header:IsShown() and p.sections[2].header:IsShown() and p.sections[2].header.offset>p.sections[1].header.offset)
+p:SelectTab('icon');assert(p.sections[1].header:IsShown() and p.sections[2].header:IsShown() and p.sections[2].header.offset>p.sections[1].header.offset)
+p:SelectTab('general');assert(not p.sections[1].header:IsShown(),'one tab at a time')
 -- Campfire Monitor has its own one-scroll page since the split, with no pills.
 addon:SelectConfigPage('campfireMonitor');local c=addon:EnsureConfigPage('campfireMonitor')
 assert(not c.campfirePilot and not c.SelectCampfirePanel and not c.sectionTabs,'no Campfire element pills or panel tabs')

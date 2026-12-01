@@ -1,5 +1,21 @@
 # Standalone Forever development
 
+Buff Reminders bar builder (branch `feature/buff-reminders-builder`,
+2026-12-01): the Buff Reminders page opens with a reminder bar builder pinned
+above its settings. TOC changes: `Core\IconKit.lua` after `Core\Glow.lua`
+(whole-pixel sizes and the four reminder glows, ported from ModeUI's Kit);
+`Config\BuffRemindersBuilder.lua` and `Config\BuffRemindersSlotMenu.lua`
+after `Config\BuffReminders.lua`, replacing `Config\BuffRemindersCustom.lua`
+(removed). New saved values: `slots` (per-reminder settings, changed values
+only) and `mainOrder`, validated by `BuffRemindersData.InitializeSlots`; bar
+`mode`; looks gain `lookVersion=2` (Bar Default). A look without it switches
+to Bar Default once at load (approved: the look had not shipped); nothing else
+is reset. `page:Section(title,desc,"fold")` and `page:Group(title,{rule=true})`
+(Config/Pages.lua) add folding sections and fading separator lines for any
+page. Tests: `tests/buff_reminders_builder.py`; in-game checks B48-B63 in
+[Buff Reminders](BUFF_REMINDERS.md#in-game-checks). Native confirmation is
+pending; new TOC files: restart the client once.
+
 Buff Reminders custom bars (branch `feature/buff-reminders-custom-bars`,
 2026-11-30): players build their own reminder bars. Two new TOC entries:
 `Modules\BuffRemindersCustom.lua` after `Modules\BuffRemindersGroup.lua`

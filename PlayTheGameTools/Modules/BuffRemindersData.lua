@@ -56,6 +56,9 @@ local chains={
     markOfTheWild={1126,5232,6756,5234,8907,9884,9885},giftOfTheWild={21849,21850},
     thorns={467,782,1075,8914,9756,9910},
     callPet={883},
+    -- Builder reminders [Classic Era IDs; Forever unverified, see docs/BUFF_REMINDERS.md].
+    fearWard={6346},omenOfClarity={16864},
+    createHealthstone={6201,6202,5699,11729,11730},conjureManaGem={759,3552,10053,10054},
 }
 D.chains=chains
 
@@ -72,7 +75,19 @@ D.items={
     soulstone={16896,16895,16893,16892,5232},soulShard={6265},
     firestone={13701,13700,13699,1254},spellstone={13603,13602,5522},
     weaponOil={20749,20748,20750,20747,20746,20745,20744,18262,12404,7964,2871,2863,2862,12643,7965,3241,3240,3239},
+    -- Healthstones (talented versions too) and mana gems, best first [Classic Era IDs].
+    healthstone={19013,19012,9421,19011,19010,5510,19009,19008,5509,19007,19006,5511,19005,19004,5512},
+    manaGem={8008,8007,5513,5514},
 }
+-- Ammo: the equipped ammo slot (INVSLOT_AMMO; Forever's Camelot character frame
+-- reads its count with GetInventoryItemCount). Expiring at this many or fewer.
+D.AMMO_SLOT,D.AMMO_WARN,D.RANGED_SLOT=0,200,18
+-- Ammo by ranged weapon (item class 2: Bows 2, Crossbows 18 take arrows; Guns 3
+-- take bullets) and projectiles in bags (item class 6: Arrow 2, Bullet 3).
+-- Thrown weapons and wands take none.
+D.AMMO_FOR_WEAPON={[2]="arrow",[18]="arrow",[3]="bullet"}
+D.PROJECTILES={[2]="arrow",[3]="bullet"}
+D.AMMO_ICONS={arrow=132382,bullet=132384}
 
 -- Making what you have none of. Warlock stones come from a class spell that
 -- costs one Soul Shard; poisons, oils and sharpening stones are profession
@@ -110,6 +125,8 @@ for item,r in pairs(D.itemRecipes) do D.recipeItems[r[1]]=item end
 D.foodAuras={19705,19706,19708,19709,19710,19711,24799,25694,25941,1248406,1249517,1249519,1249520,1249521,1225778,1225780,1225782,1294007}
 -- Elixirs and flasks [Classic IDs, unverified on Forever].
 D.elixirAuras={17538,11405,11334,11328,11396,17539,11474,26276,3593,11348,24363,17535,17537,3166,17626,17627,17628,17629}
+D.elixirAuraIDs={}
+for _,id in ipairs(D.elixirAuras) do D.elixirAuraIDs[id]=true end
 -- Item spells that mark a carried food (not a drink); matched by ID or by name, and
 -- the tooltip ("while eating") backs them up. Classic "Food" IDs (1131 "Food" is on
 -- Wowhead's Forever database, the rest unverified there), plus Forever's Well Fed
@@ -134,9 +151,9 @@ D.choices={
         {id="cheetah",label="Aspect of the Cheetah"},{id="pack",label="Aspect of the Pack"},{id="wild",label="Aspect of the Wild"}},
     imbue={{id="rockbiter",label="Rockbiter Weapon"},{id="flametongue",label="Flametongue Weapon"},{id="frostbrand",label="Frostbrand Weapon"},{id="windfury",label="Windfury Weapon"}},
     shield={{id="lightningShield",label="Lightning Shield"},{id="waterShield",label="Water Shield"}},
-    armor={{id="auto",label="Best known"},{id="frostArmor",label="Frost Armor"},{id="iceArmor",label="Ice Armor"},{id="mageArmor",label="Mage Armor"}},
+    armor={{id="auto",label="Best Known"},{id="frostArmor",label="Frost Armor"},{id="iceArmor",label="Ice Armor"},{id="mageArmor",label="Mage Armor"}},
     demon={{id="imp",label="Imp"},{id="voidwalker",label="Voidwalker"},{id="succubus",label="Succubus"},{id="felhunter",label="Felhunter"}},
-    poisonMain={{id="instant",label="Instant Poison"},{id="deadly",label="Deadly Poison"},{id="crippling",label="Crippling Poison"},{id="mindNumbing",label="Mind-numbing Poison"},{id="wound",label="Wound Poison"}},
+    poisonMain={{id="instant",label="Instant Poison"},{id="deadly",label="Deadly Poison"},{id="crippling",label="Crippling Poison"},{id="mindNumbing",label="Mind-Numbing Poison"},{id="wound",label="Wound Poison"}},
 }
 D.choices.poisonOff=D.choices.poisonMain
 D.choices.stone={{id="firestone",label="Firestone"},{id="spellstone",label="Spellstone"}}
@@ -163,28 +180,30 @@ D.TOTEM_DURATION=300
 
 --[[ A buff:
   key       saved key (db.buffs[key]); class "ALL" or a class file
-  kind      aura | weapon | totem | pet | active | food | group
+  kind      aura | weapon | totem | pet | active | food | group | bagitem | ammo
   detect    aura spell IDs that count as present (every rank, group versions)
   cast      chain name, or choice = choice list whose pick names the chain
   mine      only your own aura counts (blessings)
   party     the group watcher tracks it on each group member
   charges   warn at this many charges (aura applications) or fewer
   resource  mana | reagent | item  (what applying it costs)
+  items     bagitem reminders: the D.items list that counts as carried
   hand      weapon reminders: 1 main hand, 2 off hand
   solo      setting that also shows a group-only reminder when solo
 ]]
 D.buffs={
-    {key="food",class="ALL",kind="food",name="Food buff",short="Food",icon=133971,default=true,resource="item",duration=900,detect=D.foodAuras},
-    {key="elixir",class="ALL",kind="aura",name="Elixirs and flasks",short="Elixir",icon=134743,default=false,duration=3600,detect=D.elixirAuras,noClick=true},
-    {key="weaponOil",class="ALL",kind="weapon",enchant="Temporary",hand=1,name="Weapon oils and stones",short="Oil",icon=134877,default=false,resource="item",duration=1800,items="weaponOil"},
+    {key="food",class="ALL",kind="food",name="Food Buff",short="Food",icon=133971,default=true,resource="item",duration=900,detect=D.foodAuras},
+    {key="elixir",class="ALL",kind="aura",name="Elixirs and Flasks",short="Elixir",icon=134743,default=false,duration=3600,detect=D.elixirAuras,noClick=true},
+    {key="weaponOil",class="ALL",kind="weapon",enchant="Temporary",hand=1,name="Weapon Oils and Stones",short="Oil",icon=134877,default=false,resource="item",duration=1800,items="weaponOil"},
     -- Not a buff: equip it when mounted, take it off when not. Only for players who own one.
     {key="carrot",class="ALL",kind="carrot",name="Carrot on a Stick",short="Carrot",default=true},
 
     {key="battleShout",class="WARRIOR",kind="aura",name="Battle Shout",short="Shout",default=true,duration=180,detect=chains.battleShout,cast="battleShout",resource="rage"},
+    {key="ammoWarrior",class="WARRIOR",kind="ammo",name="Ammo",short="Ammo",default=false,charges=D.AMMO_WARN,noClick=true},
 
     {key="blessing",class="PALADIN",kind="aura",name="Blessing",short="Blessing",default=true,duration=3600,mine=true,party=true,
         detect=Join(chains.might,chains.greaterMight,chains.wisdom,chains.greaterWisdom,chains.kings,chains.greaterKings),choice="blessing",resource="mana"},
-    {key="paladinAura",class="PALADIN",kind="active",name="Paladin aura",short="Aura",default=true,choice="paladinAura",resource="mana",
+    {key="paladinAura",class="PALADIN",kind="active",name="Paladin Aura",short="Aura",default=true,choice="paladinAura",resource="mana",
         detect=Join(chains.devotion,chains.retribution,chains.concentration,chains.shadowResistance,chains.frostResistance,chains.fireResistance,chains.sanctity)},
     {key="righteousFury",class="PALADIN",kind="aura",name="Righteous Fury",short="Fury",default=false,duration=1800,detect=chains.righteousFury,cast="righteousFury",resource="mana"},
 
@@ -192,9 +211,13 @@ D.buffs={
         detect=Join(chains.hawk,chains.beast,chains.monkey,chains.cheetah,chains.pack,chains.wild)},
     {key="trueshot",class="HUNTER",kind="aura",name="Trueshot Aura",short="Trueshot",default=true,duration=1800,detect=chains.trueshot,cast="trueshot",resource="mana"},
     {key="huntPet",class="HUNTER",kind="pet",name="Pet",short="Pet",default=true,cast="callPet"},
+    -- Equipped ammo count (GetInventoryItemCount on the ammo slot): Expiring at D.AMMO_WARN or fewer.
+    {key="ammo",class="HUNTER",kind="ammo",name="Ammo",short="Ammo",default=true,charges=D.AMMO_WARN,noClick=true},
 
-    {key="poisonMain",class="ROGUE",kind="weapon",enchant="Imbue",hand=1,name="Main-hand poison",short="Poison",default=true,duration=1800,choice="poisonMain",resource="item",poison=true},
-    {key="poisonOff",class="ROGUE",kind="weapon",enchant="Imbue",hand=2,name="Off-hand poison",short="Poison",default=true,duration=1800,choice="poisonOff",resource="item",poison=true},
+    {key="poisonMain",class="ROGUE",kind="weapon",enchant="Imbue",hand=1,name="Main-Hand Poison",short="Poison",default=true,duration=1800,choice="poisonMain",resource="item",poison=true},
+    {key="poisonOff",class="ROGUE",kind="weapon",enchant="Imbue",hand=2,name="Off-Hand Poison",short="Poison",default=true,duration=1800,choice="poisonOff",resource="item",poison=true},
+    -- Ammo for a bow, gun or thrown weapon: off unless switched on.
+    {key="ammoRogue",class="ROGUE",kind="ammo",name="Ammo",short="Ammo",default=false,charges=D.AMMO_WARN,noClick=true},
 
     {key="fortitude",class="PRIEST",kind="aura",name="Power Word: Fortitude",short="Fortitude",default=true,duration=3600,party=true,
         detect=Join(chains.fortitude,chains.prayerFortitude),cast="fortitude",resource="mana"},
@@ -204,10 +227,11 @@ D.buffs={
     {key="shadowProtection",class="PRIEST",kind="aura",name="Shadow Protection",short="Shadow Prot",default=false,duration=600,
         detect=Join(chains.shadowProtection,chains.prayerShadow),cast="shadowProtection",resource="mana"},
     {key="shadowform",class="PRIEST",kind="active",name="Shadowform",short="Shadowform",default=false,detect=chains.shadowform,cast="shadowform",resource="mana"},
+    {key="fearWard",class="PRIEST",kind="aura",name="Fear Ward",short="Fear Ward",default=true,duration=600,detect=chains.fearWard,cast="fearWard",resource="mana"},
 
-    {key="imbueMain",class="SHAMAN",kind="weapon",enchant="Imbue",hand=1,name="Main-hand imbue",short="Imbue",default=true,duration=3600,choice="imbue",resource="mana"},
-    {key="imbueOff",class="SHAMAN",kind="weapon",enchant="Imbue",hand=2,name="Off-hand imbue",short="Imbue",default=true,duration=3600,choice="imbue",resource="mana"},
-    {key="shield",class="SHAMAN",kind="aura",name="Elemental shield",short="Shield",default=true,duration=600,charges=1,choice="shield",resource="mana",
+    {key="imbueMain",class="SHAMAN",kind="weapon",enchant="Imbue",hand=1,name="Main-Hand Imbue",short="Imbue",default=true,duration=3600,choice="imbue",resource="mana"},
+    {key="imbueOff",class="SHAMAN",kind="weapon",enchant="Imbue",hand=2,name="Off-Hand Imbue",short="Imbue",default=true,duration=3600,choice="imbue",resource="mana"},
+    {key="shield",class="SHAMAN",kind="aura",name="Elemental Shield",short="Shield",default=true,duration=600,charges=1,choice="shield",resource="mana",
         detect=Join(chains.lightningShield,chains.waterShield)},
 
     {key="arcaneIntellect",class="MAGE",kind="aura",name="Arcane Intellect",short="Intellect",default=true,duration=3600,party=true,
@@ -216,23 +240,28 @@ D.buffs={
         detect=Join(chains.frostArmor,chains.iceArmor,chains.mageArmor)},
     {key="dampenAmplify",class="MAGE",kind="aura",name="Dampen or Amplify Magic",short="Magic",default=false,duration=600,
         detect=Join(chains.dampen,chains.amplify),cast="dampen",resource="mana"},
+    -- A mana gem in your bags: missing when you carry none; the click conjures the highest rank.
+    {key="manaGem",class="MAGE",kind="bagitem",name="Mana Gem",short="Mana Gem",default=true,items="manaGem",cast="conjureManaGem",resource="mana"},
 
     {key="demonArmor",class="WARLOCK",kind="aura",name="Demon Armor",short="Armor",default=true,duration=1800,
         detect=Join(chains.demonSkin,chains.demonArmor),cast="demonArmor",fallback="demonSkin",resource="mana"},
     {key="demonPet",class="WARLOCK",kind="pet",name="Demon",short="Demon",default=true,choice="demon",skipAura=chains.demonicSacrifice},
     {key="soulstone",class="WARLOCK",kind="group",name="Soulstone",short="Soulstone",default=true,duration=1800,detect=chains.soulstoneAura,groupOnly=true,solo="soulstoneSolo",resource="reagent"},
     {key="weaponStone",class="WARLOCK",kind="weapon",enchant="Imbue",hand=1,name="Firestone or Spellstone",short="Stone",default=false,duration=3600,choice="stone",resource="item"},
+    -- A Healthstone in your bags, like the Soulstone: the click creates one (it costs a Soul Shard).
+    {key="healthstone",class="WARLOCK",kind="bagitem",name="Healthstone",short="Healthstone",default=true,items="healthstone",cast="createHealthstone",resource="reagent"},
 
     {key="markOfTheWild",class="DRUID",kind="aura",name="Mark of the Wild",short="Mark",default=true,duration=3600,party=true,
         detect=Join(chains.markOfTheWild,chains.giftOfTheWild),cast="markOfTheWild",resource="mana"},
     {key="thorns",class="DRUID",kind="group",name="Thorns",short="Thorns",default=false,duration=600,detect=chains.thorns,cast="thorns",resource="mana"},
+    {key="omenOfClarity",class="DRUID",kind="aura",name="Omen of Clarity",short="Omen",default=true,duration=600,detect=chains.omenOfClarity,cast="omenOfClarity",resource="mana"},
 }
 D.byKey={}
 for _,b in ipairs(D.buffs) do D.byKey[b.key]=b end
 -- Shaman totems are reminders too, one per element, chosen in db.totems.
 for _,element in ipairs(D.ELEMENTS) do
     local b={key="totem:"..element.id,class="SHAMAN",kind="totem",element=element.id,slot=element.slot,
-        name=element.label.." totem",short=element.label,default=false,duration=D.TOTEM_DURATION,resource="mana"}
+        name=element.label.." Totem",short=element.label,default=false,duration=D.TOTEM_DURATION,resource="mana"}
     D.byKey[b.key]=b;D.buffs[#D.buffs+1]=b
 end
 
@@ -249,22 +278,47 @@ D.WATCH_MODES={icons=true,list=true}
 D.TOTEM_MODES={each=true,one=true}
 -- What a plain click on the food icon eats: the food picked in its menu, or the last food eaten.
 D.FOOD_DEFAULTS={pick=true,eaten=true}
-D.GROW={right=true,left=true,center=true,down=true,up=true}
+D.GROW={right=true,left=true,center=true,centerH=true,centerV=true,down=true,up=true}
+-- Group watcher tiles keep their own timer places.
 D.TIMER={below=true,above=true,bottom=true,center=true,top=true,hidden=true}
+-- Every bar text (time, charges, Missing / Expiring, hand labels) takes one of these.
+D.POS={topleft=true,topright=true,top=true,center=true,bottomleft=true,bottomright=true,bottom=true,below=true,above=true}
 D.OUTLINES={none=true,outline=true,thick=true}
 D.TIMER_COLORS={state=true,white=true}
+D.TIME_COLORS={time=true,single=true}
+D.STATUS_COLORS={state=true,white=true}
+D.STATUS_FIT={shrink=true,reserve=true,overlap=true}
+D.GLOW_STYLES={border=true,ptg=true,pixel=true,proc=true}
+-- Glow while Expiring with at most this many seconds left (0: whenever Expiring).
+D.GLOW_BELOW={0,30,60,120,180,300}
 D.LABEL_STYLES={short=true,long=true}
 D.LABEL_POSITIONS={above=true,top=true,under=true}
 D.DIRECTIONS={up=true,down=true,left=true,right=true}
 D.NAME_POSITIONS={bottom=true,top=true,below=true}
 D.NAME_COLORS={class=true,white=true}
 D.WARN_CHOICES={0,1,2,3,5,10,15}
+-- Stock sounds (SOUNDKIT names, offered when the client has them) besides every
+-- LibSharedMedia sound ("media:<name>").
+D.SOUND_KITS={{id="kit:RAID_WARNING",label="Raid Warning"},{id="kit:READY_CHECK",label="Ready Check"},
+    {id="kit:ALARM_CLOCK_WARNING_3",label="Alarm Clock"},{id="kit:TELL_MESSAGE",label="Whisper"}}
 
--- Icons have no background and 1px borders by default.
-local LOOK={grow="right",iconWidth=40,iconHeight=40,spacing=6,borderSize=1,fineBorder=true,
-    colorMissing={0.87,0.23,0.2},colorExpiring={0.9,0.74,0.26},colorFine={0,0,0},menuDirection="up",
-    timer="below",timerFont="game",timerSize=12,timerOutline="outline",timerColor="state",
-    labels=true,labelStyle="short",labelSize=10,labelPosition="above",glow=true,sound=false}
+-- Bar Default: the look every bar starts on. Icons have no background and a
+-- 1 px solid border; time centered at 16 colored by time left; charges top
+-- right at 10; Missing / Expiring at 12 below the icon, kept within its width;
+-- no glow and no sound. LOOK_VERSION marks looks switched to it.
+D.LOOK_VERSION=2
+local LOOK={lookVersion=2,grow="centerH",iconWidth=40,iconHeight=32,spacing=2,
+    borderStyle="solid",borderSize=1,fineBorder=true,colorMissing={0.87,0.23,0.2},colorExpiring={0.9,0.74,0.26},colorFine={0,0,0},
+    menuDirection="up",timerFont="game",timerOutline="outline",
+    timeShown=true,timer="center",timerSize=16,timerX=0,timerY=0,timerColor="time",
+    timeShort={0.8,0.3,0.22},timeMid={0.9,0.7,0},timeLong={1,1,1},timeColor={1,1,1},
+    chargesShown=true,chargePosition="topright",chargeSize=10,chargeX=0,chargeY=0,chargeColor={1,1,1},
+    statusText=true,statusPosition="below",statusSize=12,statusX=0,statusY=0,statusFit="shrink",statusColor="state",
+    statusMissing={0.8,0.3,0.22},statusExpiring={0.9,0.7,0},
+    labels=true,labelStyle="short",labelPosition="above",labelSize=10,labelX=0,labelY=0,labelColor={0.91,0.86,0.69},
+    glow=false,glowBelow=120,glowStyle="border",glowColor={0.9,0.74,0.26},sound=false,soundName="none",title=true}
+D.LOOK_COLORS={"colorMissing","colorExpiring","colorFine","timeShort","timeMid","timeLong","timeColor","chargeColor",
+    "statusMissing","statusExpiring","labelColor","glowColor"}
 -- The group watcher has the same icon and text options as the main display,
 -- plus its own name options.
 local WATCH_LOOK={iconWidth=30,iconHeight=30,spacing=3,borderSize=1,fineBorder=true,
@@ -273,7 +327,9 @@ local WATCH_LOOK={iconWidth=30,iconHeight=30,spacing=3,borderSize=1,fineBorder=t
     names=true,namePosition="bottom",nameColor="class",nameSize=9,nameLetters=5}
 D.LOOK,D.WATCH_LOOK=LOOK,WATCH_LOOK
 D.ranges={warnMinutes={0,15},poisonWarn={1,20},poisonCharges={5,25},x={-10000,10000},y={-10000,10000},groupX={-10000,10000},groupY={-10000,10000}}
-D.lookRanges={iconWidth={16,96},iconHeight={16,96},spacing={0,30},borderSize={0,6},timerSize={8,24},labelSize={7,16}}
+D.lookRanges={iconWidth={16,96},iconHeight={16,96},spacing={0,30},borderSize={0,6},timerSize={8,24},labelSize={7,16},
+    chargeSize={6,18},statusSize={8,20},timerX={-20,20},timerY={-20,20},chargeX={-20,20},chargeY={-20,20},
+    statusX={-20,20},statusY={-20,20},labelX={-20,20},labelY={-20,20}}
 D.watchRanges={iconWidth={16,64},iconHeight={16,64},spacing={0,20},borderSize={0,6},timerSize={6,18},nameSize={6,18},nameLetters={2,12}}
 
 -- Custom bars (BuffRemindersCustom.lua): players build their own reminder bars.
@@ -288,12 +344,24 @@ D.ENTRY_KINDS={builtin=true,buff=true,item=true,weapon=true}
 D.PLACES={"world","dungeon","raid","battleground"}
 D.CLASS_LIST={"WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST","SHAMAN","MAGE","WARLOCK","DRUID"}
 -- Presets: copies the player can edit. Only reminders the character can have
--- are filled in; a reminder already placed in another bar stays there.
+-- are filled in; a reminder already placed in another bar stays there. No
+-- reminder is in two presets. A preset with a class is offered only to that
+-- class; one with none is offered to every class. show: the bar's When to Show.
 D.PRESETS={
-    {id="all",name="All",keys={"food","weaponOil","poisonMain","poisonOff","imbueMain","imbueOff","weaponStone"}},
-    {id="blessings",name="Blessings",class="PALADIN",show="group",keys={"blessing"}},
+    {id="all",name="All",keys={"food","weaponOil"}},
+    {id="paladin",name="Paladin",class="PALADIN",keys={"blessing","paladinAura","righteousFury"}},
+    {id="priestGroup",name="Priest Group Buffs",class="PRIEST",keys={"fortitude","divineSpirit","shadowProtection"}},
+    {id="priestSelf",name="Priest Self",class="PRIEST",keys={"innerFire","shadowform","fearWard"}},
+    {id="hunter",name="Hunter",class="HUNTER",keys={"aspect","trueshot","huntPet","ammo"}},
+    {id="shamanWeapons",name="Shaman Weapons",class="SHAMAN",keys={"imbueMain","imbueOff","shield"}},
     {id="totems",name="Totems",class="SHAMAN",keys={"totem:earth","totem:fire","totem:water","totem:air"}},
+    {id="mage",name="Mage",class="MAGE",keys={"arcaneIntellect","armor","dampenAmplify","manaGem"}},
+    {id="warlock",name="Warlock",class="WARLOCK",keys={"demonArmor","demonPet","soulstone","weaponStone","healthstone"}},
+    {id="druid",name="Druid",class="DRUID",keys={"markOfTheWild","thorns","omenOfClarity"}},
+    {id="roguePoisons",name="Rogue Poisons",class="ROGUE",keys={"poisonMain","poisonOff"}},
 }
+-- Most Urgent Only per custom bar (the main display keeps db.mode, with Text too).
+D.BAR_MODES={icons=true,single=true}
 
 local function Defaults(t,defaults)
     for k,v in pairs(defaults) do if t[k]==nil then t[k]=v end end
@@ -307,16 +375,47 @@ local function Fill(look,defaults)
         if look[k]==nil then look[k]=type(v)=="table" and {v[1],v[2],v[3]} or v end
     end
 end
+local function Color(c,label)
+    assert(type(c)=="table","Invalid Buff Reminders "..label)
+    for i=1,3 do assert(D.Number(c[i],0,1),"Invalid Buff Reminders "..label) end
+end
+D.CheckColor=Color
+local function FontKey(v,label)
+    assert(type(v)=="string" and #v<=140 and (v=="game" or v=="chat" or v:sub(1,6)=="media:"),"Invalid Buff Reminders "..label)
+end
+function D.SoundOK(v)
+    return type(v)=="string" and #v<=140 and (v=="none" or v:match("^kit:[%w_]+$")~=nil or (v:sub(1,6)=="media:" and #v>6))
+end
+function D.GlowBelowOK(v) for _,w in ipairs(D.GLOW_BELOW) do if v==w then return true end end;return false end
+-- The group watcher's look (its own timer places and colors).
 local function CheckTextAndBorders(look,label)
     Pick(look.timer,D.TIMER,label..".timer")
     Pick(look.timerOutline,D.OUTLINES,label..".timerOutline");Pick(look.timerColor,D.TIMER_COLORS,label..".timerColor")
     assert(type(look.fineBorder)=="boolean","Invalid Buff Reminders "..label..": fineBorder")
-    assert(type(look.timerFont)=="string" and #look.timerFont<=140 and (look.timerFont=="game" or look.timerFont=="chat" or look.timerFont:sub(1,6)=="media:"),"Invalid Buff Reminders "..label..": timerFont")
-    for _,k in ipairs({"colorMissing","colorExpiring","colorFine"}) do
-        local c=look[k]
-        assert(type(c)=="table","Invalid Buff Reminders "..label..": "..k)
-        for i=1,3 do assert(D.Number(c[i],0,1),"Invalid Buff Reminders "..label..": "..k) end
+    FontKey(look.timerFont,label..": timerFont")
+    for _,k in ipairs({"colorMissing","colorExpiring","colorFine"}) do Color(look[k],label..": "..k) end
+end
+-- A bar look (the main display's and each custom bar's). A look saved before
+-- Bar Default existed is switched to it once (the module had not shipped);
+-- only look keys change.
+function D.CheckLook(look,label)
+    if look.lookVersion~=D.LOOK_VERSION then for k in pairs(look) do look[k]=nil end end
+    Fill(look,LOOK)
+    Pick(look.grow,D.GROW,label..".grow")
+    Pick(look.labelStyle,D.LABEL_STYLES,label..".labelStyle");Pick(look.menuDirection,D.DIRECTIONS,label..".menuDirection")
+    for _,k in ipairs({"timer","chargePosition","statusPosition","labelPosition"}) do Pick(look[k],D.POS,label.."."..k) end
+    Pick(look.timerOutline,D.OUTLINES,label..".timerOutline");Pick(look.timerColor,D.TIME_COLORS,label..".timerColor")
+    Pick(look.statusColor,D.STATUS_COLORS,label..".statusColor");Pick(look.statusFit,D.STATUS_FIT,label..".statusFit")
+    Pick(look.glowStyle,D.GLOW_STYLES,label..".glowStyle")
+    for _,k in ipairs({"glow","sound","labels","title","fineBorder","timeShown","chargesShown","statusText"}) do
+        assert(type(look[k])=="boolean","Invalid Buff Reminders "..label..": "..k)
     end
+    FontKey(look.timerFont,label..": timerFont")
+    assert(type(look.borderStyle)=="string" and #look.borderStyle<=140 and (look.borderStyle=="solid" or look.borderStyle:sub(1,6)=="media:"),"Invalid Buff Reminders "..label..": borderStyle")
+    assert(D.SoundOK(look.soundName),"Invalid Buff Reminders "..label..": soundName")
+    assert(D.GlowBelowOK(look.glowBelow),"Invalid Buff Reminders "..label..": glowBelow")
+    for _,k in ipairs(D.LOOK_COLORS) do Color(look[k],label..": "..k) end
+    for key,range in pairs(D.lookRanges) do Whole(look[key],range,label.."."..key) end
 end
 -- Earlier test builds had one square icon size.
 local function SquareSize(look,range)
@@ -373,16 +472,11 @@ function D.Initialize(db)
 
     if db.look==nil then db.look={} end
     assert(type(db.look)=="table","Invalid Buff Reminders look")
-    -- Earlier test builds had one square icon size and an "inside" timer.
-    SquareSize(db.look,{16,96})
-    if db.look.timer=="inside" then db.look.timer="bottom" end
-    Fill(db.look,LOOK)
-    Pick(db.look.grow,D.GROW,"look.grow")
-    Pick(db.look.labelStyle,D.LABEL_STYLES,"look.labelStyle");Pick(db.look.labelPosition,D.LABEL_POSITIONS,"look.labelPosition")
-    Pick(db.look.menuDirection,D.DIRECTIONS,"look.menuDirection")
-    for _,k in ipairs({"glow","sound","labels"}) do assert(type(db.look[k])=="boolean","Invalid Buff Reminders look: "..k) end
-    CheckTextAndBorders(db.look,"look")
-    for key,range in pairs(D.lookRanges) do Whole(db.look[key],range,"look."..key) end
+    -- The older Show charges switch (db.showCharges) carries into the look as it
+    -- switches to Bar Default; Text > Show Charges replaces it.
+    local switching=db.look.lookVersion~=D.LOOK_VERSION
+    D.CheckLook(db.look,"look")
+    if switching and db.showCharges==false then db.look.chargesShown=false end
 
     -- What each icon applied last, per character: poisons per hand, food, oils, stones.
     -- Food keeps two values: "food" (last eaten, learned from your bags) and
@@ -424,17 +518,7 @@ local function MarkFreeForm()
     if V and V.freeForm then V.freeForm["profile.modules.buffReminders.custom"]=true end
 end
 -- A bar's look: the main display's keys plus a bar title switch.
-function D.CheckBarLook(look,label)
-    Fill(look,LOOK)
-    if look.title==nil then look.title=true end
-    assert(type(look.title)=="boolean","Invalid Buff Reminders "..label..": title")
-    Pick(look.grow,D.GROW,label..".grow")
-    Pick(look.labelStyle,D.LABEL_STYLES,label..".labelStyle");Pick(look.labelPosition,D.LABEL_POSITIONS,label..".labelPosition")
-    Pick(look.menuDirection,D.DIRECTIONS,label..".menuDirection")
-    for _,k in ipairs({"glow","sound","labels"}) do assert(type(look[k])=="boolean","Invalid Buff Reminders "..label..": "..k) end
-    CheckTextAndBorders(look,label)
-    for key,range in pairs(D.lookRanges) do Whole(look[key],range,label.."."..key) end
-end
+function D.CheckBarLook(look,label) D.CheckLook(look,label) end
 function D.CheckBarWatchLook(look,label)
     Fill(look,WATCH_LOOK)
     Pick(look.namePosition,D.NAME_POSITIONS,label..".namePosition");Pick(look.nameColor,D.NAME_COLORS,label..".nameColor")
@@ -482,12 +566,12 @@ function D.InitializeCustom(db)
         local label="custom bar "..i
         assert(type(bar)=="table","Invalid Buff Reminders "..label)
         Id(bar.id,label)
-        Defaults(bar,{name="",enabled=true,when="needed",group="always"})
+        Defaults(bar,{name="",enabled=true,when="needed",group="always",mode="icons"})
         for _,k in ipairs({"classes","entries","look","watchLook"}) do if bar[k]==nil then bar[k]={} end end
         if bar.where==nil then bar.where={} end
         assert(type(bar.name)=="string" and #bar.name<=D.MAX_NAME,"Invalid Buff Reminders "..label..": name")
         assert(type(bar.enabled)=="boolean","Invalid Buff Reminders "..label..": enabled")
-        Pick(bar.when,D.WHEN,label..".when");Pick(bar.group,D.BAR_SHOW,label..".group")
+        Pick(bar.when,D.WHEN,label..".when");Pick(bar.group,D.BAR_SHOW,label..".group");Pick(bar.mode,D.BAR_MODES,label..".mode")
         ClassSet(bar.classes,label..": classes")
         assert(type(bar.where)=="table","Invalid Buff Reminders "..label..": where")
         local anywhere=false
@@ -532,6 +616,47 @@ function D.InitializeCustom(db)
                 end
             end
         end
+    end
+    D.InitializeSlots(db)
+end
+
+-- One reminder's own settings, keyed by reminder (a built-in key such as
+-- "food", or "custom:<uid>"): its Reminder tab (warn, charges, when, group)
+-- and its Alerts tab (glow, sound, which texts show). A missing field uses the
+-- bar's (Bar Setting). Unknown fields from a later version are kept and ignored.
+D.SLOT_BOOLEANS={glow=true,timeShown=true,chargesShown=true,statusText=true}
+D.MAX_SLOTS=400
+function D.CheckSlot(slot,label)
+    assert(type(slot)=="table","Invalid Buff Reminders "..label)
+    for k,v in pairs(slot) do
+        if D.SLOT_BOOLEANS[k] then assert(type(v)=="boolean","Invalid Buff Reminders "..label..": "..k)
+        elseif k=="glowBelow" then assert(D.GlowBelowOK(v),"Invalid Buff Reminders "..label..": glowBelow")
+        elseif k=="glowStyle" then Pick(v,D.GLOW_STYLES,label..".glowStyle")
+        elseif k=="glowColor" then D.CheckColor(v,label..": glowColor")
+        elseif k=="soundName" then assert(D.SoundOK(v),"Invalid Buff Reminders "..label..": soundName")
+        elseif k=="warn" then Warn(v,label..": warn")
+        elseif k=="charges" then assert(D.Number(v,0,1000) and v%1==0,"Invalid Buff Reminders "..label..": charges")
+        elseif k=="when" then Pick(v,D.WHEN,label..".when")
+        elseif k=="group" then Pick(v,D.BAR_SHOW,label..".group") end
+    end
+end
+function D.InitializeSlots(db)
+    if db.slots==nil then db.slots={} end
+    assert(type(db.slots)=="table","Invalid Buff Reminders slots")
+    local n=0
+    for key,slot in pairs(db.slots) do
+        n=n+1
+        assert(n<=D.MAX_SLOTS and type(key)=="string" and key~="" and #key<=60,"Invalid Buff Reminders slots")
+        D.CheckSlot(slot,"slot "..key)
+    end
+    -- The main display's order: built-in keys, first to last. Keys not listed
+    -- follow in catalog order.
+    if db.mainOrder==nil then db.mainOrder={} end
+    Array(db.mainOrder,100,"main order")
+    local seen={}
+    for _,key in ipairs(db.mainOrder) do
+        assert(type(key)=="string" and key~="" and #key<=40 and not seen[key],"Invalid Buff Reminders main order")
+        seen[key]=true
     end
 end
 

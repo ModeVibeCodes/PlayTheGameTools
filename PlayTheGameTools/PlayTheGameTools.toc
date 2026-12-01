@@ -34,6 +34,7 @@ Core\AlertEffects.lua
 Core\PreviewStates.lua
 Core\Border.lua
 Core\Glow.lua
+Core\IconKit.lua
 Core\ContextualAlertDisplay.lua
 Core\PositionHighlights.lua
 Config\Theme.lua
@@ -140,6 +141,7 @@ Config\CampfireMonitor.lua
 Config\LootSparkles.lua
 Config\EnhancedExperienceBar.lua
 Config\BuffReminders.lua
-Config\BuffRemindersCustom.lua
+Config\BuffRemindersBuilder.lua
+Config\BuffRemindersSlotMenu.lua
 Core\Init.lua
 Core\ReleaseMetadata.lua

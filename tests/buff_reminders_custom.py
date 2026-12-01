@@ -67,15 +67,20 @@ assert(B.active and B.class=='PALADIN' and Keys(B.shown).blessing,'blessing remi
 
 -- Presets: only the character's own reminders; nothing created automatically.
 assert(not B:NewBarFromPreset('totems'),'Totems is for Shamans')
-local ok,blessId=B:NewBarFromPreset('blessings')
-assert(ok and blessId==1,'Blessings preset')
+assert(not B:NewBarFromPreset('blessings'),'retired preset ids are refused')
+local ids={};for _,p in ipairs(B:Presets()) do ids[#ids+1]=p.id end
+assert(table.concat(ids,',')=='all,paladin','a Paladin sees All and Paladin only: '..table.concat(ids,','))
+assert(not B:NewBarFromPreset('raid'),'no Raid Consumables preset')
+local ok,blessId=B:NewBarFromPreset('paladin')
+assert(ok and blessId==1,'Paladin preset')
 local bless=B:FindBar(1)
-assert(bless.name=='Blessings' and bless.classes.PALADIN and bless.group=='group' and bless.entries[1].key=='blessing','Blessings: Paladin, in a group')
+assert(bless.name=='Paladin' and bless.classes.PALADIN and bless.entries[1].key=='blessing','Paladin: the blessing first')
+assert(B:SetBarOption(1,'group','group') and bless.group=='group','When to Show: Group')
 local rb=Rec(1)
 assert(rb and rb.frame and B:Home('blessing')==rb,'the blessing moved to its bar')
 assert(not Keys(B.shown).blessing,'no longer on the main display')
 assert(not rb.frame:IsShown() and #rb.shown==0,'Only in a group: hidden while solo')
-assert(PM.elements['buffRemindersCustom:1'] and PM.elements['buffRemindersCustom:1'].editMode and PM.elements['buffRemindersCustom:1'].label=='Buff Reminders: Blessings','its own Edit Mode element')
+assert(PM.elements['buffRemindersCustom:1'] and PM.elements['buffRemindersCustom:1'].editMode and PM.elements['buffRemindersCustom:1'].label=='Buff Reminders: Paladin','its own Edit Mode element')
 -- In a group: the blessing on you plus one tile per member.
 members.party1={name='Tankard',class='WARRIOR'};members.party2={name='Fizzle',class='MAGE'}
 testGroup=true;FireEvent('GROUP_ROSTER_UPDATE')
@@ -91,9 +96,10 @@ local ok2,allId,skipped=B:NewBarFromPreset('all')
 local all=B:FindBar(allId)
 assert(ok2 and all.name=='All' and #all.entries==2 and all.entries[1].key=='food' and all.entries[2].key=='weaponOil' and #skipped==0,'All: food and oils for a Paladin')
 assert(B.db.buffs.food and B.db.buffs.weaponOil,'placed reminders switch on')
-local ok3,_,again=B:NewBarFromPreset('all')
-assert(ok3 and #B:FindBar(3).entries==0 and #again==2 and again[1]:find('All'),'a second All leaves placed reminders where they are')
-assert(B:DeleteBar(3) and not Rec(3) and not PM.elements['buffRemindersCustom:3'],'delete removes the bar and its element')
+local ok3,why,again=B:NewBarFromPreset('all')
+assert(not ok3 and why=='empty' and #again==2 and again[1]:find('All') and #B.db.custom.bars==2,'a second All makes no empty bar')
+local ok4,emptyId=B:NewBar()
+assert(ok4 and B:DeleteBar(emptyId) and not Rec(emptyId) and not PM.elements['buffRemindersCustom:'..emptyId],'delete removes the bar and its element')
 local placedOk,reason,where=B:AddEntry(blessId,{kind='builtin',key='food'})
 assert(not placedOk and reason=='placed' and where.id==allId,'already placed in another bar')
 
@@ -137,6 +143,10 @@ local ikey='custom:'..item.uid
 assert(okI and Shown(ra)[ikey] and Shown(ra)[ikey].resource=='ok','item reminder')
 local ib=PoolButton(ra.pool,ikey)
 assert(ib and ib:GetAttribute('type1')=='item' and ib:GetAttribute('item1')=='item:6949','click uses the item')
+counts[6949]=0;FireEvent('BAG_UPDATE_DELAYED');B:Update(true)
+assert(not Shown(ra)[ikey],'none carried: no reminder at all')
+counts[6949]=nil;FireEvent('BAG_UPDATE_DELAYED');B:Update(true)
+assert(Shown(ra)[ikey],'carried again: back')
 Aura('player',8686,1800);FireEvent('UNIT_AURA','player')
 assert(not Shown(ra)[ikey],'its aura counts')
 -- Applies to: the off-hand weapon (temporary enchant).
@@ -198,15 +208,14 @@ local card=addon.editWindow.styleCard
 local barId='buffRemindersCustom:'..allId
 assert(PM:SelectElement(barId) and card:IsShown())
 local titles={};for _,g in ipairs(PM.elements[barId].styleGroups) do titles[#titles+1]=g.title end
-assert(table.concat(titles,'|')=='Display|Icons|Timer text|Hand labels|Member tiles','bar card groups: '..table.concat(titles,'|'))
-local spec=PM.elements[barId].styleGroups
-spec[1].rows[1].set('down');spec[2].rows[1].set(52)
+-- The bar's look is set on the Buff Reminders page; the card keeps the member tiles.
+assert(table.concat(titles,'|')=='Member tiles','bar card groups: '..table.concat(titles,'|'))
+assert(B:SetLook(allId,'grow','down') and B:SetLook(allId,'iconWidth',52))
 local look=B:FindBar(allId).look
 assert(look.grow=='down' and look.iconWidth==52 and B.db.look.iconWidth==40,'the bar has its own look')
-spec[1].rows[4].set(false)
-assert(look.title==false,'Bar title switch')
+assert(B:SetLook(allId,'title',false) and look.title==false,'Bar title switch')
 assert(not B:SetBarLook(allId,'look','iconWidth',500),'validated')
-assert(PM:ResetLayout(barId) and B:FindBar(allId).look.iconWidth==40 and B:FindBar(allId).look.title==true,'Reset copies the main look')
+assert(B:UseBarDefault(allId) and look.iconWidth==40 and look.title==true and look.grow=='centerH' and look.lookVersion==2,'Use Bar Default restores the bar look')
 assert(B:SetBarOption(allId,'enabled',false) and not ra.frame:IsShown(),'a bar that is off shows no samples')
 assert(B:SetBarOption(allId,'enabled',true) and ra.frame:IsShown())
 local sampleTiles=0;for _,t in ipairs(rb.frame.tiles) do if t:IsShown() then sampleTiles=sampleTiles+1 end end
@@ -221,7 +230,7 @@ assert(rb.frame:IsShown() and #rb.groupSlots==0 and stale==0,'old member tiles a
 -- Sound: each display's own switch counts for the reminders on it.
 SOUNDKIT={RAID_WARNING=1};sounds=0;function PlaySound() sounds=sounds+1 end
 B.db.look.sound=false;B:FindBar(allId).look.sound=true
-known[25780]=true;assert(B:SetBuff('righteousFury',true))
+known[25780]=true;assert(B:MainAdd('righteousFury') and B:Home('righteousFury')==B,'Righteous Fury back from the Paladin bar')
 assert(Keys(B.shown).righteousFury and sounds==0,'a new main-display reminder: the main display is silent')
 assert(B:AddEntry(allId,{kind='buff',spell=465,check='self'}))
 assert(sounds==1,'a new reminder on a bar with Sound on plays it')
@@ -244,11 +253,11 @@ assert(chain[1]==19740 and B:Best(chain)==19834,'highest known rank by name')
 -- The bar maker's list: every reminder, placed ones marked with their bar.
 local groups=B:Catalog(blessId)
 local byTitle={};for _,g in ipairs(groups) do byTitle[g.title]=g end
-assert(byTitle.Paladin and byTitle.General and byTitle['Your spells'] and byTitle['In your bags'],'list groups')
+assert(byTitle.Paladin and byTitle.General and byTitle['Your Spells'] and byTitle['In Your Bags'],'list groups')
 local food
 for _,i in ipairs(byTitle.General.items) do if i.entry.key=='food' then food=i end end
 assert(food.status=='placed' and food.placedIn=='Consumables','Already placed in Consumables')
-for _,i in ipairs(byTitle['Your spells'].items) do assert(i.info.label~='Seal of Fury','passive spells are left out') end
+for _,i in ipairs(byTitle['Your Spells'].items) do assert(i.info.label~='Seal of Fury','passive spells are left out') end
 
 -- Saved bars travel with profile export.
 local P=addon.ProfileManager
@@ -260,96 +269,166 @@ assert(okImp,why)
 assert(#P.root.profiles[name].modules.buffReminders.custom.bars==2,'and import')
 ''')
 
-# The Custom Bars section of the settings page.
+# The reminder bar builder on the settings page: Bar menu, + picker, slot popouts, bar settings.
 lua.execute(r'''
 local B,D=addon.BuffReminders,addon.BuffRemindersData
 addon:ToggleConfig();addon:SelectConfigPage('buffReminders')
 local page=addon:EnsureConfigPage('buffReminders')
 page:Refresh()
-local buttons,ed=page.customButtons,page.customEditor
-assert(buttons.new.label:GetText()=='Create New Reminder Bar' and buttons.preset.label:GetText()=='Create from Preset')
-assert(buttons.count:GetText()=='2 of 8 bars')
+page:SelectTab('general') -- bar settings (Visibility, Bar) are on the General tab
+local bd=page.builder
+assert(bd:CountText()=='2 of 8 Bars','bar count: '..bd:CountText())
+assert(bd.barButton.label:GetText():find('Buff Reminders',1,true) and B:BuilderBar()==nil,'the main display is selected first')
 local found={}
 for _,e in ipairs(page.searchEntries) do found[e.label]=true end
-assert(found['Custom Bars'] and found['Create New Reminder Bar'] and found['Bar name'] and found['Show'] and found['When'] and found['Everywhere'] and found['Delete Bar'],'searchable')
--- Built-in chips say where a reminder is.
-local foodChip
-for _,chip in ipairs(page.generalChips) do if chip.item.key=='food' then foodChip=chip end end
-assert(foodChip.label:GetText()=='Food buff  ·  Consumables','chips name the bar')
--- Create New Reminder Bar opens the list; a placed reminder is greyed and refused.
-buttons.new.scripts.OnClick(buttons.new)
-local bar=B:SelectedBar()
-assert(bar.name=='New Bar 3' and ed.picking,'a new bar opens the list')
-local placedRow,auraRow
-for _,b in ipairs(ed.picks) do
-    if b.item and b.item.entry and b.item.entry.key=='food' then placedRow=b end
-    if b.item and b.item.entry and b.item.entry.key=='paladinAura' then auraRow=b end
+assert(found['Bar Name'] and found['When to Show'] and found['Delete Bar'] and found['Use Bar Default'] and found['Paladin Aura'],'searchable')
+local function Control(prefix) for k,c in pairs(page.buffControls) do if k:sub(1,#prefix+1)==prefix..':' then return c end end end
+-- The Bar menu: the main display first, then bars, New Empty Bar and this class's presets.
+local menu=bd.barMenu
+bd.barButton.scripts.OnClick(bd.barButton)
+local labels={};for _,r in ipairs(menu.rows) do if r:IsShown() then labels[#labels+1]=r.label:GetText() end end
+assert(menu:IsShown() and table.concat(labels,'|')=='Buff Reminders|Paladin|Consumables|New Empty Bar|All|Paladin','Bar menu: '..table.concat(labels,'|'))
+assert(menu.rows[1].selected,'the selected bar is marked')
+local function MenuRow(text) for _,r in ipairs(menu.rows) do if r:IsShown() and r.label:GetText()==text then return r end end end
+-- New Empty Bar opens the + picker; a placed reminder is greyed and refused.
+B:CloseMenu();assert(B:MainAdd('paladinAura') and B:Home('paladinAura')==B,'Paladin Aura back on the main display first')
+MenuRow('New Empty Bar').scripts.OnClick(MenuRow('New Empty Bar'))
+local barId=B:BuilderBar();local bar=B:FindBar(barId)
+assert(bar and bar.name=='New Bar 3' and #bar.entries==0 and bd.picker:IsShown(),'a new bar opens the picker')
+assert(bd.host.title:IsShown() and bd.host.title:GetText()=='NEW BAR 3' and bd.host.title:GetParent()==bd.stage,'the title: small, unscaled, top center of the preview')
+assert(bd:CountText()=='3 of 8 Bars' and bd.host.empty:IsShown(),'empty bar message')
+local function PickRow(text)
+    bd.picker.search:SetText(text);bd:FillPicker()
+    for _,r in ipairs(bd.picker.rows) do if r:IsShown() and r.label:GetText()==text then return r end end
 end
-assert(auraRow and auraRow.where:GetText()=='On Buff Reminders','main-display reminders listed normally')
-if not placedRow then
-    ed.next.scripts.OnClick(ed.next)
-    for _,b in ipairs(ed.picks) do if b.item and b.item.entry and b.item.entry.key=='food' then placedRow=b end end
-end
-assert(placedRow and placedRow.where:GetText()=='Already placed in Consumables' and placedRow.icon.desaturated,'Already placed in Consumables')
+-- A click inside the picker (its search box, a row) never counts as outside,
+-- even before any slot popout has been made.
+assert(bd.slotMenu==nil,'no slot popout yet')
+-- The list keeps the page's scale whatever the preview's zoom, under the preview.
+bd.host:SetScale(1.8);bd:PlacePopout(bd.picker,bd.add)
+assert(math.abs(bd.picker:GetEffectiveScale()-bd.area:GetEffectiveScale())<0.001 and bd.picker.points[1][2]==bd.stage,'fixed size, placed by the preview')
+bd.picker.mouseOver=true;bd.watcher.scripts.OnEvent(bd.watcher,'GLOBAL_MOUSE_DOWN')
+assert(bd.picker:IsShown(),'clicking in the picker keeps it open')
+bd.picker.mouseOver=false
+-- A reminder placed on another bar moves here when picked.
+local placedRow=PickRow('Food Buff')
+assert(placedRow and placedRow.where:GetText()=='On Consumables \194\183 Moves Here' and not placedRow.icon.desaturated,'placed elsewhere: it moves here')
 placedRow.scripts.OnClick(placedRow)
-assert(ed.status:find('Remove it there first') and #bar.entries==0,'placed reminders are refused')
-ed.prev.scripts.OnClick(ed.prev)
-ed.plus.scripts.OnClick(ed.plus)
-assert(not ed.picking)
-ed.plus.scripts.OnClick(ed.plus)
-for _,b in ipairs(ed.picks) do if b.item and b.item.entry and b.item.entry.key=='paladinAura' then auraRow=b end end
+assert(#bar.entries==1 and bar.entries[1].key=='food' and B:Home('food')==B.barById[bar.id],'moved to the new bar')
+assert(bd.status:GetText()=='Moved Food Buff from Consumables to New Bar 3.','status says so')
+local consumables;for _,b in ipairs(B.db.custom.bars) do if b.name=='Consumables' then consumables=b end end
+for _,e in ipairs(consumables.entries) do assert(e.key~='food','gone from Consumables') end
+assert(B:MoveEntryTo(consumables.id,{kind='builtin',key='food'}) and #bar.entries==0,'and back')
+local auraRow=PickRow('Paladin Aura')
+assert(auraRow and auraRow.where:GetText()=='On Buff Reminders \194\183 Moves Here','main-display reminders listed normally')
 auraRow.scripts.OnClick(auraRow)
-assert(#bar.entries==1 and bar.entries[1].key=='paladinAura' and ed.sel==1 and not ed.picking,'the pick lands in the bar')
-assert(ed.live:IsShown() and ed.liveTitle:GetText()=='Paladin aura' and ed.fChoice.control:IsShown() and ed.fChoice.label:GetText()=='Aura to cast','its settings right under the bar')
-assert(B:Home('paladinAura')==B.barById[bar.id],'moved off the main display')
+assert(#bar.entries==1 and bar.entries[1].key=='paladinAura' and B:Home('paladinAura')==B.barById[bar.id],'the pick lands in the bar, off the main display')
+assert(bd.status:GetText()=='Added Paladin Aura to New Bar 3.','status line says so')
+bd:CloseAll();assert(not bd.picker:IsShown())
+-- Same look, same preview size: a bar without hand labels reserves their room
+-- like one with them (Consumables holds Weapon Oils and Stones, with MH).
+local h1=bd.host:GetHeight()
+bd:Select(consumables.id);local h2=bd.host:GetHeight()
+bd:Select(barId)
+assert(h1==h2 and h1>B:BarLook(barId).iconHeight,'one preview height per look: '..h1..' vs '..h2)
+-- Its icon in the preview opens the slot popout.
+local icon=bd.host.icons[1]
+assert(icon and icon:IsShown() and icon.slotIndex==1,'the reminder in the preview')
+bd.slotTab='application'
+icon.scripts.OnClick(icon,'LeftButton')
+local pop=bd.slotMenu
+assert(pop:IsShown() and pop.name:GetText()=='Devotion Aura' and pop.rows[1].label:GetText()=='Aura to Cast' and pop.controls.choice:IsShown(),'its settings in the popout, named for the aura picked')
+icon.scripts.OnClick(icon,'LeftButton')
+assert(not pop:IsShown(),'clicking it again closes the popout')
 -- Drop a spell on the +.
-cursor={'spell',1,'spell',465}
-ed.plus.scripts.OnReceiveDrag(ed.plus)
-assert(ed.status:find('already placed') or #bar.entries==2,'drop adds or explains')
 cursor={'spell',1,'spell',19740}
-ed.plus.scripts.OnReceiveDrag(ed.plus)
+bd.add.scripts.OnReceiveDrag(bd.add)
 assert(bar.entries[#bar.entries].kind=='buff' and bar.entries[#bar.entries].spell==19740 and cursor==nil,'a dropped spell becomes a custom buff')
-assert(ed.fCheck.control:IsShown() and ed.fMine.control:IsShown() and ed.fWarn.control:IsShown() and ed.earlier:IsShown(),'custom buff settings and move arrows')
-ed.earlier.scripts.OnClick(ed.earlier)
 local n=#bar.entries
-assert(ed.sel==n-1 and bar.entries[n-1].spell==19740,'move earlier')
--- Bar settings below.
+bd:OpenSlot(n,bd.host.icons[n] or bd.stage)
+assert(pop.controls.check:IsShown() and pop.controls.mine:IsShown() and pop.controls.also:IsShown(),'custom buff: Check, Only My Own Cast, Also Counts')
+bd.slotTab='reminder';bd:RefreshSlot()
+assert(pop.controls.warn:IsShown() and pop.rows[1].label:GetText()=='Warn Before Expiry','Reminder tab')
+pop.earlier.scripts.OnClick(pop.earlier)
+assert(bd.slotIndex==n-1 and bar.entries[n-1].spell==19740,'move earlier')
+bd:CloseAll()
+-- On the main display, spells and items are refused: they go on custom bars.
+bd:Select(nil);cursor={'spell',1,'spell',19740}
+bd.add.scripts.OnReceiveDrag(bd.add)
+assert(bd.status:GetText():find('go on custom bars',1,true),'main display: built-in reminders only')
+cursor=nil;bd:Select(barId)
+-- Bar settings on the page.
 page.customName:SetText('Solo');page.customName.scripts.OnEnterPressed(page.customName)
-assert(bar.name=='Solo','Bar name')
-page.customShow.scripts.OnClick(page.customShow)
-local rows=page.customShow.rows
-assert(rows[2].label:GetText()=='Only in a group')
-rows[2].scripts.OnClick(rows[2])
-assert(bar.group=='group','Show')
-page.customWhen.scripts.OnClick(page.customWhen)
-assert(page.customWhen.rows[1].label:GetText()=='When Needed' and #page.customWhen.rows==4,'When: no Same as Buff Reminders')
-page.customWhen.menu:Hide()
-assert(page.customWhere[1].label:GetText()=='Everywhere' and page.customWhere[1].selected,'Everywhere by default')
-page.customWhere[2].scripts.OnClick(page.customWhere[2])
-assert(not bar.where.world and not page.customWhere[1].selected,'one place off')
-page.customWhere[1].scripts.OnClick(page.customWhere[1])
-assert(bar.where.world,'Everywhere again')
+assert(bar.name=='Solo','Bar Name')
+local show=Control('When to Show')
+show.scripts.OnClick(show)
+assert(show.rows[2].label:GetText()=='Group','When to Show: Always, Group, Raid')
+show.rows[2].scripts.OnClick(show.rows[2])
+assert(bar.group=='group','When to Show')
+bd.whenSelect.scripts.OnClick(bd.whenSelect)
+assert(bd.whenSelect.rows[1].label:GetText()=='When Needed' and #bd.whenSelect.rows==4,'Show Condition: no Same as Buff Reminders')
+bd.whenSelect.menu:Hide()
+assert(bd.where[1].label:GetText()=='Everywhere' and bd.where[1].selected,'Everywhere by default')
+bd.where[2].scripts.OnClick(bd.where[2])
+assert(bar.where.world and not bar.where.dungeon and not bd.where[1].selected and bd.where[2].selected,'one place picked from Everywhere')
+bd.whereButton.scripts.OnClick(bd.whereButton)
+assert(bd.whereMenu:IsShown() and bd.whereButton.label:GetText()=='Where: Open World','Where dropdown names the place')
+bd.where[3].scripts.OnClick(bd.where[3])
+assert(bar.where.world and bar.where.dungeon,'a second place')
+assert(bd.whereMenu:IsShown() and bd.where[2].selected and bd.where[3].selected and not bd.where[4].selected,'checks show what is on; the menu stays open')
+assert(bd.whereButton.label:GetText()=='Where: Open World +1','several places')
+bd.where[1].scripts.OnClick(bd.where[1])
+assert(bar.where.raid and bar.where.battleground and bd.where[1].selected,'Everywhere again')
+assert(bd.whereButton.label:GetText()=='Where: Everywhere');bd:CloseAll();assert(not bd.whereMenu:IsShown())
 page.customClasses[2].scripts.OnClick(page.customClasses[2])
 assert(bar.classes.PALADIN,'Classes')
 -- Remove sends a built-in back; delete asks once more.
-for i,e in ipairs(bar.entries) do if e.key=='paladinAura' then ed.sel=i end end;page:Refresh()
-ed.remove.scripts.OnClick(ed.remove)
-assert(B:Home('paladinAura')==B and ed.status:find('back on the main'),'Remove gives it back')
+for i,e in ipairs(bar.entries) do if e.key=='paladinAura' then bd:OpenSlot(i,bd.host.icons[i] or bd.stage) end end
+pop.remove.scripts.OnClick(pop.remove)
+assert(B:Home('paladinAura')==B and bd.status:GetText():find('back on the main',1,true) and not pop:IsShown(),'Remove gives it back')
 local del=page.customActions.delete
 del.scripts.OnClick(del)
-assert(B:FindBar(bar.id) and del.label:GetText()=='Click again to delete','asks first')
+assert(B:FindBar(bar.id) and del.label:GetText()=='Click Again to Delete','asks first')
 del.scripts.OnClick(del)
-assert(not B:FindBar(bar.id) and buttons.count:GetText()=='2 of 8 bars','deleted')
--- Combat: nothing on the page changes bars.
+assert(not B:FindBar(bar.id) and bd:CountText()=='2 of 8 Bars' and B:BuilderBar()==nil,'deleted; back on the main display')
+-- The main display: Remove turns a reminder off, + turns it back on.
+local keys=B:BarKeys(nil)
+local index;for i,k in ipairs(keys) do if k=='paladinAura' then index=i end end
+bd:OpenSlot(index,bd.host.icons[index] or bd.stage)
+pop.remove.scripts.OnClick(pop.remove)
+assert(B.db.buffs.paladinAura==false and bd.status:GetText():find('turned off',1,true),'Remove on the main display turns it off')
+bd.add.scripts.OnClick(bd.add)
+local back=PickRow('Paladin Aura')
+assert(back and back.where:GetText()=='Turns It On','off reminders turn on from the picker')
+back.scripts.OnClick(back)
+assert(B.db.buffs.paladinAura==true and B:Home('paladinAura')==B,'back on')
+bd:CloseAll()
+-- Combat: nothing in the builder or the page changes bars.
 Combat(true);page:Refresh()
-assert(not buttons.new.enabled and not page.customActions.delete.enabled,'disabled in combat')
+assert(not bd.barButton.enabled and not bd.add.enabled and not page.customActions.useDefault.enabled,'disabled in combat')
 Combat(false);page:Refresh()
-assert(buttons.new.enabled)
+assert(bd.barButton.enabled and bd.add.enabled)
+-- Zoom runs 1x to 1.2x; Delete Bar in the preview (custom bars only) asks once more.
+assert(bd.zooms[1].label:GetText()=='1x' and bd.zooms[2].label:GetText()=='1.1x' and bd.zooms[3].label:GetText()=='1.2x' and bd.zoom==1.2,'zoom 1x to 1.2x')
+bd:Select(nil);assert(not bd.deleteButton:IsShown(),'no Delete Bar for the main display')
+local okD,delId=B:NewBar();bd:Select(delId)
+assert(bd.deleteButton:IsShown() and bd.deleteButton.label:GetText()=='Delete Bar','Delete Bar in the preview')
+bd.deleteButton.scripts.OnClick(bd.deleteButton)
+assert(B:FindBar(delId) and bd.deleteButton.label:GetText()=='Click Again','asks first')
+bd.deleteButton.scripts.OnClick(bd.deleteButton)
+assert(not B:FindBar(delId) and B:BuilderBar()==nil and bd.status:GetText():find('Deleted',1,true),'deleted from the preview')
+-- Bar Name saves on Enter or when the field loses focus; Show Bar Title names the switch.
+bd:Select(B.db.custom.bars[1].id);page:Refresh()
+page.customName:SetText('Renamed');page.customName.scripts.OnEditFocusLost(page.customName)
+assert(B.db.custom.bars[1].name=='Renamed','saved when the field loses focus')
+assert(page.buffControls['Show Bar Title'],'Show Bar Title')
 -- Deleting the last bar takes its settings rows off the page.
+bd:Select(B.db.custom.bars[1].id);page:Refresh()
+assert(page.customName:GetParent():IsShown(),'bar settings while a custom bar is selected')
 local ids={};for _,b in ipairs(B.db.custom.bars) do ids[#ids+1]=b.id end
 for _,id in ipairs(ids) do assert(B:DeleteBar(id)) end
 page:Refresh()
-assert(not page.customName:GetParent().row:IsShown() and not page.customActions.delete:GetParent().row:IsShown(),'bar settings leave with the last bar')
-assert(ed.statusText:IsShown() and B:Home('food')==B,'reminders back on the main display')
+assert(B:BuilderBar()==nil and not page.customName:GetParent():IsShown() and not page.customActions.delete:IsShown(),'bar settings leave with the last bar')
+assert(B:Home('food')==B,'reminders back on the main display')
 ''')
-print('PASS Buff Reminders custom bars: validation, presets, placement, custom buffs/items/weapons, member tiles and class filters, per-bar When/Where/Show, click pools and frozen combat layouts, Edit Mode cards, export/import, settings page')
+print('PASS Buff Reminders custom bars: validation, presets, placement, custom buffs/items/weapons, member tiles and class filters, per-bar When/Where/Show, click pools and frozen combat layouts, Edit Mode cards, export/import, the reminder bar builder')

@@ -779,7 +779,7 @@ function W.Exclusive(parent, choices, getter, setter)
 end
 
 -- Title, up to two lines of description and the divider below them.
-W.PAGE_HEADER_HEIGHT = 92
+W.PAGE_HEADER_HEIGHT = 74
 W.PAGE_DESCRIPTION_HEIGHT = 28
 
 -- Integer by default; optional decimal precision for presentation parameters.
@@ -890,7 +890,12 @@ function W.Slider(parent, minimum, maximum, step, getter, setter, suffix, numeri
             or type(low) ~= "number" or type(high) ~= "number" or type(width) ~= "number" then return end
         local span = high - low
         local ratio = span > 0 and (slider:GetValue() - low) / span or 0
-        progress:SetWidth(math.max(1, math.min(1, math.max(0, ratio)) * width))
+        ratio = math.min(1, math.max(0, ratio))
+        -- The thumb travels its own width less than the track: the fill ends at
+        -- the thumb's center (left edge at ratio * (width - thumb width)).
+        local thumbWidth = thumb:GetWidth()
+        if type(thumbWidth) ~= "number" or (issecretvalue and issecretvalue(thumbWidth)) or thumbWidth >= width then thumbWidth = 0 end
+        progress:SetWidth(math.max(1, thumbWidth / 2 + ratio * (width - thumbWidth)))
         progress:SetShown(ratio > 0)
     end
     slider:SetScript("OnEnter", function() hovered = true; Tint(T.primary) end)

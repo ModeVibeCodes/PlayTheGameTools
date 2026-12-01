@@ -21,7 +21,7 @@ works for later Lua changes.
   are off are muted. Selection wins, so an off module you open still reads lit.
 - **Where you are.** The trunk from the group icon down to the open module and
   that module's branch turn gold (the "lit path"), and the group icon takes the
-  accent. The page header shows the group's icon and name above the title.
+  accent. The page header starts with the title; the sidebar already names the group.
 - **Folding.** The faint plus at the right of a group (on the same vertical line
   as the sockets) folds or unfolds that group only, and spins when clicked. A
   group's name shows only that group (the others fold); clicking the same name
@@ -70,7 +70,7 @@ works for later Lua changes.
 | Groups (id, title, icon, order) | `Core/Categories.lua`; each module's `category` |
 | Sidebar tree, sockets, folds, lit path | `Config/Navigation.lua` (`addon:CreateNavigation`) |
 | One OnUpdate tween driver, Animations switch | `Config/Motion.lua` (`addon.Motion`, `addon:AnimationsEnabled`) |
-| Shell, header, breadcrumb, page entrance, remembered page | `Config/Window.lua` |
+| Shell, header, page entrance, remembered page | `Config/Window.lua` |
 | Header search and results list | `Config/Search.lua` |
 | Home | `Config/Home.lua`, `addon.WHATS_NEW` |
 | Optimizations | `Modules/Optimizations.lua`, `Config/Optimizations.lua`, `Core/GlobalSettings.lua` (`G:Active`, `G:Refresh`) |
@@ -136,7 +136,7 @@ works for later Lua changes.
 ## Tests
 
 `tests/window_shell.py` covers the grouped sidebar, sockets, lit path, fold
-rules, breadcrumb, Home, the remembered page across reloads (including an update
+rules, page header, Home, the remembered page across reloads (including an update
 and a missing page), the header search list, motion on the mock clock and
 Animations off. `tests/global_settings.py` covers the new Settings page, the
 Font/Texture defaults and Optimizations' pause. Run `python tools/run_tests.py`.
