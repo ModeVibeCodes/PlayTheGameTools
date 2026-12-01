@@ -734,8 +734,13 @@ function M:CreateBuilder(page)
         end
         local bar=M:FindBar(barId)
         local ok,reason,where=M:AddEntry(barId,entry)
+        if not ok and reason=="placed" and where and where.id~=barId then
+            local from=M:BarName(where)
+            ok,reason=M:MoveEntryTo(barId,entry)
+            if ok then self:Status("Moved "..info.label.." from "..from.." to "..M:BarName(bar)..".");page:Refresh();return true end
+        end
         if ok then self:Status("Added "..info.label.." to "..M:BarName(bar)..".")
-        elseif reason=="placed" then self:Status(info.label.." is already placed in "..M:BarName(where)..". Remove it there first.")
+        elseif reason=="placed" then self:Status(info.label.." is already on this bar.")
         elseif reason=="full" then self:Status(M:BarName(bar).." is full ("..D.MAX_ENTRIES.." reminders).")
         else self:Status("Change bars outside combat.") end
         page:Refresh()
@@ -743,8 +748,11 @@ function M:CreateBuilder(page)
     end
 
     function builder:MouseInside()
-        local frames={self.slotMenu,self.picker,barMenu,whereMenu,self.viewport}
-        for _,f in ipairs(frames) do if f and Visible(f) and f:IsMouseOver() then return true end end
+        -- Listed by key: a popout not made yet is nil, and ipairs would stop there.
+        for _,key in ipairs({"slotMenu","picker","barMenu","whereMenu","viewport"}) do
+            local f=self[key]
+            if f and Visible(f) and f:IsMouseOver() then return true end
+        end
         for menu in pairs(addon.fontDropdownMenus or {}) do if Visible(menu) and menu:IsMouseOver() then return true end end
         if ColorPickerFrame and ColorPickerFrame:IsShown() then return true end
         return false
@@ -812,7 +820,6 @@ function M:CreateBuilder(page)
                     local item=r.item
                     if not item or item.header then return end
                     if item.status=="here" then builder:Status(item.info.label.." is already on this bar.");return end
-                    if item.status=="placed" then builder:Status(item.info.label.." is already placed in "..item.placedIn..". Remove it there first.");return end
                     builder:Add(item.entry);builder:FillPicker()
                 end)
                 picker.rows[i]=r
@@ -861,10 +868,10 @@ function M:CreateBuilder(page)
             elseif item then
                 r:ClearAllPoints();r:SetPoint("TOPLEFT",picker,"TOPLEFT",12,y)
                 r.label:SetText(item.info.label);r.icon:SetTexture(item.info.icon or 134400)
-                local placed=item.status=="placed" or item.status=="here"
-                r.icon:SetDesaturated(placed);r.icon:SetAlpha(placed and 0.5 or 1)
-                r:SetLabelColor(placed and T.muted or nil)
-                local text=item.status=="here" and "On This Bar" or item.status=="placed" and ("Already Placed in "..item.placedIn)
+                local here=item.status=="here"
+                r.icon:SetDesaturated(here);r.icon:SetAlpha(here and 0.5 or 1)
+                r:SetLabelColor(here and T.muted or nil)
+                local text=here and "On This Bar" or item.status=="placed" and ("On "..item.placedIn.." \194\183 Moves Here")
                     or item.status=="main" and (barId and "On Buff Reminders \194\183 Moves Here" or "Turns It On") or "Add as Custom"
                 r.where:SetText(text);r.where:SetTextColor(unpack(item.status=="placed" and T.primary or T.muted))
                 r:SetEnabled(CanEdit());r:Show()

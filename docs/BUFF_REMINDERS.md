@@ -262,11 +262,14 @@ sample is picked, and the fold plus beside its title shrinks it to its head row.
 - **+** at the end of the bar opens the list of reminders: your class's
   reminders, **General**, and on custom bars **On You Now**, **Your Spells** and
   **In Your Bags**, with a search box (on a custom bar Enter adds a typed spell or
-  item name or ID). Each row says **On This Bar**, **Already Placed in <bar>**
-  (greyed; refused with "Remove it there first."), **On Buff Reminders · Moves
-  Here**, **Turns It On** (main display, a reminder switched off) or **Add as
-  Custom**. A spell or item dropped on **+** or the preview is added to a custom
-  bar; the main display takes built-in reminders only.
+  item name or ID). Each row says **On This Bar** (greyed), **On <bar> · Moves
+  Here** (picking it moves it from that bar to this one, keeping its own
+  settings; on the main display it comes back from its bar), **On Buff Reminders
+  · Moves Here**, **Turns It On** (main display, a reminder switched off) or
+  **Add as Custom**. A spell or item dropped on **+** or the preview is added to
+  a custom bar (or moved there from another bar); the main display takes
+  built-in reminders only. Clicks inside the list, its search box and the other
+  popouts never close them; a click anywhere else does.
 - **Dragging** an icon moves it (a gold marker shows where it lands); the main
   display's order is saved too (`mainOrder`).
 - **Clicking an icon** opens its popout (`Config/BuffRemindersSlotMenu.lua`):
@@ -422,7 +425,8 @@ export and import; at most 8 bars with 12 reminders each.
 
 - **One place per reminder**: a built-in reminder placed on a bar shows only
   there and leaves the main display (its icon, its group watcher row and its
-  click button). **Remove**, a bar that is off, a bar for other classes and
+  click button). Picking it in another bar's **+** list moves it there
+  (`M:MoveEntryTo`). **Remove**, a bar that is off, a bar for other classes and
   **Delete Bar** give it back to the main display. Adding a built-in reminder
   that was switched off switches it on.
 - **Per bar**: name, **Condition**, **When to Show**, **Classes**, Where,
@@ -630,7 +634,7 @@ Fear Ward), `python tests/smoke.py`, the full suite and
 | B34 Weapon oil | Builder **+** → **Weapon Oils and Stones** (**Turns It On**) | After using an oil once (so it's the last used), use up the rest; with its reagents in your bags, left-click the oil icon | Out of combat, Enchanting recipe learned | The Enchanting window opens, one oil is crafted and the window closes; the next click applies it |
 | B35 Switched off | `/ptg` → sidebar **Buff Reminders** → **General** tab → **Reminders** → **Left-Click Makes One** off | Repeat B28 | Out of combat | Nothing is crafted; the poison icon is dimmed (or hidden with **Can't Apply It** → **Hide the Reminder**) and the click opens the poison menu |
 | B36 New bar | `/ptg` → sidebar **Buff Reminders** → builder **Bar** → **New Empty Bar** | Pick **Paladin Aura** (or any of your class's reminders) in the list that opens | Out of combat, module on | **Bar** reads **New Bar 1** (the number counts your bars); the reminder sits in the preview; it is gone from the main display and shows on its own bar when due |
-| B37 Placed elsewhere | Builder **Bar** → **New Empty Bar** | Find the reminder from B36 in the list | Out of combat | The row is greyed and reads **Already Placed in New Bar 1**; clicking it only shows "... Remove it there first." in the status line |
+| B37 Move between bars | Builder **Bar** → **New Empty Bar**, then **+** | Click in the search box and type part of the reminder from B36; click its row (it reads **On New Bar 1 · Moves Here**) | Out of combat | The list stays open while you type; the click moves the reminder to the new bar, the status line reads "Moved <reminder> from New Bar 1 to New Bar 2.", and **New Bar 1** no longer has it |
 | B38 Presets | Builder **Bar** → **From Preset** | Read the presets; pick **All**, then your class's preset | Out of combat | Only **All**, **Raid Consumables** and your class's presets are listed; **All** holds Food Buff and Weapon Oils and Stones; the class preset holds the reminders in [Presets](#presets) that you have, with no reminder in two bars |
 | B39 Custom buff | A custom bar selected in **Bar** → **+** → **Your Spells** (or **On You Now**) | Pick a buff spell; let it run out; click the icon on screen | Out of combat | The icon shows **Missing** with the spell's icon; the click casts your highest rank on you and the icon clears |
 | B40 Group buff | Click the custom buff from B39 in the preview → **Application** → **Check** → **Each Group Member**; **Members to Check** → one class | Join a party with that class and another | Out of combat | Tiles appear under the bar only for members of the chosen class; clicking a tile buffs that player |

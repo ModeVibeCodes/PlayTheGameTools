@@ -12,7 +12,8 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
   you, your spells, items in your bags), or drop a spell or item on it; drag
   icons to reorder. Click an icon to give it its own warning time, Show
   Condition, When to Show, what it casts, glow, sound and which texts show;
-  everything else follows the bar. A reminder lives on one bar. Custom bars
+  everything else follows the bar. A reminder lives on one bar; picking it
+  from another bar's list moves it there. Custom bars
   have their own name, classes, look and Edit Mode position, and travel with
   profile export. Presets never overlap and only show for your class.
 - **Buff Reminders: new look.** Bar Default: 40×32 icons, a crisp 1 px border,

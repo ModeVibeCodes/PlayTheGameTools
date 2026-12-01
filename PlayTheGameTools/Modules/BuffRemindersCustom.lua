@@ -365,6 +365,27 @@ function M:RemoveEntry(id,index)
         return false
     end))
 end
+-- Moves a reminder placed on another bar to bar id (the end of it), keeping its
+-- uid and so its own slot settings. One edit: never on two bars, never lost.
+function M:MoveEntryTo(id,entry)
+    local target=self:FindBar(id)
+    local from,index=self:Placement(entry)
+    if not target or not from then return false end
+    if from.id==id then return false,"placed" end
+    if #target.entries>=D.MAX_ENTRIES then return false,"full" end
+    local fromId=from.id
+    return self:EditCustom(function(custom,db)
+        local source,dest
+        for _,bar in ipairs(custom.bars) do
+            if bar.id==fromId then source=bar elseif bar.id==id then dest=bar end
+        end
+        if not source or not dest or not source.entries[index] then return false end
+        local e=table.remove(source.entries,index)
+        dest.entries[#dest.entries+1]=e
+        if e.kind=="builtin" and type(db.buffs[e.key])=="boolean" then db.buffs[e.key]=true end
+        return #dest.entries
+    end)
+end
 function M:MoveEntry(id,index,delta)
     return (self:EditCustom(function(custom)
         for _,bar in ipairs(custom.bars) do

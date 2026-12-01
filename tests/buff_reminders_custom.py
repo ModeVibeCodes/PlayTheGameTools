@@ -295,10 +295,21 @@ local function PickRow(text)
     bd.picker.search:SetText(text);bd:FillPicker()
     for _,r in ipairs(bd.picker.rows) do if r:IsShown() and r.label:GetText()==text then return r end end
 end
+-- A click inside the picker (its search box, a row) never counts as outside,
+-- even before any slot popout has been made.
+assert(bd.slotMenu==nil,'no slot popout yet')
+bd.picker.mouseOver=true;bd.watcher.scripts.OnEvent(bd.watcher,'GLOBAL_MOUSE_DOWN')
+assert(bd.picker:IsShown(),'clicking in the picker keeps it open')
+bd.picker.mouseOver=false
+-- A reminder placed on another bar moves here when picked.
 local placedRow=PickRow('Food Buff')
-assert(placedRow and placedRow.where:GetText()=='Already Placed in Consumables' and placedRow.icon.desaturated,'Already Placed in Consumables')
+assert(placedRow and placedRow.where:GetText()=='On Consumables \194\183 Moves Here' and not placedRow.icon.desaturated,'placed elsewhere: it moves here')
 placedRow.scripts.OnClick(placedRow)
-assert(bd.status:GetText():find('Remove it there first',1,true) and #bar.entries==0,'placed reminders are refused')
+assert(#bar.entries==1 and bar.entries[1].key=='food' and B:Home('food')==B.barById[bar.id],'moved to the new bar')
+assert(bd.status:GetText()=='Moved Food Buff from Consumables to New Bar 3.','status says so')
+local consumables;for _,b in ipairs(B.db.custom.bars) do if b.name=='Consumables' then consumables=b end end
+for _,e in ipairs(consumables.entries) do assert(e.key~='food','gone from Consumables') end
+assert(B:MoveEntryTo(consumables.id,{kind='builtin',key='food'}) and #bar.entries==0,'and back')
 local auraRow=PickRow('Paladin Aura')
 assert(auraRow and auraRow.where:GetText()=='On Buff Reminders \194\183 Moves Here','main-display reminders listed normally')
 auraRow.scripts.OnClick(auraRow)
