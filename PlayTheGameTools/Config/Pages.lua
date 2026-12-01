@@ -67,6 +67,8 @@ function W.Page(parent, minimumWidth)
                 if row.divider then row.divider:Hide() end
             end
             local show = row.sectionHeader or not row.section or row.section.expanded
+            -- Tabbed pages (page.activeTab while building): only the selected tab's sections.
+            if row.section and row.section.tab and self.selectedTab and row.section.tab ~= self.selectedTab then show = false end
             if row.visibleWhen then show=show and row.visibleWhen() end
             row:SetShown(show)
             return show
@@ -178,9 +180,20 @@ function W.Page(parent, minimumWidth)
         if addon.CloseTimerColorPicker then addon:CloseTimerColorPicker() end
         if addon.CloseFontDropdown then addon:CloseFontDropdown() end
     end
+    -- Tabs within a page: sections made while page.activeTab is set belong to
+    -- that tab, and only the selected tab's sections show (still one scroll).
+    -- onTabChanged lets the page paint its tab buttons.
+    function page:SelectTab(id)
+        if self.selectedTab == id then return end
+        self.selectedTab = id
+        bar:SetValue(0)
+        if self.onTabChanged then self.onTabChanged(id) end
+        self:Layout()
+    end
     -- A search hit: scroll the page to the row and flash it.
     function page:Reveal(entry)
         if entry.onReveal then entry.onReveal() end
+        if entry.section and entry.section.tab and entry.section.tab ~= self.selectedTab then self:SelectTab(entry.section.tab) end
         if entry.section then
             self.selectedSection = entry.section
             if not entry.section.expanded then self:SetSectionExpanded(entry.section, true) end
@@ -257,13 +270,13 @@ function W.Page(parent, minimumWidth)
     function page:Section(title, description, collapsible)
         -- Modern separates sections with more air than rows, so each group
         -- reads as one block; Blizzard keeps its tighter stock rhythm.
-        local sectionGap = 32
+        local sectionGap = self.sectionGap or 32
         if self.cursor > 0 then self.cursor = self.cursor + sectionGap end
         local header = CreateFrame("Frame", nil, content)
         header:SetPoint("TOPLEFT", 0, -self.cursor)
         header:SetSize(400, description and 62 or 36)
         self.rows[#self.rows + 1] = header
-        local section = { title = title, expanded = true, header = header }
+        local section = { title = title, expanded = true, header = header, tab = self.activeTab }
         self.sections[#self.sections + 1] = section
         self.activeSection = section
         self.activeGroup = nil

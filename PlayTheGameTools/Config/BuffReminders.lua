@@ -135,16 +135,20 @@ function M:CreateConfigPage(parent)
         end
         page.buffControls["Fine Tune:"..kx]={buttons=buttons,readout=readout,reset=reset}
     end
-    local function Sub(title) page:Group(title,{rule=true}) end
 
-    -- Icons -----------------------------------------------------------------------
+    -- Three tabs, one scroll each: Icon, Text and General (Config/Pages.lua
+    -- page:SelectTab). Sections still fold; tighter gaps between them.
+    page.sectionGap=18
+
+    -- Icon --------------------------------------------------------------------------
+    page.activeTab="icon"
     page:Section("Icons",nil,"fold")
     Slider("Width","iconWidth",D.lookRanges.iconWidth[1],D.lookRanges.iconWidth[2],"px")
     Slider("Height","iconHeight",D.lookRanges.iconHeight[1],D.lookRanges.iconHeight[2],"px")
     Slider("Spacing","spacing",D.lookRanges.spacing[1],D.lookRanges.spacing[2],"px")
     LookSelect("Grow","grow",GROW,{"growth","direction","vertical","horizontal"})
     LookSelect("Menus Open","menuDirection",{{id="up",label="Up"},{id="down",label="Down"},{id="left",label="Left"},{id="right",label="Right"}},{"menu","corner tab"})
-    Sub("Border")
+    page:Section("Border",nil,"fold")
     LookSelect("Border Style","borderStyle",function()
         local out={{id="solid",label="Solid"}}
         for _,b in ipairs(addon.Media:GetBorders()) do if b.key:sub(1,6)=="media:" then out[#out+1]={id=b.key,label=b.label} end end
@@ -154,7 +158,8 @@ function M:CreateConfigPage(parent)
     Toggles({LookToggle("Show Fine Border","fineBorder")})
     Colors("Border Colors",{{"colorMissing","Missing"},{"colorExpiring","Expiring"},{"colorFine","Fine"}})
 
-    -- Text ------------------------------------------------------------------------
+    -- Text --------------------------------------------------------------------------
+    page.activeTab="text"
     page:Section("Text",nil,"fold")
     LookSelect("Font","timerFont",function()
         local out={}
@@ -162,7 +167,7 @@ function M:CreateConfigPage(parent)
         return out
     end,{"font","sharedmedia"})
     LookSelect("Outline","timerOutline",OUTLINE)
-    Sub("Time")
+    page:Section("Time Text",nil,"fold")
     Toggles({LookToggle("Show Time","timeShown")})
     Slider("Size","timerSize",D.lookRanges.timerSize[1],D.lookRanges.timerSize[2],"px")
     LookSelect("Position","timer",POS,{"time position","timer"})
@@ -172,14 +177,14 @@ function M:CreateConfigPage(parent)
     Visible(function() return L().timerColor=="time" end)
     Colors("Time Color",{{"timeColor","Time"}})
     Visible(function() return L().timerColor=="single" end)
-    Sub("Charges")
+    page:Section("Charge Text",nil,"fold")
     Toggles({LookToggle("Show Charges","chargesShown")})
     Slider("Size","chargeSize",D.lookRanges.chargeSize[1],D.lookRanges.chargeSize[2],"px")
     LookSelect("Position","chargePosition",POS,{"charges position","count"})
     Nudge("chargeX","chargeY")
     Colors("Color",{{"chargeColor","Charges"}})
-    Sub("Missing / Expiring")
-    Toggles({LookToggle("Show Missing / Expiring","statusText")})
+    page:Section("State Text",nil,"fold")
+    Toggles({LookToggle("Show State Text","statusText")})
     Slider("Size","statusSize",D.lookRanges.statusSize[1],D.lookRanges.statusSize[2],"px")
     LookSelect("Position","statusPosition",POS,{"status position","missing text"})
     Nudge("statusX","statusY")
@@ -187,7 +192,7 @@ function M:CreateConfigPage(parent)
     LookSelect("Color","statusColor",STATUS_COLOR,{"status color"})
     Colors("Colors",{{"statusMissing","Missing"},{"statusExpiring","Expiring"}})
     Visible(function() return L().statusColor=="state" end)
-    Sub("Hand Labels")
+    page:Section("Hand Labels",nil,"fold")
     Toggles({LookToggle("Show Hand Labels","labels")})
     LookSelect("Label Text","labelStyle",LABEL_TEXT,{"mh","oh","main hand"})
     Slider("Size","labelSize",D.lookRanges.labelSize[1],D.lookRanges.labelSize[2],"px")
@@ -195,18 +200,9 @@ function M:CreateConfigPage(parent)
     Nudge("labelX","labelY")
     Colors("Color",{{"labelColor","MH / OH"}})
 
-    -- Glow & Sound ----------------------------------------------------------------
-    page:Section("Glow & Sound",nil,"fold")
-    Select("Glow",self.GLOW_LIST,function() local look=L();return look.glow and look.glowBelow or "off" end,function(v)
-        if v=="off" then self:SetLook(Sel(),"glow",false) else self:SetLook(Sel(),"glow",true);self:SetLook(Sel(),"glowBelow",v) end
-    end,{"glow","expiring"})
-    Select("Glow Style",function() return self:GlowStyles() end,function() return L().glowStyle end,function(v) self:SetLook(Sel(),"glowStyle",v) end)
-    Visible(function() return L().glow end)
-    Colors("Glow Color",{{"glowColor","Glow"}})
-    Visible(function() return L().glow end)
-    Select("Sound",function() return self:SoundChoices() end,function() return L().soundName end,function(v) self:SetLook(Sel(),"soundName",v) end,{"sound","alert"})
-
-    -- Reminders (module-wide) ------------------------------------------------------
+    -- General -----------------------------------------------------------------------
+    page.activeTab="general"
+    -- Reminders (module-wide) -------------------------------------------------------
     page:Section("Reminders",nil,"fold")
     local function Option(label,key) return {label=label,get=function() return self.db[key] end,set=function(v) self:SetOption(key,v) end} end
     Toggles({Option("Time Reminder","timeReminder"),Option("Charge Reminder","chargeReminder"),
@@ -232,6 +228,17 @@ function M:CreateConfigPage(parent)
     page.searchEntries[#page.searchEntries+1]={label="Restore Dismissed",section=page.activeSection,row=rc.row,kind="setting"}
     page.refreshers[#page.refreshers+1]=function() restore:SetEnabled(self.active==true and next(self.dismissed or {})~=nil) end
     page.lookButtons={restore}
+
+    -- Glow & Sound -------------------------------------------------------------------
+    page:Section("Glow & Sound",nil,"fold")
+    Select("Glow",self.GLOW_LIST,function() local look=L();return look.glow and look.glowBelow or "off" end,function(v)
+        if v=="off" then self:SetLook(Sel(),"glow",false) else self:SetLook(Sel(),"glow",true);self:SetLook(Sel(),"glowBelow",v) end
+    end,{"glow","expiring"})
+    Select("Glow Style",function() return self:GlowStyles() end,function() return L().glowStyle end,function(v) self:SetLook(Sel(),"glowStyle",v) end)
+    Visible(function() return L().glow end)
+    Colors("Glow Color",{{"glowColor","Glow"}})
+    Visible(function() return L().glow end)
+    Select("Sound",function() return self:SoundChoices() end,function() return L().soundName end,function(v) self:SetLook(Sel(),"soundName",v) end,{"sound","alert"})
 
     -- Visibility ------------------------------------------------------------------
     page:Section("Visibility",nil,"fold")
@@ -356,7 +363,20 @@ function M:CreateConfigPage(parent)
         end
     end
     page:SetScript("OnHide",function() if builder then builder:CloseAll() end end)
+    -- The tab strip sits under the builder, above the scroll (placed by the builder's Layout).
+    local strip=CreateFrame("Frame",nil,page);strip:SetHeight(26)
+    strip.line=W.Fill(strip,T.line,"BORDER");strip.line:ClearAllPoints();strip.line:SetPoint("BOTTOMLEFT");strip.line:SetPoint("BOTTOMRIGHT");strip.line:SetHeight(1)
+    strip.buttons={}
+    for i,tab in ipairs({{"icon","Icon"},{"text","Text"},{"general","General"}}) do
+        local b=W.Button(strip,tab[2],92,24,"tab");b.id=tab[1]
+        b:SetPoint("BOTTOMLEFT",(i-1)*96,1)
+        b:SetScript("OnClick",function() self.configTab=b.id;page:SelectTab(b.id) end)
+        strip.buttons[i]=b
+    end
+    page.tabStrip=strip
+    page.onTabChanged=function(id) for _,b in ipairs(strip.buttons) do b:SetSelected(b.id==id) end end
     page:Finish()
+    page:SelectTab(self.configTab or "icon")
     -- Groups' visibility depends on the selected bar: lay out again on refresh.
     page.refreshers[#page.refreshers+1]=function() page:Layout() end
     return page

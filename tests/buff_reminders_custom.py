@@ -269,6 +269,7 @@ local B,D=addon.BuffReminders,addon.BuffRemindersData
 addon:ToggleConfig();addon:SelectConfigPage('buffReminders')
 local page=addon:EnsureConfigPage('buffReminders')
 page:Refresh()
+page:SelectTab('general') -- bar settings (Visibility, Bar) are on the General tab
 local bd=page.builder
 assert(bd:CountText()=='2 of 8 Bars','bar count: '..bd:CountText())
 assert(bd.barButton.label:GetText():find('Buff Reminders',1,true) and B:BuilderBar()==nil,'the main display is selected first')

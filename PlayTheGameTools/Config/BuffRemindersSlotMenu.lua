@@ -204,7 +204,7 @@ local function Fields(builder,key,b,entry,barId)
                 return out
             end,get=function() return M:SlotValue(key,"charges") or "bar" end,set=function(v) Set("charges",v~="bar" and v or nil) end}
         end
-        fields[#fields+1]={id="when",label="Show Condition",list=function()
+        fields[#fields+1]={id="when",label="Condition",list=function()
             local out={{id="bar",label="Bar Setting"}};for _,w in ipairs(M.WHEN_LIST) do out[#out+1]=w end;return out
         end,get=function() return M:SlotValue(key,"when") or "bar" end,set=function(v) Set("when",v~="bar" and v or nil) end}
         fields[#fields+1]={id="group",label="When to Show",list=function() return GROUP_LIST end,
@@ -256,7 +256,7 @@ local function Fields(builder,key,b,entry,barId)
         end
         fields[#fields+1]={id="soundName",label="Sound",alert={"soundName"},list=function() return M:SoundChoices() end,
             get=function() return look().soundName end,set=function(v) Set("soundName",v) end}
-        for _,spec in ipairs({{"timeShown","Show Time"},{"chargesShown","Show Charges"},{"statusText","Show Missing / Expiring"}}) do
+        for _,spec in ipairs({{"timeShown","Show Time"},{"chargesShown","Show Charges"},{"statusText","Show State Text"}}) do
             local k=spec[1]
             fields[#fields+1]={id=k,label=spec[2],alert={k},list=function() return SHOWN end,get=function() return look()[k] end,set=function(v) Set(k,v) end}
         end

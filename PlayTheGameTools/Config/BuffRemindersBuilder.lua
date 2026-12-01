@@ -188,10 +188,10 @@ function M:CreateBuilder(page)
 
     local barLabel=W.Label(area,"Bar",nil,0,0,96,T.secondary);barLabel:SetJustifyH("RIGHT");barLabel:SetWordWrap(false)
     local barButton=W.Button(area,"",220,ROW_H);barButton.label:SetWordWrap(false)
-    local whenLabel=W.Label(area,"Show Condition",nil,0,0,96,T.secondary);whenLabel:SetJustifyH("RIGHT");whenLabel:SetWordWrap(false)
+    local whenLabel=W.Label(area,"Condition",nil,0,0,96,T.secondary);whenLabel:SetJustifyH("RIGHT");whenLabel:SetWordWrap(false)
     local whenSelect=W.Select(area,220,function() return WHEN_LIST end,
         function() local id=self:BuilderBar();local bar=id and self:FindBar(id);return Find(WHEN_LIST,bar and bar.when or self.db.when) end,
-        function(v) local id=self:BuilderBar();if id then self:SetBarOption(id,"when",v) else self:SetOption("when",v) end;builder:Status("Show Condition: "..select(2,Find(WHEN_LIST,v))..".");page:Refresh() end)
+        function(v) local id=self:BuilderBar();if id then self:SetBarOption(id,"when",v) else self:SetOption("when",v) end;builder:Status("Condition: "..select(2,Find(WHEN_LIST,v))..".");page:Refresh() end)
     whenSelect:SetHeight(ROW_H)
     local urgent=Toggle(area,"Most Urgent Only",function()
         local id=self:BuilderBar()
@@ -413,6 +413,12 @@ function M:CreateBuilder(page)
         area:SetHeight(height)
         -- The page scroll starts under the builder.
         local top=height+10
+        -- The page's tab strip (Icon, Text, General) sits between the builder and the scroll.
+        local strip=page.tabStrip
+        if strip then
+            strip:ClearAllPoints();strip:SetPoint("TOPLEFT",page,"TOPLEFT",0,-(height+6));strip:SetPoint("TOPRIGHT",page,"TOPRIGHT",-24,-(height+6))
+            top=top+strip:GetHeight()+2
+        end
         page.scroll:ClearAllPoints();page.scroll:SetPoint("TOPLEFT",0,-top);page.scroll:SetPoint("BOTTOMRIGHT",-24,0)
         page.scrollbar:ClearAllPoints();page.scrollbar:SetPoint("TOPRIGHT",-4,-top-4);page.scrollbar:SetPoint("BOTTOMRIGHT",-4,4)
         local vertical=self:Vertical()

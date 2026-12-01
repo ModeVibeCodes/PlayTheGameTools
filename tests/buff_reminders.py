@@ -127,7 +127,20 @@ addon:ToggleConfig();addon:SelectConfigPage('buffReminders')
 local page=addon:EnsureConfigPage('buffReminders')
 local titles={}
 for _,section in ipairs(page.sections) do titles[#titles+1]=section.title end
-assert(table.concat(titles,'|')=='Icons|Text|Glow & Sound|Reminders|Visibility|Group Watcher|Bar','page sections: '..table.concat(titles,'|'))
+assert(table.concat(titles,'|')=='Icons|Border|Text|Time Text|Charge Text|State Text|Hand Labels|Reminders|Glow & Sound|Visibility|Group Watcher|Bar','page sections: '..table.concat(titles,'|'))
+-- Tabs: Icon (Icons, Border), Text (the texts), General (the rest); one tab shows at a time.
+local tabs={};for _,sec in ipairs(page.sections) do tabs[#tabs+1]=sec.tab end
+assert(table.concat(tabs,',')=='icon,icon,text,text,text,text,text,general,general,general,general,general','sections per tab')
+local strip=page.tabStrip
+assert(strip and strip.buttons[1].label:GetText()=='Icon' and strip.buttons[2].label:GetText()=='Text' and strip.buttons[3].label:GetText()=='General','Icon, Text, General')
+assert(page.selectedTab=='icon' and strip.buttons[1].selected and page.sections[1].header:IsShown() and not page.sections[3].header:IsShown(),'Icon tab first')
+strip.buttons[3].scripts.OnClick(strip.buttons[3])
+assert(page.selectedTab=='general' and B.configTab=='general' and strip.buttons[3].selected and not strip.buttons[1].selected,'General selected')
+assert(page.sections[8].header:IsShown() and not page.sections[1].header:IsShown(),'only General sections show')
+local fontEntry;for _,e in ipairs(page.searchEntries) do if e.label=='Font' then fontEntry=e end end
+page:Reveal(fontEntry)
+assert(page.selectedTab=='text' and fontEntry.row:IsShown(),'a search hit switches to its tab')
+page:SelectTab('icon')
 assert(page.builder and page.builder.whenSelect and page.builder.barButton,'the builder heads the page')
 local found=false
 for _,r in ipairs(addon:SearchSettings('well fed')) do found=found or r.label:find('Buff Reminders',1,true)~=nil end
