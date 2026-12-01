@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Buff Reminders: custom bars.** Build your own reminder bars in the new
+  **Custom Bars** section: **Create New Reminder Bar**, click **+** and pick
+  from every reminder, or drop a spell or item on it. A reminder lives on one
+  bar; ones already placed elsewhere show greyed with "Already placed in" that
+  bar. Each bar has its own classes, Show, When, Where and Edit Mode look.
+  **Create from Preset** offers All (food and weapon enhancements), Blessings
+  for Paladins and Totems for Shamans. Restart the client after updating.
+- **Buff Reminders**: timers in combat no longer show a `~`.
+
 - **Dungeon Loot is removed.** Its page, window, map pins, Quick Action
   Keyring icon and the Open Dungeon Loot key binding are gone. Each profile's
   Dungeon Loot settings are cleared when it is next loaded, its icon leaves

@@ -4,6 +4,20 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
+- **Buff Reminders: custom bars.** Build your own reminder bars in the new
+  **Custom Bars** section: **Create New Reminder Bar**, click **+** and pick
+  from every reminder (your class's, the general ones, buffs on you, your
+  spells, items in your bags), or drop a spell or item on it. A reminder lives
+  on one bar; ones already placed elsewhere show greyed with "Already placed
+  in" that bar. Custom reminders can watch a buff on you, on each group member
+  (limited to the classes you choose) or on one person, an item's buff, or a
+  stone or oil on either hand. Each bar has its own name, classes, Show (always,
+  in a group, in a raid), When, Where and Edit Mode look. **Create from
+  Preset** offers All (food and weapon enhancements), Blessings for Paladins
+  and Totems for Shamans. Bars travel with profile export. Restart the client
+  after updating. See docs/BUFF_REMINDERS.md#custom-bars.
+- **Buff Reminders**: timers in combat no longer show a `~`; they keep counting
+  from the last read before combat, as before.
 - **Automation**: **Auto Sell Junk** and **Auto Repair** work again. They
   waited for the merchant window before it had opened, then gave up for the
   whole visit. **Auto Accept Quests** now accepts gossip quests and goes on past

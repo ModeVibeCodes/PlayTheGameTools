@@ -8,7 +8,9 @@ oils, sharpening stones, Warlock stones); see [Making one](#making-one).
 Every class sees only its own buffs plus the general ones (food, elixirs,
 weapon oils and stones).
 
-Status: mock-tested (`tests/buff_reminders.py` plus the full suite). Native
+Status: mock-tested (`tests/buff_reminders.py`, `tests/buff_reminders_custom.py`
+plus the full suite). Players can also build their own bars; see
+[Custom bars](#custom-bars). Native
 behaviour, secure casting and the Forever-only IDs below need in-game checks.
 New TOC files: restart the client once after updating, then `/reload` out of
 combat works for later changes.
@@ -51,8 +53,9 @@ PvP; `Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua` in the
 1. **Out of combat**, a complete read of your auras and your group's records
    each buff's end time, charges and caster. Only a complete read proves a buff
    is gone (`M:ReadAuras`).
-2. **In combat**, timers count down from those end times and show a `~`
-   (estimates). Still read live: deaths (`UnitIsDeadOrGhost`, clears that
+2. **In combat**, timers count down from those end times. They show the
+   number only, like out of combat; the tooltip says "Counted from the last
+   read before combat." Still read live: deaths (`UnitIsDeadOrGhost`, clears that
    player's buffs; a Soulstone outlives death), your own casts
    (`UNIT_SPELLCAST_SUCCEEDED`, plus the target from `UNIT_SPELLCAST_SENT` for
    group buffs), totem slots (`PLAYER_TOTEM_UPDATE` / `GetTotemInfo` unless the
@@ -266,6 +269,121 @@ The card extension is generic: `element.styleGroups` (rows: slider, select with 
 list or a function, toggle, colour) and `element.onLayoutReset`
 (Config/EditMode.lua, Core/PositionManager.lua).
 
+## Custom bars
+
+Players build their own reminder bars: page section **Custom Bars** (after
+**Look**), `Modules/BuffRemindersCustom.lua` (bars, placement, editing API,
+the list of reminders) and `Config/BuffRemindersCustom.lua` (the section).
+Without a custom bar the module looks and works as before. Bars are per
+profile, so they travel with profile export and import; at most 8 bars with 12
+reminders each.
+
+- **Making a bar**: **Create New Reminder Bar** makes an empty bar and opens the
+  list of reminders. **Create from Preset** offers **All** (every class: the
+  Food buff plus the weapon enhancements your class has: Weapon oils and
+  stones, Rogue poisons, Shaman imbues, Warlock Firestone or Spellstone),
+  **Blessings** (Paladin: the Blessing reminder with one tile per group member,
+  **Show** set to **Only in a group**) and **Totems** (Shaman: each element's
+  totem). A preset fills only reminders the character can have; one already on
+  another bar stays there and the status line names it. Nothing is created
+  automatically.
+- **Adding a reminder**: each bar has a tab (its name and how many reminders it
+  holds) and a box of its reminders with a **+**. Clicking **+** lists every
+  reminder in groups: your class's built-in reminders (a Shaman's are each
+  element's totem), **General** (Food buff, Elixirs and flasks, Weapon oils and
+  stones, Carrot on a Stick when carried), **On you now** (buffs on you, read out
+  of combat), **Your spells** (helpful, non-passive spells in your spellbook)
+  and **In your bags** (consumables with a use spell; food is left to the Food
+  buff reminder). The right side of each row says **On Buff Reminders**, **On
+  this bar**, **Already placed in <bar>** (greyed, can't be picked) or **Add as
+  custom**. **Add by name or ID** takes a spell or item name or an ID (an ID is
+  tried as a spell first). Dropping a spell from the spellbook or an item from
+  your bags on the **+** adds it too.
+- **One place per reminder**: a built-in reminder placed on a bar shows only
+  there and leaves the main display (its icon, its group watcher row and its
+  click button). **Remove**, a bar that is off (**Turn Bar Off**), a bar for
+  other classes and **Delete Bar** give it back to the main display. Adding a
+  built-in reminder that was switched off switches it on. The built-in chips
+  above show the bar's name beside a placed reminder.
+- **The reminder's settings** appear right under the bar when its slot is
+  selected, with small **<** and **>** arrows to move it and **Remove**. Built-in
+  reminders show their own choice (for example **Blessing to cast**, **Aura to
+  cast**, the element's totem, **Food icon eats**); everything else stays in the
+  sections above. Custom buffs: **Check** (**You**, **Each group member**, **One
+  person in the group**), **Only my own cast**, **Warn before expiry** and **Also
+  counts** (spell IDs). **Each group member** adds **Members to check** (class
+  buttons; none chosen checks everyone). Custom items: **Applies to** (**You**,
+  **Main-hand weapon**, **Off-hand weapon**), **Warn before expiry** and, on you,
+  **Also counts**.
+- **Bar settings**, below the bar maker: **Bar name** (Enter saves, up to 32
+  letters), **Show** (**Always**, **Only in a group**, **Only in a raid**),
+  **Classes** (chips; none chosen shows the bar for every class), **When**
+  (**When Needed** by default, **When Needed (OOC)**, **Always Outside Combat**,
+  **Always, Including Combat**), **Where** (**Everywhere** by default, or any of
+  **Open World**, **Dungeons**, **Raids**, **Battlegrounds**; at least one),
+  **Customize Look**, **Turn Bar Off** / **Turn Bar On** and **Delete Bar**
+  (asks once more: **Click again to delete**). **Show reminder**, **While
+  resting**, **Hide while mounted or flying** and **Hide while dead** stay
+  module-wide; **Where to Show** and **When** above apply to the main display
+  and the group watcher.
+- **Edit Mode**: each bar is its own element, **Buff Reminders: <bar name>**,
+  with its own position (`positions["buffRemindersCustom:<id>"]`) and Style
+  card: **Display** (Grow, Spacing, Menus open, **Bar title**, Glow, Sound),
+  **Icons**, **Timer text**, **Hand labels** and **Member tiles** (Tile width,
+  Tile height, Tile spacing, Show names, Name position, Name colour, Name size,
+  Letters). A new bar copies the main display's look; **Reset** copies it
+  again. Bars start with no background, like the main display.
+- **Drawing**: a bar draws its optional title, its icons, then a row of member
+  tiles per group reminder (one tile per member, names in class colour, dead
+  members crossed out; custom group buffs skip offline members). Menus open from
+  the bar's own edge in its own **Menus open** direction.
+
+How custom entries work (`M:CustomSpec`): they become reminder specs in the
+same shape as the built-in ones, so reading, combat estimates, clicks and the
+group watcher treat them alike.
+
+- **Buff**: present when an aura with one of its spell IDs or the spell's name
+  is on you (or on each member, or on anyone in the group), plus **Also
+  counts**. The click casts the highest rank you know: the saved spell, the ID
+  `C_Spell.GetSpellIDForSpellIdentifier` returns for its name, and the highest
+  spellbook entry with that name (`C_SpellBook.GetSpellBookItemInfo`), searched
+  from the top as `M:Best` does. Hidden until learned; dimmed without mana.
+- **Item**: present while the aura of its use spell (`C_Item.GetItemSpell`) is on
+  you; the click uses the item; dimmed or hidden with none in your bags.
+- **Weapon enhancement**: a temporary enchant on the chosen hand
+  (`C_Item.GetWeaponEnchantInfo`, readable in combat); the click uses the item on
+  that weapon slot (`target-slot` 16 or 17).
+- Saved entries hold IDs, never names, so bars work in every client language.
+
+Saved data, validated by `BuffRemindersData.InitializeCustom` (invalid data is
+refused, never reset; an unknown built-in key from a later version is kept and
+ignored):
+
+```lua
+custom = { nextId = 3, bars = {
+  { id = 1, name = "Blessings", enabled = true, classes = { PALADIN = true },
+    when = "needed", group = "group",            -- group: the Show setting
+    where = { world = true, dungeon = true, raid = true, battleground = true },
+    look = { ... }, watchLook = { ... },         -- main look keys + title; tile look
+    entries = { { kind = "builtin", key = "blessing" },
+      { kind = "buff", uid = 2, spell = 20217, check = "members", mine = true,
+        classes = { WARRIOR = true }, also = { 25898 }, warn = 0 },
+      { kind = "item", uid = 4, item = 13452, also = {}, warn = 0 },
+      { kind = "weapon", uid = 5, item = 12643, hand = 1, warn = 0 } } } } }
+```
+
+Bars and custom entries share one id counter that never goes back, so a new
+bar never inherits a deleted bar's Edit Mode position.
+
+Unknowns for custom bars (in-game checks B36-B47):
+
+- Whether `GetSpellIDForSpellIdentifier` returns your highest rank for a name
+  (the spellbook search covers it either way).
+- Whether every consumable's aura is its use spell (**Also counts** covers the
+  exceptions).
+- Whether several Paladins' blessings stack on one player on Forever (the
+  Blessing reminder keeps its "only your own" rule).
+
 ## Carrot on a Stick
 
 Not a buff, but on the same display, under **General**. It only appears while
@@ -337,6 +455,10 @@ Spell ranks come from the Forever trainer catalogs
 page/validation, Shaman totems and imbues, Paladin watcher and deaths, Warlock
 Soulstone, group watcher look, retired Rogue Tools adoption and import, making
 one: poison and oil crafts, Warlock stones, solo Soulstone),
+`python tests/buff_reminders_custom.py` (custom bars: validation, presets,
+placement, custom buffs, items and weapon enhancements, member tiles and class
+filters, per-bar When, Where and Show, click pools and frozen combat layouts,
+Edit Mode cards, export and import, the settings section),
 `python tests/smoke.py`, the full suite
 and `python tools/build_release.py`.
 
@@ -347,7 +469,7 @@ and `python tools/build_release.py`.
 | B1 Turn on | `/ptg` → sidebar **Buff Reminders** | Click the page header switch on | Out of combat; client restarted once after updating | Missing buffs for your class appear as icons below the middle of the screen; nothing from other classes |
 | B2 Your class only | `/ptg` → sidebar **Buff Reminders** → **[Class] Buffs** group | Read the chips | Out of combat | Only your class's buffs are listed, e.g. Mage: Arcane Intellect, Armor, Dampen or Amplify Magic |
 | B3 Expiring | **Reminder** group → **Warn before expiry** → **15 min before** | Cast a 30–60 minute self buff, e.g. Arcane Intellect | Out of combat | The icon shows a gold frame and a timer such as `14m`; it disappears once more than 15 minutes are left |
-| B4 Combat estimate | (display on screen) | With an expiring reminder shown, pull a mob | Enter combat | The timer keeps counting with a `~` in front; after combat it shows the exact time again |
+| B4 Combat estimate | (display on screen) | With an expiring reminder shown, pull a mob | Enter combat | The timer keeps counting with no mark in front; after combat it shows the exact time again |
 | B5 Click to reapply | (display on screen) | Left-click a missing reminder icon | Out of combat, enough mana, **Left-click reapplies** on | Your highest rank is cast on you and the icon disappears |
 | B6 Click in combat | (display on screen) | As a Warrior, let Battle Shout run low before a pull; click its icon during combat | In combat | Battle Shout is cast; the icon stays in place, faded, until combat ends |
 | B7 Dismiss | (display on screen) | Right-click a reminder; then `/reload` | Out of combat | The icon hides; it returns after the reload or a loading screen |
@@ -379,4 +501,16 @@ and `python tools/build_release.py`.
 | B33 Soulstone solo | `/ptg` → sidebar **Buff Reminders** → **Warlock Buffs** → **Soulstone when solo** | Turn it on while solo; left-click the Soulstone icon | Warlock, out of combat, a Soul Shard or a Soulstone | Off: no Soulstone reminder while solo. On: it shows (**Create Soulstone** with only a shard); the click creates one, the next click puts it on you (or your friendly target) |
 | B34 Weapon oil | `/ptg` → sidebar **Buff Reminders** → **General** chips → **Weapon oils and stones** on | After using an oil once (so it's the last used), use up the rest; with its reagents in your bags, left-click the oil icon | Out of combat, Enchanting recipe learned | The Enchanting window opens, one oil is crafted and the window closes; the next click applies it |
 | B35 Switched off | `/ptg` → sidebar **Buff Reminders** → **Reminder** group → **Left-click makes one** off | Repeat B28 | Out of combat | Nothing is crafted; the poison icon is dimmed (or hidden with **Can't apply it** → **Hide the reminder**) and the click opens the poison menu |
+| B36 New bar | `/ptg` → sidebar **Buff Reminders** → **Custom Bars** | Click **Create New Reminder Bar**, then pick **Paladin aura** (or any of your class's reminders) in the list | Out of combat, module on | A tab **New Bar 1** appears; the reminder sits in the bar's box with its settings under it; it is gone from the main display and shows on its own bar when due |
+| B37 Placed elsewhere | **Custom Bars** | With a second bar selected, click **+** and find the reminder from B36 | Out of combat | The row is greyed and reads **Already placed in New Bar 1**; clicking it only shows "Remove it there first." |
+| B38 Presets | **Custom Bars** → **Create from Preset** | Pick **All**; as a Paladin also **Blessings**, as a Shaman **Totems** | Out of combat | **All** holds Food buff and your weapon enhancements; **Blessings** holds Blessing and shows a tile per party member only in a group; **Totems** holds the four element totems |
+| B39 Custom buff | **Custom Bars** → bar's **+** → **Your spells** (or **On you now**) | Pick a buff spell; let it run out; click the icon | Out of combat | The icon shows **Missing** with the spell's icon; the click casts your highest rank on you and the icon clears |
+| B40 Group buff | Select the custom buff from B39 → **Check** → **Each group member**; **Members to check** → one class | Join a party with that class and another | Out of combat | Tiles appear under the bar only for members of the chosen class; clicking a tile buffs that player |
+| B41 Item | **Custom Bars** → bar's **+** → **In your bags** | Pick an elixir or flask; drink one | Out of combat | Before: the icon shows **Missing** with the count in bags; after drinking it clears; with none left it dims (or hides with **Can't apply it** → **Hide the reminder**) |
+| B42 Weapon stone | Select an item → **Applies to** → **Off-hand weapon** | With a stone or oil in your bags and an off-hand weapon, click the icon | Out of combat | The item is used on the off-hand weapon and the icon clears while the enchant lasts |
+| B43 Drop and name | **Custom Bars** | Drag a spell from the spellbook onto the **+**; then type a spell name in **Add by name or ID** and press Enter | Out of combat | Both are added as custom buffs |
+| B44 Bar rules | Bar settings → **Show**, **Classes**, **When**, **Where** | Set **Where** to **Dungeons** only; then **Classes** to another class; then **When** to **When Needed (OOC)** and pull a mob | Out of combat, then combat | The bar hides in the open world; with another class chosen it hides and its built-in reminders return to the main display; with OOC it hides in combat |
+| B45 Edit Mode | Bar settings → **Customize Look** | Change **Grow**, **Width** and **Bar title**; drag the bar; click **Reset** | Out of combat | Only that bar changes and moves; the main display is unchanged; **Reset** copies the main display's look back |
+| B46 Combat | (bars on screen) | With an expiring custom reminder up, pull a mob; click the icon | In combat | The bar's icons keep their places, the timer keeps counting with no mark in front, and the click still applies it |
+| B47 Off and delete | Bar settings | Click **Turn Bar Off**; then **Turn Bar On**; then **Delete Bar** twice | Out of combat | Off: the bar hides and its built-in reminders show on the main display; on: back on the bar; the first **Delete Bar** click reads **Click again to delete**, the second deletes and returns the reminders |
 | B15 Food aura | (display on screen) | Eat a Forever food; if the Food buff reminder stays, run `/run for i=1,40 do local a=C_UnitAuras.GetAuraDataByIndex("player",i,"HELPFUL") if not a then break end print(a.name,a.spellId) end` | Out of combat | The reminder clears once fed; otherwise report the printed food aura name and ID |
