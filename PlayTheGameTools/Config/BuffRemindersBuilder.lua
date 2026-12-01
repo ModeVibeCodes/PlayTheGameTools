@@ -336,7 +336,9 @@ function M:CreateBuilder(page)
         if #presets>0 then items[#items+1]={header="From Preset"} end
         for _,p in ipairs(presets) do
             local preset=p
-            items[#items+1]={label=p.name,meta=p.class and D.CLASS_NAMES[p.class] or "Every Class",disabled=full,onClick=function()
+            -- A preset whose reminders are all on bars already would make an empty bar.
+            local none=#self:PresetKeys(preset)==0
+            items[#items+1]={label=p.name,meta=none and "All on Bars" or (p.class and D.CLASS_NAMES[p.class] or "Every Class"),disabled=full or none,onClick=function()
                 local ok,id,skipped=self:NewBarFromPreset(preset.id)
                 if ok then
                     builder:Select(id)

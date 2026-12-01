@@ -154,9 +154,10 @@ end
 -- Whether the player can have this buff at all (class, learned spell, choice).
 function M:Applicable(b)
     if b.class~="ALL" and b.class~=self.class then return false end
-    -- Custom entries: items always apply (dimmed with none carried); spells once learned.
+    -- Custom entries: items while one is carried (none left: nothing to remind
+    -- about); spells once learned.
     if b.custom then
-        if b.useItem then return true end
+        if b.useItem then return self:ItemCount(b.useItem)>0 end
         return self:Best(b.chain)~=nil
     end
     if b.kind=="totem" then
@@ -171,7 +172,7 @@ function M:Applicable(b)
     if b.key=="soulstone" then return self:Best(D.chains.createSoulstone)~=nil or self:BestItem(D.items.soulstone)~=nil end
     -- A carried item you can make (Healthstone, mana gem): once you know the spell or carry one.
     if b.kind=="bagitem" then return self:Best(self:ChainFor(b))~=nil or self:BestItem(D.items[b.items])~=nil end
-    if b.kind=="ammo" then return true end
+    if b.kind=="ammo" then return self:AmmoApplies() end
     if b.kind=="active" then
         for _,id in ipairs(b.detect) do if self:Known(id) then return true end end
         return false
@@ -331,6 +332,35 @@ function M:ReadTotem(b)
     return {expires=expires,icon=Public(icon) and icon or nil}
 end
 
+-- What a carried item is when it is ammo: "arrow" or "bullet", false otherwise,
+-- nil while its details load. Kept per item.
+function M:AmmoKindOf(id)
+    self.ammoKinds=self.ammoKinds or {}
+    local kind=self.ammoKinds[id]
+    if kind~=nil then return kind end
+    local _,_,_,_,_,class,subclass=Call(C_Item and C_Item.GetItemInfoInstant,id)
+    if not Number(class,0,100) then return nil end
+    kind=class==6 and D.PROJECTILES[subclass] or false
+    self.ammoKinds[id]=kind
+    return kind
+end
+-- The ammo your equipped ranged weapon takes: "arrow" (bow, crossbow),
+-- "bullet" (gun) or nil (none, thrown, wand). Readable in combat.
+function M:RangedAmmoKind()
+    local id=Call(GetInventoryItemID,"player",D.RANGED_SLOT)
+    if not Public(id) or not Number(id,1,2147483647) then return nil end
+    local _,_,_,_,_,class,subclass=Call(C_Item and C_Item.GetItemInfoInstant,id)
+    if class~=2 then return nil end
+    return D.AMMO_FOR_WEAPON[subclass]
+end
+-- The Ammo reminder only applies with a ranged weapon that takes ammo and some
+-- of its ammo equipped or in your bags.
+function M:AmmoApplies()
+    local kind=self:RangedAmmoKind()
+    if not kind then return false end
+    if self:ReadAmmo().present then return true end
+    return ((self.bagAmmo or {})[kind] or 0)>0
+end
 -- Equipped ammo: {present, charges=count}; {missing} with none equipped. Readable in combat.
 function M:ReadAmmo()
     local ok,item=pcall(GetInventoryItemID or function() error("unavailable") end,"player",D.AMMO_SLOT)
@@ -508,7 +538,7 @@ function M:ReadBag(bag,known)
         local id,n=Field(info,"itemID"),Field(info,"stackCount")
         if Number(id,1,2147483647) then
             n=Number(n,1,100000) and n or 1
-            if known[id] or id==D.CARROT or self:ItemKind(id,bag)=="food" then counts[id]=(counts[id] or 0)+n end
+            if known[id] or id==D.CARROT or self:AmmoKindOf(id) or self:ItemKind(id,bag)=="food" then counts[id]=(counts[id] or 0)+n end
         end
     end
     return counts
@@ -535,6 +565,18 @@ function M:ScanBags(only)
     -- counts, so putting it on never reads as food you just ate.
     self.carrotCarried=(counts[D.CARROT] or 0)>0
     counts[D.CARROT]=nil
+    -- Arrows and bullets in your bags, kept out of the counts too (shooting would
+    -- read as food just eaten).
+    local ammo={arrow=0,bullet=0,icons={}}
+    for id,n in pairs(counts) do
+        local kind=self.ammoKinds and self.ammoKinds[id]
+        if kind then
+            ammo[kind]=ammo[kind]+n
+            ammo.icons[kind]=ammo.icons[kind] or self:ItemIcon(id)
+            counts[id]=nil
+        end
+    end
+    self.bagAmmo=ammo
     for id,n in pairs(counts) do
         if self.itemKinds and self.itemKinds[id]=="food" then
             foods[#foods+1]={id=id,count=n,name=self:ItemName(id),icon=self.foodIcons and self.foodIcons[id],buff=self:FoodGivesBuff(id)}

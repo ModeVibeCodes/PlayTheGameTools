@@ -69,7 +69,8 @@ assert(B.active and B.class=='PALADIN' and Keys(B.shown).blessing,'blessing remi
 assert(not B:NewBarFromPreset('totems'),'Totems is for Shamans')
 assert(not B:NewBarFromPreset('blessings'),'retired preset ids are refused')
 local ids={};for _,p in ipairs(B:Presets()) do ids[#ids+1]=p.id end
-assert(table.concat(ids,',')=='all,raid,paladin','a Paladin sees All, Raid Consumables and Paladin only: '..table.concat(ids,','))
+assert(table.concat(ids,',')=='all,paladin','a Paladin sees All and Paladin only: '..table.concat(ids,','))
+assert(not B:NewBarFromPreset('raid'),'no Raid Consumables preset')
 local ok,blessId=B:NewBarFromPreset('paladin')
 assert(ok and blessId==1,'Paladin preset')
 local bless=B:FindBar(1)
@@ -95,9 +96,10 @@ local ok2,allId,skipped=B:NewBarFromPreset('all')
 local all=B:FindBar(allId)
 assert(ok2 and all.name=='All' and #all.entries==2 and all.entries[1].key=='food' and all.entries[2].key=='weaponOil' and #skipped==0,'All: food and oils for a Paladin')
 assert(B.db.buffs.food and B.db.buffs.weaponOil,'placed reminders switch on')
-local ok3,_,again=B:NewBarFromPreset('all')
-assert(ok3 and #B:FindBar(3).entries==0 and #again==2 and again[1]:find('All'),'a second All leaves placed reminders where they are')
-assert(B:DeleteBar(3) and not Rec(3) and not PM.elements['buffRemindersCustom:3'],'delete removes the bar and its element')
+local ok3,why,again=B:NewBarFromPreset('all')
+assert(not ok3 and why=='empty' and #again==2 and again[1]:find('All') and #B.db.custom.bars==2,'a second All makes no empty bar')
+local ok4,emptyId=B:NewBar()
+assert(ok4 and B:DeleteBar(emptyId) and not Rec(emptyId) and not PM.elements['buffRemindersCustom:'..emptyId],'delete removes the bar and its element')
 local placedOk,reason,where=B:AddEntry(blessId,{kind='builtin',key='food'})
 assert(not placedOk and reason=='placed' and where.id==allId,'already placed in another bar')
 
@@ -141,6 +143,10 @@ local ikey='custom:'..item.uid
 assert(okI and Shown(ra)[ikey] and Shown(ra)[ikey].resource=='ok','item reminder')
 local ib=PoolButton(ra.pool,ikey)
 assert(ib and ib:GetAttribute('type1')=='item' and ib:GetAttribute('item1')=='item:6949','click uses the item')
+counts[6949]=0;FireEvent('BAG_UPDATE_DELAYED');B:Update(true)
+assert(not Shown(ra)[ikey],'none carried: no reminder at all')
+counts[6949]=nil;FireEvent('BAG_UPDATE_DELAYED');B:Update(true)
+assert(Shown(ra)[ikey],'carried again: back')
 Aura('player',8686,1800);FireEvent('UNIT_AURA','player')
 assert(not Shown(ra)[ikey],'its aura counts')
 -- Applies to: the off-hand weapon (temporary enchant).
@@ -281,7 +287,7 @@ local function Control(prefix) for k,c in pairs(page.buffControls) do if k:sub(1
 local menu=bd.barMenu
 bd.barButton.scripts.OnClick(bd.barButton)
 local labels={};for _,r in ipairs(menu.rows) do if r:IsShown() then labels[#labels+1]=r.label:GetText() end end
-assert(menu:IsShown() and table.concat(labels,'|')=='Buff Reminders|Paladin|Consumables|New Empty Bar|All|Raid Consumables|Paladin','Bar menu: '..table.concat(labels,'|'))
+assert(menu:IsShown() and table.concat(labels,'|')=='Buff Reminders|Paladin|Consumables|New Empty Bar|All|Paladin','Bar menu: '..table.concat(labels,'|'))
 assert(menu.rows[1].selected,'the selected bar is marked')
 local function MenuRow(text) for _,r in ipairs(menu.rows) do if r:IsShown() and r.label:GetText()==text then return r end end end
 -- New Empty Bar opens the + picker; a placed reminder is greyed and refused.

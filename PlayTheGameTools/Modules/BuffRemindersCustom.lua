@@ -235,12 +235,9 @@ function M:Presets()
     end
     return out
 end
--- A preset: only reminders this character can have; ones placed elsewhere stay put.
--- Returns ok, id, skipped (names of reminders left where they were).
-function M:NewBarFromPreset(presetId)
-    local preset
-    for _,p in ipairs(D.PRESETS) do if p.id==presetId then preset=p end end
-    if not preset or (preset.class and preset.class~=self.class) then return false end
+-- What a preset would place: keys this character can have and that sit on no
+-- bar yet, and the names of the ones already on a bar.
+function M:PresetKeys(preset)
     local keys,skipped={},{}
     for _,key in ipairs(preset.keys) do
         if self:BuiltinForClass(key) then
@@ -248,6 +245,17 @@ function M:NewBarFromPreset(presetId)
             if placed then skipped[#skipped+1]=self:SpecByKey(key).name.." ("..self:BarName(placed)..")" else keys[#keys+1]=key end
         end
     end
+    return keys,skipped
+end
+-- A preset: only reminders this character can have; ones placed elsewhere stay put.
+-- Returns ok, id, skipped (names of reminders left where they were). A preset
+-- whose reminders are all on bars already makes no bar (false, "empty").
+function M:NewBarFromPreset(presetId)
+    local preset
+    for _,p in ipairs(D.PRESETS) do if p.id==presetId then preset=p end end
+    if not preset or (preset.class and preset.class~=self.class) then return false end
+    local keys,skipped=self:PresetKeys(preset)
+    if #keys==0 then return false,"empty",skipped end
     local main,watch=D.LOOK,self.db.watchLook
     local ok,id=self:EditCustom(function(custom,db)
         if #custom.bars>=D.MAX_BARS then return false end

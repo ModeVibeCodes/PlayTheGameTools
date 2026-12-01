@@ -135,7 +135,10 @@ function M:IconFor(e)
         local id=self:BestItem(list) or list[1]
         return id and self:ItemIcon(id) or FALLBACK_ICON
     end
-    if b.kind=="ammo" then return 132382 end
+    if b.kind=="ammo" then
+        local kind=self.RangedAmmoKind and self:RangedAmmoKind() or "arrow"
+        return (self.bagAmmo and self.bagAmmo.icons[kind]) or D.AMMO_ICONS[kind] or D.AMMO_ICONS.arrow
+    end
     if b.icon then return b.icon end
     local chain=self:ChainFor(b)
     local id=chain and (self:Best(chain) or chain[1]) or (b.detect and b.detect[1])

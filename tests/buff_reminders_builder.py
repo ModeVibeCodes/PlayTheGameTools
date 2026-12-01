@@ -13,6 +13,15 @@ function Presets() local ids={};for _,p in ipairs(addon.BuffReminders:Presets())
 ammoCount=0
 function GetInventoryItemCount(unit,slot) assert(unit=='player' and slot==0);return ammoCount end
 function GetInventoryItemTexture(unit,slot) return 132382 end
+-- A bow (2504), a gun (2508), arrows (2512) and bullets (2516); thrown (2947).
+local instant=C_Item.GetItemInfoInstant
+local AMMO_ITEMS={[2504]={2,2},[2508]={2,3},[2947]={2,16},[2512]={6,2},[2516]={6,3}}
+function C_Item.GetItemInfoInstant(id)
+ local a=AMMO_ITEMS[id];if a then return id,'','','',6000+id,a[1],a[2] end
+ return instant(id)
+end
+function Carry(id,n) table.insert(bags[1],{itemID=id,stackCount=n,isLocked=false});FireEvent('BAG_UPDATE',1);FireEvent('BAG_UPDATE_DELAYED') end
+function Drop(id) for i,p in ipairs(bags[1]) do if p.itemID==id then table.remove(bags[1],i);break end end;FireEvent('BAG_UPDATE',1);FireEvent('BAG_UPDATE_DELAYED') end
 '''
 
 # Mage: Bar Default switch, slots, order, glow, texts, Mana Gem.
@@ -55,7 +64,7 @@ counts[5514]=1;FireEvent('BAG_UPDATE_DELAYED');B:Update(true)
 assert(not Keys(B.shown).manaGem,'a carried gem clears it')
 counts[5514]=nil;FireEvent('BAG_UPDATE_DELAYED');B:Update(true)
 assert(Keys(B.shown).manaGem,'used: back')
-assert(Presets()=='all,raid,mage','a Mage sees All, Raid Consumables and Mage: '..Presets())
+assert(Presets()=='all,mage','a Mage sees All and Mage: '..Presets())
 
 -- Main display order: Earlier/Later and drag save db.mainOrder.
 local keys=B:BarKeys(nil)
@@ -134,9 +143,20 @@ lua, _ = load(before=SETUP + BR + HELPERS + "testClass='HUNTER'")
 lua.execute(r'''
 local B,D=addon.BuffReminders,addon.BuffRemindersData
 NoFood()
-weaponIDs[0]=2512;ammoCount=1000
+-- No ranged weapon that takes ammo: no Ammo reminder at all, even with none equipped.
 addon:SetModuleEnabled('buffReminders',true)
-assert(B.db.buffs.ammo==true and not Keys(B.shown).ammo,'plenty of ammo: nothing')
+assert(B.db.buffs.ammo==true and not Keys(B.shown).ammo,'no bow or gun: nothing')
+weaponIDs[18]=2947;B:Update(true)
+assert(not Keys(B.shown).ammo,'thrown weapons take no ammo')
+weaponIDs[18]=2504;B:Update(true)
+assert(not Keys(B.shown).ammo,'a bow but no arrows anywhere: nothing')
+Carry(2516,200);B:Update(true)
+assert(not Keys(B.shown).ammo,'bullets do not count for a bow')
+Carry(2512,200);B:Update(true)
+assert(Keys(B.shown).ammo and Keys(B.shown).ammo.status=='missing','arrows in bags, none equipped: missing')
+assert(Icon('ammo').icon.texture==B:ItemIcon(2512),'the arrows in your bags show')
+weaponIDs[0]=2512;ammoCount=1000;B:Update(true)
+assert(not Keys(B.shown).ammo,'plenty of ammo: nothing')
 ammoCount=150;B:Update(true)
 local a=Keys(B.shown).ammo
 assert(a and a.status=='expiring' and a.charges==150,'200 or fewer: running low')
@@ -144,8 +164,14 @@ local icon=Icon('ammo')
 assert(icon and icon.count:GetText()=='150','count on the icon')
 weaponIDs[0]=nil;ammoCount=0;B:Update(true)
 assert(Keys(B.shown).ammo.status=='missing','none equipped: missing')
+-- A gun takes bullets.
+weaponIDs[18]=2508;B:Update(true)
+assert(Keys(B.shown).ammo and Icon('ammo').icon.texture==B:ItemIcon(2516),'a gun: the bullets in your bags')
+Drop(2516);B:Update(true)
+assert(not Keys(B.shown).ammo,'a gun and no bullets anywhere: nothing')
+weaponIDs[18]=2504
 assert(not Button('ammo') or not Button('ammo'):GetAttribute('type1'),'nothing to click for ammo')
-assert(Presets()=='all,raid,hunter','a Hunter sees All, Raid Consumables and Hunter: '..Presets())
+assert(Presets()=='all,hunter','a Hunter sees All and Hunter: '..Presets())
 ''')
 
 # Warlock: Healthstone; Warrior and Rogue: ammo off unless switched on.
@@ -162,7 +188,7 @@ counts[6265]=1;FireEvent('BAG_UPDATE_DELAYED')
 assert(B:Resource(D.byKey.healthstone)=='ok','a Soul Shard: can make one')
 counts[5512]=1;FireEvent('BAG_UPDATE_DELAYED');B:Update(true)
 assert(not Keys(B.shown).healthstone,'carried: cleared')
-assert(Presets()=='all,raid,warlock','a Warlock sees All, Raid Consumables and Warlock: '..Presets())
+assert(Presets()=='all,warlock','a Warlock sees All and Warlock: '..Presets())
 ''')
 lua, _ = load(before=SETUP + BR + HELPERS + "testClass='WARRIOR'")
 lua.execute(r'''
@@ -171,8 +197,10 @@ NoFood()
 addon:SetModuleEnabled('buffReminders',true)
 assert(B.db.buffs.ammoWarrior==false and not Keys(B.shown).ammoWarrior,'Warrior ammo off by default')
 assert(B:SetBuff('ammoWarrior',true));B:Update(true)
-assert(Keys(B.shown).ammoWarrior and Keys(B.shown).ammoWarrior.status=='missing','switched on: tracked')
-assert(Presets()=='all,raid','no class preset for Warriors: '..Presets())
+assert(not Keys(B.shown).ammoWarrior,'switched on, but no bow or gun: nothing')
+weaponIDs[18]=2508;Carry(2516,400);B:Update(true)
+assert(Keys(B.shown).ammoWarrior and Keys(B.shown).ammoWarrior.status=='missing','a gun and bullets: tracked')
+assert(Presets()=='all','no class preset for Warriors: '..Presets())
 ''')
 lua, _ = load(before=SETUP + BR + HELPERS + "testClass='PRIEST'")
 lua.execute(r'''
@@ -184,6 +212,6 @@ known[6346]=true;FireEvent('SPELLS_CHANGED')
 assert(Keys(B.shown).fearWard and Keys(B.shown).fearWard.status=='missing','Fear Ward missing')
 Aura('player',6346,600);FireEvent('UNIT_AURA','player')
 assert(not Keys(B.shown).fearWard,'Fear Ward on you')
-assert(Presets()=='all,raid,priestGroup,priestSelf','a Priest sees both Priest presets: '..Presets())
+assert(Presets()=='all,priestGroup,priestSelf','a Priest sees both Priest presets: '..Presets())
 ''')
 print('PASS Buff Reminders builder: Bar Default switch, slot settings and validation, main order, glow under a time left, text positions and time colors, presets per class, Ammo, Healthstone, Mana Gem')

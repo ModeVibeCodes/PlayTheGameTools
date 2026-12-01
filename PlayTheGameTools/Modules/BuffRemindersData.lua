@@ -81,7 +81,13 @@ D.items={
 }
 -- Ammo: the equipped ammo slot (INVSLOT_AMMO; Forever's Camelot character frame
 -- reads its count with GetInventoryItemCount). Expiring at this many or fewer.
-D.AMMO_SLOT,D.AMMO_WARN=0,200
+D.AMMO_SLOT,D.AMMO_WARN,D.RANGED_SLOT=0,200,18
+-- Ammo by ranged weapon (item class 2: Bows 2, Crossbows 18 take arrows; Guns 3
+-- take bullets) and projectiles in bags (item class 6: Arrow 2, Bullet 3).
+-- Thrown weapons and wands take none.
+D.AMMO_FOR_WEAPON={[2]="arrow",[18]="arrow",[3]="bullet"}
+D.PROJECTILES={[2]="arrow",[3]="bullet"}
+D.AMMO_ICONS={arrow=132382,bullet=132384}
 
 -- Making what you have none of. Warlock stones come from a class spell that
 -- costs one Soul Shard; poisons, oils and sharpening stones are profession
@@ -341,7 +347,6 @@ D.CLASS_LIST={"WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST","SHAMAN","MAGE","WAR
 -- class; one with none is offered to every class. show: the bar's When to Show.
 D.PRESETS={
     {id="all",name="All",keys={"food","weaponOil"}},
-    {id="raid",name="Raid Consumables",show="raid",keys={"elixir"}},
     {id="paladin",name="Paladin",class="PALADIN",keys={"blessing","paladinAura","righteousFury"}},
     {id="priestGroup",name="Priest Group Buffs",class="PRIEST",keys={"fortitude","divineSpirit","shadowProtection"}},
     {id="priestSelf",name="Priest Self",class="PRIEST",keys={"innerFire","shadowform","fearWard"}},

@@ -28,7 +28,8 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
   thumb instead of short of it.
 - **Buff Reminders: new reminders.** Fear Ward (Priest), Omen of Clarity
   (Druid), Mana Gem (Mage) and Healthstone (Warlock) while none is carried,
-  and Ammo for Hunters at 200 or fewer (Warriors and Rogues can add it).
+  and Ammo for Hunters at 200 or fewer (Warriors and Rogues can add it), only
+  with a bow, crossbow or gun and its arrows or bullets equipped or in bags.
   Restart the client after updating. See docs/BUFF_REMINDERS.md.
 - **Buff Reminders**: timers in combat no longer show a `~`; they keep counting
   from the last read before combat, as before.

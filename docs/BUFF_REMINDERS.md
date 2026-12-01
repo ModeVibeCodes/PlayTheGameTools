@@ -21,10 +21,10 @@ combat works for later changes.
 | Class | Reminders (default on unless marked opt-in) | Detected by |
 | --- | --- | --- |
 | All | Food Buff (any Well Fed or Forever food aura); Elixirs and Flasks (opt-in); Weapon Oils and Stones (opt-in); Carrot on a Stick (only if you own one) | Aura; weapon enchant (Temporary); trinket slots and mounted state |
-| Warrior | Battle Shout; Ammo (opt-in) | Aura; equipped ammo count |
+| Warrior | Battle Shout; Ammo (opt-in) | Aura; equipped ammo count, with a bow, crossbow or gun and its arrows or bullets equipped or in bags |
 | Paladin | Blessing (yours, on you); Paladin Aura; Righteous Fury (opt-in) | Aura, "one active" check |
-| Hunter | Aspect; Trueshot Aura; Pet; Ammo (warns at 200 or fewer) | "One active" check, aura, pet unit, equipped ammo count |
-| Rogue | Main-Hand Poison; Off-Hand Poison; Ammo (opt-in) | Weapon enchant (Imbue); equipped ammo count |
+| Hunter | Aspect; Trueshot Aura; Pet; Ammo (warns at 200 or fewer) | "One active" check, aura, pet unit, equipped ammo count, with a bow, crossbow or gun and its arrows or bullets equipped or in bags |
+| Rogue | Main-Hand Poison; Off-Hand Poison; Ammo (opt-in) | Weapon enchant (Imbue); equipped ammo count, with a bow, crossbow or gun and its arrows or bullets equipped or in bags |
 | Priest | Power Word: Fortitude; Inner Fire (warns at 5 charges); Fear Ward; Divine Spirit, Shadow Protection, Shadowform (opt-in) | Aura |
 | Shaman | Main-Hand and Off-Hand Imbue; Elemental Shield (warns at 1 charge); one totem per element you pick (Air defaults to Windfury Totem) | Weapon enchant (Imbue), aura, totem slot |
 | Mage | Arcane Intellect; Armor; Mana Gem (none carried); Dampen or Amplify Magic (opt-in) | Aura; bags |
@@ -403,7 +403,6 @@ Paladin never sees Shaman presets. No reminder is in two presets.
 | Preset | Who sees it | Reminders |
 | --- | --- | --- |
 | All | Every class | Food Buff; Weapon Oils and Stones |
-| Raid Consumables | Every class | Elixirs and Flasks (the bar shows in raids) |
 | Paladin | Paladin | Blessing, Paladin Aura, Righteous Fury |
 | Priest Group Buffs | Priest | Power Word: Fortitude, Divine Spirit, Shadow Protection |
 | Priest Self | Priest | Inner Fire, Shadowform, Fear Ward |
@@ -416,7 +415,9 @@ Paladin never sees Shaman presets. No reminder is in two presets.
 | Rogue Poisons | Rogue | Main-Hand Poison, Off-Hand Poison |
 
 A preset fills only reminders the character can have; one already on another
-bar stays there and the status line names it.
+bar stays there and the status line names it. A preset whose reminders are all
+on bars already reads **All on Bars** and makes no bar. (Elixirs and Flasks has
+no preset; add it with **+**.)
 
 ## Custom bars
 
@@ -452,7 +453,7 @@ group watcher treat them alike.
   spellbook entry with that name (`C_SpellBook.GetSpellBookItemInfo`), searched
   from the top as `M:Best` does. Hidden until learned; dimmed without mana.
 - **Item**: present while the aura of its use spell (`C_Item.GetItemSpell`) is on
-  you; the click uses the item; dimmed or hidden with none in your bags.
+  you; the click uses the item; with none in your bags it does not show.
 - **Weapon enhancement**: a temporary enchant on the chosen hand
   (`C_Item.GetWeaponEnchantInfo`, readable in combat); the click uses the item on
   that weapon slot (`target-slot` 16 or 17).
@@ -637,7 +638,7 @@ Fear Ward), `python tests/smoke.py`, the full suite and
 | B35 Switched off | `/ptg` → sidebar **Buff Reminders** → **General** tab → **Reminders** → **Left-Click Makes One** off | Repeat B28 | Out of combat | Nothing is crafted; the poison icon is dimmed (or hidden with **Can't Apply It** → **Hide the Reminder**) and the click opens the poison menu |
 | B36 New bar | `/ptg` → sidebar **Buff Reminders** → builder **Bar** → **New Empty Bar** | Pick **Paladin Aura** (or any of your class's reminders) in the list that opens | Out of combat, module on | **Bar** reads **New Bar 1** (the number counts your bars); the reminder sits in the preview; it is gone from the main display and shows on its own bar when due |
 | B37 Move between bars | Builder **Bar** → **New Empty Bar**, then **+** | Click in the search box and type part of the reminder from B36; click its row (it reads **On New Bar 1 · Moves Here**) | Out of combat | The list stays open while you type; the click moves the reminder to the new bar, the status line reads "Moved <reminder> from New Bar 1 to New Bar 2.", and **New Bar 1** no longer has it |
-| B38 Presets | Builder **Bar** → **From Preset** | Read the presets; pick **All**, then your class's preset | Out of combat | Only **All**, **Raid Consumables** and your class's presets are listed; **All** holds Food Buff and Weapon Oils and Stones; the class preset holds the reminders in [Presets](#presets) that you have, with no reminder in two bars |
+| B38 Presets | Builder **Bar** → **From Preset** | Read the presets; pick **All**, then your class's preset | Out of combat | Only **All** and your class's presets are listed (one whose reminders are all on bars reads **All on Bars** and can't be picked); **All** holds Food Buff and Weapon Oils and Stones; the class preset holds the reminders in [Presets](#presets) that you have, with no reminder in two bars |
 | B39 Custom buff | A custom bar selected in **Bar** → **+** → **Your Spells** (or **On You Now**) | Pick a buff spell; let it run out; click the icon on screen | Out of combat | The icon shows **Missing** with the spell's icon; the click casts your highest rank on you and the icon clears |
 | B40 Group buff | Click the custom buff from B39 in the preview → **Application** → **Check** → **Each Group Member**; **Members to Check** → one class | Join a party with that class and another | Out of combat | Tiles appear under the bar only for members of the chosen class; clicking a tile buffs that player |
 | B41 Item | A custom bar selected → **+** → **In Your Bags** | Pick an elixir or flask; drink one | Out of combat | Before: the icon shows **Missing**; after drinking it clears; with none left it dims (or hides with **Can't Apply It** → **Hide the Reminder**) |
@@ -659,7 +660,7 @@ Fear Ward), `python tests/smoke.py`, the full suite and
 | B57 Order | Builder, **Bar** → **Buff Reminders** | Drag the first icon past the second; `/reload` | Out of combat | A gold marker shows where it lands; the display on screen uses the new order, also after the reload |
 | B58 Folding groups | `/ptg` → sidebar **Buff Reminders** | Click the plus beside **Icons**; click it again | Out of combat | The plus spins as the group folds; on opening, its rows fade in; faint lines under the headings fade out to the right |
 | B59 New reminders | (display on screen) | Priest: learn Fear Ward and let it lapse. Druid: Omen of Clarity. Mage: learn Conjure Mana Agate, use your gem. Warlock: learn Create Healthstone, use your stone. Hunter: shoot until 200 or fewer arrows or bullets are left | Out of combat | Each shows when due: **Fear Ward** / **Omen of Clarity** missing; **Mana Gem** / **Healthstone** missing while none is in your bags (click conjures or creates one); **Ammo** shows the count and **Expiring** at 200 or fewer, **Missing** with none equipped |
-| B60 Ammo opt-in | Builder **+** | As a Warrior or Rogue, look for **Ammo**; pick it | Out of combat | Not on the display by default; after picking it, it tracks your equipped ammo |
+| B60 Ammo needs a bow or gun | (display on screen), then builder **+** | As a Rogue or Warrior with no bow, crossbow or gun equipped, look for the ammo icon; pick **Ammo** in **+**; then equip a gun with bullets in your bags, then a bow with no arrows | Out of combat | No ammo icon without a ranged weapon that takes ammo, even after picking it; with the gun it tracks your bullets (bullet icon); with the bow and no arrows anywhere it shows nothing |
 | B61 Builder in combat | Builder with a popout open | Pull a mob | Enter combat | The popout closes and the builder's controls are disabled until combat ends |
 | B62 Search a reminder | Window header search | Type **arcane intellect** (or one of your reminders) and pick the Buff Reminders result | Out of combat | The page opens with that reminder's popout on **Application** (or says it is off and to add it with +) |
 | B63 Settings tabs | `/ptg` → sidebar **Buff Reminders**, the tabs under the builder | Click **General**, **Icon**, **Text**; then search **font** in the window header and pick the Buff Reminders result | Out of combat | Each tab shows only its sections (General, selected first: Reminders, Glow & Sound, Visibility, Group Watcher, Bar; Icon: Icons, Border; Text: Text, Time Text, Charge Text, State Text, Hand Labels) and starts at the top; the search switches to **Text** and flashes **Font** |
