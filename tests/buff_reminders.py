@@ -986,6 +986,12 @@ Click(Button('weaponOil'))
 assert(openCalls[1]==333 and crafted[1].id==25124,'Enchanting opened and the oil crafted')
 Finish(25124)
 assert(closeCalls==1)
+-- Nothing to apply and nothing to make: no oil reminder at all.
+counts[3371]=0;Advance(11);B:Update()
+assert(not Keys(B.shown).weaponOil,'no oil or stone carried, none to make: no reminder')
+counts[20744]=1;B:Update()
+assert(Keys(B.shown).weaponOil and Keys(B.shown).weaponOil.resource=='ok','one carried: reminds')
+counts[3371]=1;counts[20744]=0
 -- Soulstone: group only by default; the solo option shows it solo too.
 assert(not Keys(B.shown).soulstone,'solo: no Soulstone by default')
 assert(B:SetOption('soulstoneSolo',true))

@@ -169,7 +169,10 @@ function M:Applicable(b)
     if b.kind=="carrot" then return self:CarrotSlot() and true or self.carrotCarried==true end
     -- Elixirs and Flasks: only while one is in your bags (the addon's own bag read).
     if b.key=="elixir" then return (self.bagElixirs or 0)>0 end
-    if b.kind=="food" or b.key=="weaponOil" then return true end
+    -- Weapon Oils and Stones: while one is in your bags, or you can make one
+    -- (Left-Click Makes One on, recipe and reagents at hand).
+    if b.key=="weaponOil" then return self:BestItem(D.items.weaponOil)~=nil or (self.CanMakeAny~=nil and self:CanMakeAny(b)) end
+    if b.kind=="food" then return true end
     if b.poison or b.key=="weaponStone" then return true end
     if b.key=="soulstone" then return self:Best(D.chains.createSoulstone)~=nil or self:BestItem(D.items.soulstone)~=nil end
     -- A carried item you can make (Healthstone, mana gem): once you know the spell or carry one.
