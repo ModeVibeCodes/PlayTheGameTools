@@ -1,6 +1,8 @@
 """Automation: merchant visits start once Blizzard's MerchantFrame is visible
 (Forever shows it from PLAYER_INTERACTION_MANAGER_FRAME_SHOW, which can follow
-MERCHANT_SHOW), and quest automation runs every dialog page.
+MERCHANT_SHOW), and quest automation runs every dialog page. Chat lines
+("PTG - ...") follow only confirmed results: emptied bag slots, nothing left
+to repair, QUEST_ACCEPTED and QUEST_TURNED_IN.
 
 Mock only: real sales, repairs, quest acceptance and event order need in-game checks."""
 from harness import load
@@ -27,7 +29,8 @@ C_Item={DoesItemExist=function(loc) return At(loc)~=nil end,CanBeRefunded=functi
  GetItemInfoInstant=function(link) local id=tonumber(link:match('item:(%d+)'));local i=items[id]
   return id,'Type','Sub',i.equip,1,i.class,0 end,
  GetItemInventoryType=function(loc) return items[At(loc)].inv end,
- IsEquippableItem=function(link) return items[tonumber(link:match('item:(%d+)'))].equippable end}
+ IsEquippableItem=function(link) return items[tonumber(link:match('item:(%d+)'))].equippable end,
+ GetItemInfo=function(link) return 'x',link,0,1,1,'Type','Sub',1,'',1,25 end}
 C_Container={GetBackpackSellJunkDisabled=function() return false end,GetBagSlotFlag=function() return false end,
  GetContainerNumSlots=function(bag) return bags[bag] and 4 or 0 end,
  GetContainerItemID=function(bag,slot) return bags[bag] and bags[bag][slot] end,
@@ -55,6 +58,8 @@ currentQuest=nil;choices=0;completable=false;questItems=0
 function UnitGUID(unit) if unit=='npc' then return 'Creature-0-1-2-3-4-5' end;return 'Player-Collaboration-Fixture' end
 function IsShiftKeyDown() return false end
 function GetQuestID() return currentQuest end
+titles={[101]='A',[202]='B'}
+function GetTitleText() return titles[currentQuest] end
 function QuestIsFromAdventureMap() return false end
 function QuestIsFromAreaTrigger() return nil end
 function QuestGetAutoAccept() return false end
@@ -85,6 +90,15 @@ lua.execute('''
     MerchantFrame:Show() -- PLAYER_INTERACTION_MANAGER_FRAME_SHOW -> ShowUIPanel
     assert(#repairs==1 and repairs[1]==false,'repaired once from personal funds')
     assert(#sold==1 and sold[1]==3300,'gray junk sold; white item and gray weapon kept')
+    local function Said(text) for i=#messages,1,-1 do if messages[i]:find(text,1,true) then return messages[i] end end end
+    local printed=#messages
+    assert(Said('PTG -|r') and Said('Auto Sold 1 junk item (25c)'),'confirmed sale reported with its value')
+    assert(not Said('Auto Repaired'),'a repair request alone is not reported')
+    repairCost=0;FireEvent('UPDATE_INVENTORY_DURABILITY')
+    assert(Said('Auto Repaired (5s)'),'repair reported with its cost once nothing is left to repair')
+    printed=#messages;FireEvent('PLAYER_MONEY')
+    assert(#messages==printed,'repair reported once')
+    repairCost=500
     FireEvent('BAG_UPDATE_DELAYED')
     assert(#sold==1 and #repairs==1,'one sale and one repair per visit')
     FireEvent('MERCHANT_CLOSED');MerchantFrame:Hide();interacting[5]=false
@@ -114,6 +128,7 @@ lua.execute('''
     repairCost=9000;bags[0][1]=nil
     interacting[5]=true;MerchantFrame:Show()
     assert(#repairs==3,'over-threshold bill skipped')
+    assert(Said('Auto Repair skipped: bill exceeds Maximum Repair Cost (%) (90s)'),'skip says why, with the bill')
     FireEvent('MERCHANT_CLOSED');MerchantFrame:Hide();interacting[5]=false
     repairCost=500;bags[0][1]=3300
     assert(A:SetOption('sellJunk',false) and A:SetOption('repair',false))
@@ -129,6 +144,11 @@ lua.execute('''
     assert(calls[1]=='available:101','gossip quest selected')
     currentQuest=101;FireEvent('QUEST_DETAIL')
     assert(calls[2]=='accept:101','detail page accepted')
+    assert(not Said('Picked up'),'accept request alone is not reported')
+    printed=#messages;FireEvent('QUEST_ACCEPTED',999)
+    assert(#messages==printed,'quests the player accepted by hand are not reported')
+    FireEvent('QUEST_ACCEPTED',101)
+    assert(Said('Picked up (A)'),'confirmed pickup reported with the quest title')
 
     -- Turn-in with required items: gossip -> progress -> reward pages all run.
     log[202]=true;questItems=3;gossipAvailable={};gossipActive={{questID=202,title='B',isComplete=true,isIgnored=false}}
@@ -138,6 +158,8 @@ lua.execute('''
     assert(calls[4]=='complete:202','progress page continued despite item hand-in')
     choices=1;FireEvent('QUEST_COMPLETE')
     assert(calls[5]=='reward:202:1','single reward taken')
+    FireEvent('QUEST_TURNED_IN',202,1250,250)
+    assert(Said('Turned in (B) (1,250 XP, 2s 50c)'),'turn-in reported with XP and money gained')
 
     -- Several reward choices stay manual; an incomplete progress page waits.
     log[303]=true;currentQuest=303;completable=false;FireEvent('QUEST_PROGRESS')

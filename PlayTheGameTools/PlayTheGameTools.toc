@@ -30,6 +30,7 @@ Core\MediaCatalog.lua
 Core\MediaDiscovery.lua
 Core\GlobalSettings.lua
 Core\Feedback.lua
+Core\VersionCheck.lua
 Core\AlertEffects.lua
 Core\PreviewStates.lua
 Core\Border.lua

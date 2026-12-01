@@ -42,6 +42,56 @@ local function InteractionEnded()
     return Read(fn, types.Gossip) == false and Read(fn, types.QuestGiver) == false
 end
 
+local function Title(id)
+    local title = Read(GetTitleText)
+    if not (Plain(title) and type(title) == "string" and title ~= "" and #title <= 120) then
+        title = Log("GetTitleForQuestID", id)
+    end
+    if Plain(title) and type(title) == "string" and title ~= "" and #title <= 120 then return title end
+end
+local function Grouped(n)
+    local text = tostring(n)
+    while true do
+        local grouped, k = text:gsub("^(%d+)(%d%d%d)", "%1,%2")
+        text = grouped
+        if k == 0 then return text end
+    end
+end
+-- Quests the addon itself accepted or turned in, until Blizzard confirms them
+-- with QUEST_ACCEPTED / QUEST_TURNED_IN (Forever QuestLogDocumentation).
+local CONFIRM_WAIT = 30
+function M:ExpectQuest(kind, id)
+    local now = Read(GetTime)
+    if type(now) ~= "number" then return end
+    self.questPending = self.questPending or { accept = {}, turnIn = {} }
+    local list = self.questPending[kind]
+    for key, entry in pairs(list) do if now - entry.at > CONFIRM_WAIT then list[key] = nil end end
+    list[id] = { at = now, title = Title(id) }
+end
+function M:TakeQuest(kind, id)
+    local list = self.questPending and self.questPending[kind]
+    local entry = ID(id) and list and list[id]
+    if not entry then return end
+    list[id] = nil
+    local now = Read(GetTime)
+    if type(now) ~= "number" or now - entry.at > CONFIRM_WAIT then return end
+    return entry.title or Log("GetTitleForQuestID", id) or ("quest " .. id)
+end
+function M:QuestConfirmed(event, id, xp, money)
+    if event == "QUEST_ACCEPTED" then
+        local title = self:TakeQuest("accept", id)
+        if title then addon:PrintAutomation("Picked up (" .. title .. ")", "foreverQuestAccepted:" .. id) end
+        return
+    end
+    local title = self:TakeQuest("turnIn", id)
+    if not title then return end
+    local gains = {}
+    if Number(xp, 1, 2147483647) then gains[#gains + 1] = Grouped(xp) .. " XP" end
+    if Number(money, 1, 9007199254740991) then gains[#gains + 1] = addon:FormatMoney(money) end
+    addon:PrintAutomation("Turned in (" .. title .. ")", "foreverQuestTurnedIn:" .. id,
+        #gains > 0 and table.concat(gains, ", ") or nil)
+end
+
 function M:SetModifier(value)
     if not Plain(value) or type(value) ~= "string" or not modifiers[value] then return false end
     self.db.bypassModifier = value
@@ -121,8 +171,11 @@ function M:QuestMenu(gossip)
     end
 end
 
-function M:QuestEvent(event, arg)
+function M:QuestEvent(event, ...)
+    -- Not a parameter beside "...": Lua 5.1's implicit vararg "arg" would shadow it.
+    local arg = ...
     if not self.active or self.questBlocked then return end
+    if event == "QUEST_ACCEPTED" or event == "QUEST_TURNED_IN" then self:QuestConfirmed(event, ...); return end
     if event == "PLAYER_ENTERING_WORLD" then self.questSession = nil; self.questUnknownInteraction = nil; return end
     -- QUEST_FINISHED can be a stage transition within the same conversation.
     if event == "QUEST_FINISHED" then return end
@@ -154,7 +207,11 @@ function M:QuestEvent(event, arg)
         -- offers have their own flow and PvP quests ask for confirmation.
         if Read(QuestIsFromAdventureMap) == true or Read(QuestIsFromAreaTrigger) == true or
             Read(QuestGetAutoAccept) == true or Read(QuestFlagsPVP) == true then return end
-        if Acceptable(id) then self:QuestAction("accept", id, AcceptQuest) end
+        if Acceptable(id) and not self.questSession.done["accept:" .. id] then
+            -- Noted first: the confirmation may arrive before AcceptQuest returns.
+            self:ExpectQuest("accept", id)
+            self:QuestAction("accept", id, AcceptQuest)
+        end
     elseif self.db.autoTurnIn == true and TurnInable(id) and NoPayment() then
         -- Item and currency hand-ins continue too: the client only reports the
         -- progress page completable once everything required is carried.
@@ -162,7 +219,10 @@ function M:QuestEvent(event, arg)
             self:QuestAction("progress", id, CompleteQuest)
         elseif event == "QUEST_COMPLETE" then
             local choices = Read(GetNumQuestChoices)
-            if Number(choices, 0, 1) then self:QuestAction("reward", id, GetQuestReward, choices) end
+            if Number(choices, 0, 1) and not self.questSession.done["reward:" .. id] then
+                self:ExpectQuest("turnIn", id)
+                self:QuestAction("reward", id, GetQuestReward, choices)
+            end
         end
     end
 end
@@ -180,6 +240,8 @@ function M:ConfigureQuests()
     self.questFrame:SetScript("OnEvent", function(_, event, ...) self:QuestEvent(event, ...) end)
     for _, event in ipairs({"QUEST_GREETING", "GOSSIP_SHOW", "QUEST_FINISHED", "GOSSIP_CLOSED",
         "PLAYER_INTERACTION_MANAGER_FRAME_HIDE", "PLAYER_ENTERING_WORLD"}) do self.questFrame:RegisterEvent(event) end
-    if self.db.autoAccept == true then self.questFrame:RegisterEvent("QUEST_DETAIL") end
-    if self.db.autoTurnIn == true then self.questFrame:RegisterEvent("QUEST_PROGRESS"); self.questFrame:RegisterEvent("QUEST_COMPLETE") end
+    if self.db.autoAccept == true then self.questFrame:RegisterEvent("QUEST_DETAIL"); self.questFrame:RegisterEvent("QUEST_ACCEPTED") end
+    if self.db.autoTurnIn == true then
+        for _, event in ipairs({"QUEST_PROGRESS", "QUEST_COMPLETE", "QUEST_TURNED_IN"}) do self.questFrame:RegisterEvent(event) end
+    end
 end

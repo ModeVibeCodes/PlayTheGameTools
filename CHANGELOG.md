@@ -4,6 +4,16 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
+- **Chat messages for automation.** Automation now says what it did, in one
+  teal line starting "PTG -": **Auto Repaired** with the cost, **Auto Sold**
+  junk items with what they sold for, **Picked up (quest)** and **Turned in
+  (quest)** with the XP and money gained. Each line appears only once the game
+  confirms the result, and only for actions the addon took for you.
+- **Login message.** Logging in or reloading prints "Play The Game Tools -"
+  with the version and how to open the settings (/PTG or the Escape menu
+  button). "Please Update Addon for New Updates" appears when another Play The
+  Game Tools user in your guild or group has a newer version (heard in the last
+  14 days); addons cannot check CurseForge themselves.
 - **Buff Reminders: reminder bar builder.** The Buff Reminders page opens
   with **Reminders Preview**: a live preview of the bar you pick, pinned above the
   settings. Pick a bar or make one (**New Empty Bar**, **From Preset**) in

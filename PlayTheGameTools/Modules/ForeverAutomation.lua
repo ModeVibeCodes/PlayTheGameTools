@@ -36,7 +36,7 @@ function M:ApplyAutoLoot()
         self.blocked = true
         return
     end
-    if Read(C_CVar.GetCVarBool, "autoLootDefault") == true then addon:PrintAction("Auto Loot enabled.", "autoLoot") end
+    if Read(C_CVar.GetCVarBool, "autoLootDefault") == true then addon:PrintAutomation("Auto Loot enabled", "autoLoot") end
 end
 
 function M:SetOption(key, value)
