@@ -37,18 +37,22 @@ local function Edges(frame)
     for i=1,4 do edges[i]=frame:CreateTexture(nil,"OVERLAY") end
     return edges
 end
+-- Edges are snapped to whole physical pixels (PixelUtil, at the button's own
+-- effective scale), so a 1 px border is one crisp pixel at any UI scale or zoom.
 local function EdgeColor(button,color,alpha,size)
     size=size or 1
+    local px=size>0 and addon.IconKit.Snap(button,size,1) or 0
     local e=button.edges
-    if button.edgeSize~=size then
-        button.edgeSize=size
-        e[1]:ClearAllPoints();e[1]:SetPoint("TOPLEFT");e[1]:SetPoint("TOPRIGHT");e[1]:SetHeight(size)
-        e[2]:ClearAllPoints();e[2]:SetPoint("BOTTOMLEFT");e[2]:SetPoint("BOTTOMRIGHT");e[2]:SetHeight(size)
-        e[3]:ClearAllPoints();e[3]:SetPoint("TOPLEFT");e[3]:SetPoint("BOTTOMLEFT");e[3]:SetWidth(size)
-        e[4]:ClearAllPoints();e[4]:SetPoint("TOPRIGHT");e[4]:SetPoint("BOTTOMRIGHT");e[4]:SetWidth(size)
+    if button.edgeSize~=px then
+        button.edgeSize=px
+        e[1]:ClearAllPoints();e[1]:SetPoint("TOPLEFT");e[1]:SetPoint("TOPRIGHT");e[1]:SetHeight(px)
+        e[2]:ClearAllPoints();e[2]:SetPoint("BOTTOMLEFT");e[2]:SetPoint("BOTTOMRIGHT");e[2]:SetHeight(px)
+        e[3]:ClearAllPoints();e[3]:SetPoint("TOPLEFT");e[3]:SetPoint("BOTTOMLEFT");e[3]:SetWidth(px)
+        e[4]:ClearAllPoints();e[4]:SetPoint("TOPRIGHT");e[4]:SetPoint("BOTTOMRIGHT");e[4]:SetWidth(px)
+        for _,t in ipairs(e) do if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false);t:SetTexelSnappingBias(0) end end
     end
     for _,t in ipairs(e) do
-        if color and size>0 then Paint(t,color,alpha or 1);t:Show() else t:Hide() end
+        if color and px>0 then Paint(t,color,alpha or 1);t:Show() else t:Hide() end
     end
 end
 M.EdgeColor=EdgeColor
@@ -60,6 +64,7 @@ local function Icon(self,parent,scope)
     b.icon=b:CreateTexture(nil,"ARTWORK");b.icon:SetAllPoints();b.icon:SetTexCoord(0.07,0.93,0.07,0.93)
     b.edges=Edges(b)
     b.timer=Text(b,11,scope);b.count=Text(b,10,scope);b.name=Text(b,9,scope);b.label=Text(b,10,scope)
+    b.status=Text(b,12,scope)
     b.count:SetPoint("TOPRIGHT",-2,-2)
     b:SetScript("OnEnter",function() self:ShowTooltip(b) end)
     b:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
@@ -84,16 +89,6 @@ function M:CreateDisplay()
     f.icons={};f.rows={}
     f.label=Text(f,12,MAIN);f.sub=Text(f,10,MAIN)
     f.empty=Text(f,11,MAIN);f.empty:SetPoint("CENTER");f.empty:SetTextColor(T.muted[1],T.muted[2],T.muted[3])
-    -- Glow pulse runs only while an expiring reminder is shown with glow on.
-    self.pulse=CreateFrame("Frame",nil,f)
-    self.pulseScript=function(_,elapsed)
-        self.pulseTime=(self.pulseTime or 0)+elapsed
-        local alpha=0.55+0.45*math.sin(self.pulseTime*4)
-        for _,rec in ipairs(self:Displays()) do
-            local look=self:Look(rec)
-            for _,b in ipairs(rec.frame and rec.frame.icons or {}) do if b:IsShown() and b.glowing then EdgeColor(b,look.colorExpiring,alpha,math.max(1,look.borderSize)) end end
-        end
-    end
 
     local g=CreateFrame("Frame","PlayTheGameToolsBuffRemindersGroupFrame",UIParent)
     self.groupFrame=g
@@ -135,6 +130,12 @@ function M:IconFor(e)
         return id and self:ItemIcon(id) or FALLBACK_ICON
     end
     if b.key=="soulstone" then return self:ItemIcon(self:BestItem(D.items.soulstone) or 5232) or self:SpellIcon(693) or FALLBACK_ICON end
+    if b.kind=="bagitem" then
+        local list=D.items[b.items] or {}
+        local id=self:BestItem(list) or list[1]
+        return id and self:ItemIcon(id) or FALLBACK_ICON
+    end
+    if b.kind=="ammo" then return 132382 end
     if b.icon then return b.icon end
     local chain=self:ChainFor(b)
     local id=chain and (self:Best(chain) or chain[1]) or (b.detect and b.detect[1])
@@ -150,7 +151,7 @@ M.Clock=Clock
 
 function M:TimerText(e)
     if e.carrot then return e.carrot=="equip" and "Equip" or "Remove" end
-    if e.status=="missing" then return e.buff.kind=="totem" and "Not placed" or "Missing" end
+    if e.status=="missing" then return "Missing" end
     if e.status=="unknown" then return "?" end
     -- In combat the timer keeps counting from the last read; it shows the number only.
     if e.left and e.left>0 then return Clock(e.left) end
@@ -287,6 +288,12 @@ end
 -- group: true for the group watcher's look, or a look table.
 function M:StateColor(status,group)
     local look=type(group)=="table" and group or (group and self.db.watchLook or self.db.look)
+    if look.lookVersion then
+        if look.statusColor=="white" then return WHITE end
+        if status=="missing" then return look.statusMissing end
+        if status=="expiring" then return look.statusExpiring end
+        return {0.9,0.9,0.9}
+    end
     if look.timerColor=="white" then return WHITE end
     if status=="missing" then return {1,0.42,0.38} end
     if status=="expiring" then return look.colorExpiring end
@@ -319,20 +326,39 @@ end
 
 -- Main display ----------------------------------------------------------------
 
--- Space every icon reserves above and below itself, so all icons share one line
--- whether or not each shows a hand label.
-function M:Bands(list,withTimer,look,id)
+-- Space every icon reserves above and below itself for the texts that sit
+-- outside it (time, charges, Missing / Expiring, hand labels), so all icons
+-- share one line whatever state each is in. Also returns the extra width each
+-- icon reserves for Missing / Expiring when that text is set to Reserve Space.
+-- Order outward: below time, charges, status, label; above time, charges, label, status.
+function M:Bands(list,withText,look,id,rec)
     look,id=look or self.db.look,id or MAIN
-    local timerH=StyleSize(id,look.timerSize)+3
-    local labelH=StyleSize(id,look.labelSize)+3
-    local labels=false
-    if look.labels then for _,e in ipairs(list) do if e.buff and e.buff.hand then labels=true end end end
-    local top,bottom=0,0
-    if labels and look.labelPosition=="above" then top=top+labelH end
-    if withTimer and look.timer=="above" then top=top+timerH end
-    if withTimer and look.timer=="below" then bottom=bottom+timerH end
-    if labels and look.labelPosition=="under" then bottom=bottom+labelH end
-    return top,bottom,labels,timerH
+    local side={above=0,below=0}
+    if not withText then return 0,0,false,0,0 end
+    local time,charges,status,labels=false,false,false,false
+    for _,e in ipairs(list) do
+        local L=self:EntryLook(rec,e)
+        time=time or L.timeShown
+        charges=charges or (L.chargesShown and (e.charges~=nil or (e.buff and e.buff.charges~=nil)))
+        status=status or L.statusText
+        labels=labels or (look.labels and e.buff and e.buff.hand~=nil)
+    end
+    local function Add(on,pos,size) if on and (pos=="above" or pos=="below") then side[pos]=side[pos]+StyleSize(id,size)+2 end end
+    Add(time,look.timer,look.timerSize);Add(charges,look.chargePosition,look.chargeSize)
+    Add(status,look.statusPosition,look.statusSize);Add(labels,look.labelPosition,look.labelSize)
+    local extra=0
+    if status and look.statusFit=="reserve" and rec and rec.frame then
+        local probe=rec.frame.probe
+        if not probe then probe=rec.frame:CreateFontString(nil,"OVERLAY","GameFontHighlight");probe:Hide();rec.frame.probe=probe end
+        SetLookFont(self,probe,look.statusSize,self:TextContext(rec))
+        for _,word in ipairs({"Missing","Expiring"}) do
+            probe:SetText(word)
+            local w=probe.GetUnboundedStringWidth and probe:GetUnboundedStringWidth() or probe:GetStringWidth()
+            if Number(w,0,1000) then extra=math.max(extra,math.ceil(w)-look.iconWidth) end
+        end
+    end
+    local top,bottom=side.above>0 and side.above+1 or 0,side.below>0 and side.below+1 or 0
+    return top,bottom,labels,StyleSize(id,look.timerSize)+3,math.max(0,extra)
 end
 
 -- Font context for a display's own texts: nil for the main display (its
@@ -403,7 +429,7 @@ function M:Render(shown,rec)
     if not anyShown then list={} end
     rec.slots={}
     if main then self.slots=rec.slots end
-    local mode=main and self.db.mode or "icons"
+    local mode=self:Mode(rec)
     for _,b in ipairs(f.icons) do b:Hide();b.glowing=false end
     for _,r in ipairs(f.rows) do r:Hide() end
     -- A bar's member tiles from the last draw (samples, a group since left).
@@ -496,7 +522,7 @@ function M:Render(shown,rec)
         local e=list[1]
         -- The one reminder was dismissed mid-fight: nothing shows until combat ends.
         if e.gap then f:Hide();self:SetPulse(self:AnyGlow());return end
-        local top=self:Bands({e},false,look,id)
+        local top=self:Bands({e},false,look,id,rec)
         local b=self:PaintIcon(1,e,false,rec)
         b:ClearAllPoints();b:SetPoint("TOPLEFT",6,-6-top)
         anyGlow=b.glowing
@@ -514,32 +540,38 @@ function M:Render(shown,rec)
     end
     local iconsW,iconsH=0,0
     if #list>0 and mode=="icons" then
-        local vertical=look.grow=="down" or look.grow=="up"
+        local grow=look.grow=="center" and "centerH" or look.grow
+        local vertical=grow=="down" or grow=="up" or grow=="centerV"
         local count=math.max(#list,self:MaxIcons(rec))
-        local top,bottom=self:Bands(list,true,look,id)
+        local top,bottom,_,_,extra=self:Bands(list,true,look,id,rec)
         -- In combat the bands stay as they were at combat start, like the frame size.
-        if frozenView and rec.frozenBands then top,bottom=rec.frozenBands[1],rec.frozenBands[2]
-        else rec.lastBands={top,bottom} end
-        local cellW,cellH=width+gap,top+height+bottom+gap
-        local frameW=vertical and width or count*width+(count-1)*gap
+        if frozenView and rec.frozenBands then top,bottom=rec.frozenBands[1],rec.frozenBands[2];extra=rec.frozenBands[3] or extra
+        else rec.lastBands={top,bottom,extra} end
+        local slotW=width+extra
+        local cellW,cellH=slotW+gap,top+height+bottom+gap
+        local frameW=vertical and slotW or count*slotW+(count-1)*gap
         local frameH=vertical and (count*(top+height+bottom)+(count-1)*gap) or top+height+bottom
         iconsW,iconsH=frameW+8,frameH+8
         if main then Size(iconsW,iconsH) end
+        local n=rec.frozenCount or #list
         -- An icon dismissed mid-fight leaves its place empty; the rest stay put.
         for i,e in ipairs(list) do
             if not e.gap then
                 local b=self:PaintIcon(i,e,true,rec)
                 anyGlow=anyGlow or b.glowing
                 b:ClearAllPoints()
-                local n=rec.frozenCount or #list
-                if look.grow=="right" then b:SetPoint("TOPLEFT",4+(i-1)*cellW,-4-top-titleH)
-                elseif look.grow=="left" then b:SetPoint("TOPRIGHT",-4-(i-1)*cellW,-4-top-titleH)
-                elseif look.grow=="center" then
-                    local used=n*width+(n-1)*gap
-                    b:SetPoint("TOPLEFT",4+(frameW-used)/2+(i-1)*cellW,-4-top-titleH)
-                elseif look.grow=="down" then b:SetPoint("TOPLEFT",4,-4-top-titleH-(i-1)*cellH)
-                elseif main or #groupRows==0 then b:SetPoint("BOTTOMLEFT",4,4+bottom+(i-1)*cellH)
-                else b:SetPoint("TOPLEFT",4,-4-top-titleH-(count-i)*cellH) end
+                local x=4+extra/2
+                if grow=="right" then b:SetPoint("TOPLEFT",x+(i-1)*cellW,-4-top-titleH)
+                elseif grow=="left" then b:SetPoint("TOPRIGHT",-x-(i-1)*cellW,-4-top-titleH)
+                elseif grow=="centerH" then
+                    local used=n*slotW+(n-1)*gap
+                    b:SetPoint("TOPLEFT",x+(frameW-used)/2+(i-1)*cellW,-4-top-titleH)
+                elseif grow=="down" then b:SetPoint("TOPLEFT",x,-4-top-titleH-(i-1)*cellH)
+                elseif grow=="centerV" then
+                    local used=n*(top+height+bottom)+(n-1)*gap
+                    b:SetPoint("TOPLEFT",x,-4-top-titleH-(frameH-used)/2-(i-1)*cellH)
+                elseif main or #groupRows==0 then b:SetPoint("BOTTOMLEFT",x,4+bottom+(i-1)*cellH)
+                else b:SetPoint("TOPLEFT",x,-4-top-titleH-(count-i)*cellH) end
                 rec.slots[#rec.slots+1]={region=b,entry=e,keys=e.slotKeys or e.dismissKeys or e.key,late=e.late,rec=rec}
             end
         end
@@ -580,49 +612,165 @@ function M:FrozenEntry(key)
     return {buff=b,key=key,state=s,status="ok",left=self:Remaining(s),estimated=true,resource="ok",frozen=true}
 end
 
+-- A reminder's look on a display: its own Alerts settings (db.slots) over its
+-- bar's look. Sizes, fonts and positions are bar-wide.
+local SLOT_LOOK={glow=true,glowBelow=true,glowStyle=true,glowColor=true,soundName=true,timeShown=true,chargesShown=true,statusText=true}
+function M:EntryLook(rec,e)
+    local look=self:Look(rec)
+    local own=e and e.key and self.Slot and self:Slot(e.key)
+    if not own or next(own)==nil then return look end
+    return setmetatable({},{__index=function(_,k) if SLOT_LOOK[k] and own[k]~=nil then return own[k] end;return look[k] end})
+end
+
+-- The status word under an icon.
+function M:StatusWord(e)
+    if e.carrot then return e.carrot=="equip" and "Equip" or "Remove" end
+    if e.status=="missing" then return "Missing" end
+    if e.status=="expiring" then return "Expiring" end
+end
+-- Time color: by time left (2 min or less, 5 min or less, longer) or one color.
+function M:TimeColor(L,left)
+    if L.timerColor=="single" then return L.timeColor end
+    if not left then return L.timeLong end
+    return left<=120 and L.timeShort or left<=300 and L.timeMid or L.timeLong
+end
+-- Inside anchors (point on the text, point on the icon, x, y); Below / Above Icon sit outside.
+local INSIDE={topleft={"TOPLEFT",2,-1},top={"TOP",0,-1},topright={"TOPRIGHT",-2,-1},center={"CENTER",0,0},
+    bottomleft={"BOTTOMLEFT",2,1},bottom={"BOTTOM",0,1},bottomright={"BOTTOMRIGHT",-2,1}}
+local function PlaceText(text,button,pos,stack,x,y)
+    text:ClearAllPoints()
+    if pos=="below" then text:SetPoint("TOP",button,"BOTTOM",x,-2-stack+y)
+    elseif pos=="above" then text:SetPoint("BOTTOM",button,"TOP",x,2+stack+y)
+    else local p=INSIDE[pos] or INSIDE.center;text:SetPoint(p[1],button,p[1],p[2]+x,p[3]+y) end
+end
+M.PlaceText=PlaceText
+-- Missing / Expiring kept within the icon: the size steps down (half points,
+-- never below 6) only when the word is wider than the icon's inside. Measured
+-- out of combat on the addon's own words, never on aura text; cached.
+function M:FitSize(text,word,size,room,ctx)
+    self.fitCache=self.fitCache or {}
+    local look=type(ctx)=="table" and ctx.look or self.db.look
+    local key=tostring(type(ctx)=="table" and ctx.font or self.renderFont).."|"..tostring(look.timerOutline).."|"..size.."|"..room.."|"..word
+    local cached=self.fitCache[key]
+    if cached then return cached end
+    if self:InCombat() then return size end
+    SetLookFont(self,text,size,ctx);text:SetText(word)
+    local w=text.GetUnboundedStringWidth and text:GetUnboundedStringWidth() or text:GetStringWidth()
+    local fitted=size
+    if Number(w,0.01,10000) and w>room then fitted=math.max(6,math.floor(size*room/w*2)/2) end
+    self.fitCache[key]=fitted
+    return fitted
+end
+-- The border: a solid one of whole pixels, or a LibSharedMedia border
+-- (Core/Border.lua), colored by state.
+function M:PaintBorder(b,L,status,dim)
+    local color
+    if status=="missing" then color=dim and {0.4,0.4,0.4} or L.colorMissing
+    elseif status=="expiring" then color=L.colorExpiring
+    elseif L.fineBorder then color=L.colorFine end
+    if L.borderStyle=="solid" or not color then
+        local m=b.mediaBorder
+        if m then m.iconBorder:Hide();if m.borderFrame then m.borderFrame:Hide() end end
+        EdgeColor(b,color,1,L.borderSize)
+        return
+    end
+    EdgeColor(b,nil)
+    if not b.mediaBorder then b.mediaBorder={};addon.Border.Create(b.mediaBorder,b) end
+    addon.Border.Apply(b.mediaBorder,{borderStyle=L.borderStyle,borderSize=math.max(1,L.borderSize),size=math.min(L.iconWidth,L.iconHeight),inset=true,borderColor=color})
+    addon.Border.Render(b.mediaBorder)
+end
+
 function M:PaintIcon(index,e,withText,rec)
     rec=rec or self
-    local f,look=rec.frame,self:Look(rec)
+    local f=rec.frame
+    local L=self:EntryLook(rec,e)
     local id=rec.id
     local ctx=self:TextContext(rec)
     local b=f.icons[index]
-    if not b then b=Icon(self,f,id);f.icons[index]=b end
-    b:SetSize(look.iconWidth,look.iconHeight)
+    if not b then b=Icon(self,f,id);f.icons[index]=b;if rec.onIcon then rec.onIcon(b) end end
+    local W,H=L.iconWidth,L.iconHeight
+    b:SetSize(W,H)
     b.entry,b.dismissKey=e,e.slotKeys or e.dismissKeys or e.key
     local icon=self:IconFor(e)
     b.icon:SetTexture(icon or FALLBACK_ICON)
-    SquareArt(b.icon,look.iconWidth,look.iconHeight)
+    SquareArt(b.icon,W,H)
     local dim=M.Dim(e) and not e.sample
     b.icon:SetDesaturated(dim or e.status=="missing" or e.frozen==true)
     local shade=dim and 0.45 or (e.status=="missing" and 0.75 or 1)
     b.icon:SetVertexColor(shade,shade,shade)
     b:SetAlpha(dim and 0.6 or (e.frozen and 0.5 or 1))
-    b.glowing=false
-    StateBorder(b,look,e.status,dim)
-    b.glowing=e.status=="expiring" and not dim and look.glow
-    -- Timer: below, above, inside (top, centre, bottom) or hidden.
-    SetLookFont(self,b.timer,look.timerSize,ctx);SetFont(b.count,id,10)
-    local label=look.labels and self:HandLabel(e.buff,look)
-    local timerPos=look.timer
-    if label and look.labelPosition=="top" and timerPos=="top" then timerPos="bottom" end
-    if not withText and (timerPos=="below" or timerPos=="above") then timerPos="hidden" end
-    local text=e.sample and (e.status=="missing" and "Missing" or Clock(e.left or 60)) or self:TimerText(e)
-    local timerH=StyleSize(id,look.timerSize)+3
-    PlaceTimer(b.timer,b,timerPos)
-    b.timer:SetText(text);b.timer:SetShown(timerPos~="hidden" and text~="")
-    local c=self:StateColor(e.status,look)
-    b.timer:SetTextColor(c[1],c[2],c[3])
-    -- Hand label: above the icon, inside at the top, or below the timer.
-    b.label:ClearAllPoints()
-    if label then
-        SetLookFont(self,b.label,look.labelSize,ctx)
-        b.label:SetText(label);b.label:SetTextColor(LABEL_COLOR[1],LABEL_COLOR[2],LABEL_COLOR[3])
-        if look.labelPosition=="top" then b.label:SetPoint("TOP",b,"TOP",0,-2)
-        elseif look.labelPosition=="under" then b.label:SetPoint("TOP",b,"BOTTOM",0,-2-(timerPos=="below" and timerH or 0))
-        else b.label:SetPoint("BOTTOM",b,"TOP",0,2+(timerPos=="above" and timerH or 0)) end
-        b.label:Show()
-    else b.label:Hide() end
-    b.count:SetText(e.charges and tostring(e.charges) or "");b.count:SetShown(self.db.showCharges and e.charges~=nil)
+    self:PaintBorder(b,L,e.status,dim)
+    -- Glow: off by default; when on, while Expiring with at most Glow's time left.
+    local below=L.glowBelow
+    local glowing=L.glow and e.status=="expiring" and not dim and (below==0 or (e.left~=nil and e.left<=below))
+    b.glowing=glowing==true
+    if b.glowing then
+        b.glowFrame=b.glowFrame or addon.IconKit.Glow(b)
+        addon.IconKit.Paint(b.glowFrame,b,L.glowStyle,L.glowColor,W,H)
+    elseif b.glowFrame then addon.IconKit.Stop(b.glowFrame) end
+    -- Texts: time, charges, hand label and Missing / Expiring, each at its position.
+    local showStatus=L.statusText
+    local word=self:StatusWord(e)
+    local timeText=""
+    if e.status=="unknown" then timeText="?"
+    elseif e.carrot then timeText=showStatus and "" or word
+    elseif e.status=="missing" then timeText=showStatus and "" or "Missing"
+    elseif e.left and e.left>0 then timeText=Clock(e.left) end
+    if not L.timeShown then timeText="" end
+    local items={}
+    local missingColor=e.status=="missing" or e.carrot=="equip"
+    if timeText~="" then
+        local color=(timeText=="Missing" or (e.carrot and timeText==word)) and self:StateColor(missingColor and "missing" or "expiring",L) or self:TimeColor(L,e.left)
+        items[#items+1]={k="time",region=b.timer,text=timeText,size=L.timerSize,pos=L.timer,x=L.timerX,y=L.timerY,color=color}
+    end
+    if L.chargesShown and e.charges~=nil then
+        items[#items+1]={k="charges",region=b.count,text=tostring(e.charges),size=L.chargeSize,pos=L.chargePosition,x=L.chargeX,y=L.chargeY,color=L.chargeColor}
+    end
+    local hand=L.labels and self:HandLabel(e.buff,L)
+    if hand then items[#items+1]={k="label",region=b.label,text=hand,size=L.labelSize,pos=L.labelPosition,x=L.labelX,y=L.labelY,color=L.labelColor} end
+    if showStatus and word then
+        local size=L.statusSize
+        if L.statusFit=="shrink" then size=self:FitSize(b.status,word,size,W-2,ctx) end
+        local color=L.statusColor=="white" and WHITE or (missingColor and L.statusMissing or L.statusExpiring)
+        items[#items+1]={k="status",region=b.status,text=word,size=size,pos=L.statusPosition,x=L.statusX,y=L.statusY,color=color}
+    end
+    -- Outside texts hide in Most Urgent Only (no room reserved there).
+    if not withText then
+        local kept={};for _,it in ipairs(items) do if it.pos~="below" and it.pos~="above" then kept[#kept+1]=it end end;items=kept
+    end
+    -- A centered time keeps clear of a charge count in a corner: it moves just far enough away.
+    local ti,ci
+    for _,it in ipairs(items) do if it.k=="time" then ti=it elseif it.k=="charges" then ci=it end end
+    if ti and ci and ti.pos=="center" and (ci.pos=="topleft" or ci.pos=="topright" or ci.pos=="bottomleft" or ci.pos=="bottomright") then
+        local room=(H-StyleSize(id,ti.size))/2
+        local need=StyleSize(id,ci.size)+1
+        if need>room then ti.nudge=(need-room)*(ci.pos:sub(1,6)=="bottom" and 1 or -1) end
+    end
+    -- Texts sharing an inside position stack: down from top and center, up from bottom.
+    local used={}
+    for _,it in ipairs(items) do
+        if it.pos~="above" and it.pos~="below" then
+            local u=used[it.pos] or 0
+            if u>0 then it.nudge=(it.nudge or 0)+(it.pos:sub(1,6)=="bottom" and u or -u) end
+            used[it.pos]=u+StyleSize(id,it.size)+1
+        end
+    end
+    -- Outside texts stack outward in a fixed order.
+    local order={below={"time","charges","status","label"},above={"time","charges","label","status"}}
+    for side,keys in pairs(order) do
+        local stack=0
+        for _,k in ipairs(keys) do
+            for _,it in ipairs(items) do if it.k==k and it.pos==side then it.stack=stack;stack=stack+StyleSize(id,it.size)+2 end end
+        end
+    end
+    local shown={}
+    for _,it in ipairs(items) do
+        SetLookFont(self,it.region,it.size,ctx)
+        it.region:SetText(it.text);it.region:SetTextColor(it.color[1],it.color[2],it.color[3])
+        PlaceText(it.region,b,it.pos,it.stack or 0,it.x or 0,(it.y or 0)+(it.nudge or 0))
+        it.region:Show();shown[it.region]=true
+    end
+    for _,region in ipairs({b.timer,b.count,b.label,b.status}) do if not shown[region] then region:Hide() end end
     -- One-target buffs name who has them, like the group watcher.
     local who=e.who
     local watch=self:WatchLook(rec)
@@ -650,11 +798,12 @@ function M:PaintName(text,name,class,position,id,below,look,ctx)
     text:Show()
 end
 
+-- Glows animate on their own (Core/IconKit.lua); a hidden display stops them.
 function M:SetPulse(on)
-    if not self.pulse then return end
-    local current=self.pulse:GetScript("OnUpdate")
-    if on and not current then self.pulse:SetScript("OnUpdate",self.pulseScript)
-    elseif not on and current then self.pulse:SetScript("OnUpdate",nil) end
+    if on then return end
+    for _,rec in ipairs(self:Displays()) do
+        for _,b in ipairs(rec.frame and rec.frame.icons or {}) do if b.glowFrame and not (b.IsVisible and b:IsVisible() or (not b.IsVisible and b:IsShown())) then addon.IconKit.Stop(b.glowFrame) end end
+    end
 end
 
 -- Group watcher -----------------------------------------------------------------
@@ -983,21 +1132,17 @@ end
 
 -- Extra rows this display adds to its Layout Style card. Only the first group
 -- starts open; the rest fold so the card fits the screen.
+-- The bar look is set on the Buff Reminders page; Layout keeps a display's
+-- position, scale, opacity and background. The group watcher keeps its card,
+-- and a custom bar keeps its member tiles.
 function M:StyleGroups(id)
-    if id==MAIN then
-        local R=GroupRows(self,"look",D.lookRanges)
-        return {DisplayRows(R),IconRows(R),TimerRows(R),HandRows(R)}
-    end
+    if id==MAIN then return {} end
     local rec=self:BarRecord(id)
     if rec then
-        -- A custom bar: the main display's groups on its own look, plus member tiles.
         local barId=rec.bar.id
-        local R=Rows(function(key) local bar=self:FindBar(barId);return bar and bar.look[key] end,
-            function(key,v) self:SetBarLook(barId,"look",key,v) end,D.lookRanges)
         local W=Rows(function(key) local bar=self:FindBar(barId);return bar and bar.watchLook[key] end,
             function(key,v) self:SetBarLook(barId,"watchLook",key,v) end,D.watchRanges)
-        return {DisplayRows(R,true),IconRows(R),TimerRows(R),HandRows(R),
-            NameRows(W,"Member tiles",{W.Range("iconWidth","Tile width"),W.Range("iconHeight","Tile height"),W.Range("spacing","Tile spacing")})}
+        return {NameRows(W,"Member tiles",{W.Range("iconWidth","Tile width"),W.Range("iconHeight","Tile height"),W.Range("spacing","Tile spacing")})}
     end
     -- Group watcher: the same Icons and Timer text groups, plus its player names.
     local R=GroupRows(self,"watchLook",D.watchRanges)
@@ -1018,18 +1163,28 @@ end
 -- A custom bar resets to a copy of the main display's current look.
 function M:ResetLook(id)
     if self:InCombat() then return end
+    local function Copy(from,to) for k in pairs(to) do to[k]=nil end;for k,v in pairs(from) do to[k]=type(v)=="table" and {v[1],v[2],v[3]} or v end end
     local rec=self:BarRecord(id)
     if rec then
-        local function Copy(from,to) for k,v in pairs(from) do to[k]=type(v)=="table" and {v[1],v[2],v[3]} or v end end
-        Copy(self.db.look,rec.bar.look);rec.bar.look.title=true
-        Copy(self.db.watchLook,rec.bar.watchLook)
+        Copy(D.WATCH_LOOK,rec.bar.watchLook)
         self:ApplyStyle()
         return
     end
-    local key=id==MAIN and "look" or "watchLook"
-    local defaults=id==MAIN and D.LOOK or D.WATCH_LOOK
-    for k,v in pairs(defaults) do self.db[key][k]=type(v)=="table" and {v[1],v[2],v[3]} or v end
+    if id~=MAIN then Copy(D.WATCH_LOOK,self.db.watchLook) end
     self:ApplyStyle()
+end
+
+-- Bar Default: the bar's look back to the shipped values (the page's Use Bar Default).
+function M:UseBarDefault(barId)
+    if self:InCombat() then return false end
+    local look=barId and (self:FindBar(barId) or {}).look or self.db.look
+    if not look then return false end
+    for k in pairs(look) do look[k]=nil end
+    for k,v in pairs(D.LOOK) do look[k]=type(v)=="table" and {v[1],v[2],v[3]} or v end
+    self.fitCache=nil
+    self:Update()
+    if addon.RefreshConfig then addon:RefreshConfig() end
+    return true
 end
 
 function M:RegisterPositions()
