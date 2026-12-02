@@ -137,6 +137,7 @@ local names={}
 for _,b in ipairs(menu.buttons) do if b:IsShown() then names[#names+1]=b.entry.name end end
 assert(#names==3 and names[1]=='Diamond Flask' and names[2]=="Blackhand's Breadth" and names[3]=='Carrot on a Stick','bag trinkets in bag order; cloth and worn ones left out')
 assert(menu.buttons[1].icon.texture==27130,'each button shows the real icon')
+assert(menu.buttons[1].look=='shadow' and menu.buttons[1].shadow[1]:IsShown(),'without the frame art: bare shadowed icons')
 -- Opening up: one column over the slot, the first icon nearest the bar.
 assert(menu.width==40 and menu.height==112,'a column of three 32px icons')
 assert(menu.buttons[1].points[1][5]==4 and menu.buttons[2].points[1][5]==40 and menu.buttons[3].points[1][5]==76,'first icon at the bottom')
@@ -286,7 +287,27 @@ assert(not menu:IsShown(),'no menu in Layout')
 assert(PM:SelectElement('trinketSwap') and PM:SetStyle('trinketSwap','text',150))
 assert(f.slots[13].time.font[2]==math.floor(13*1.5+0.5) or f.slots[13].time.font[2]==13*1.5,'Text size scales the labels')
 assert(f.border==nil,'no outline around the bar')
-assert(PM:SetStyle('trinketSwap','background',false) and not f.background:IsShown(),'Background hides the panel')
+-- Look: no panel. Background is the icons' backing.
+assert(f.background==nil,'no panel behind the bar')
+local T,s13=addon.InterfaceTheme,f.slots[13]
+local savedArt=T.blizzardArt
+T.blizzardArt=false;M:ApplyStyle()
+assert(s13.look=='shadow' and s13.shadow[1]:IsShown() and s13.edge.edges[1]:IsShown() and not s13.art,'Modern: bare icons with a soft shadow')
+-- Blizzard theme: Forever's action-button frame (Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml) and mask.
+local tex=getmetatable(UIParent).__index
+C_Texture={GetAtlasInfo=function(atlas) return {file=atlas} end}
+function tex:SetAtlas(atlas) self.atlas=atlas;return true end
+function tex:CreateMaskTexture() local m=self:CreateTexture();m.kind='MaskTexture';return m end
+function tex:AddMaskTexture(m) self.mask=m end
+function tex:RemoveMaskTexture(m) if self.mask==m then self.mask=nil end end
+T.blizzardArt=true;M:ApplyStyle()
+assert(s13.look=='frame' and s13.art.atlas=='UI-HUD-ActionBar-IconFrame' and s13.art:IsShown(),'Blizzard: the action-button frame')
+assert(s13.mask.atlas=='UI-HUD-ActionBar-IconFrame-Mask' and s13.icon.mask==s13.mask,'icon rounded off by the action-button mask')
+assert(not s13.shadow[1]:IsShown() and not s13.edge.edges[1]:IsShown(),'the frame replaces edge and shadow')
+assert(PM:SetStyle('trinketSwap','background',false) and s13.look=='edge','Background off')
+assert(not s13.art:IsShown() and s13.icon.mask==nil and s13.edge.edges[1]:IsShown() and not s13.shadow[1]:IsShown(),'only the thin black edge')
+assert(PM:SetStyle('trinketSwap','background',true) and s13.look=='frame' and s13.icon.mask==s13.mask,'Background on again: the frame is back')
+T.blizzardArt=savedArt
 addon:SetEditMode(false)
 assert(not M.editing and b13:IsShown() and f.alpha==0)
 M:SetOption('hideOutOfCombat',false)
