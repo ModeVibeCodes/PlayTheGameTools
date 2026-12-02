@@ -1106,25 +1106,6 @@ local function TimerRows(R)
         R.Select("timerColor","Colour",{{id="state",label="By state"},{id="white",label="White"}}),
     }}
 end
-local function DisplayRows(R,title)
-    local rows={
-        R.Select("grow","Grow",{{id="right",label="Right"},{id="left",label="Left"},{id="center",label="Center"},{id="down",label="Down"},{id="up",label="Up"}}),
-        R.Range("spacing","Spacing"),
-        R.Select("menuDirection","Menus open",{{id="up",label="Up"},{id="down",label="Down"},{id="left",label="Left"},{id="right",label="Right"}}),
-    }
-    if title then rows[#rows+1]=R.Toggle("title","Bar title") end
-    rows[#rows+1]=R.Toggle("glow","Glow")
-    rows[#rows+1]=R.Toggle("sound","Sound")
-    return {title="Display",rows=rows}
-end
-local function HandRows(R)
-    return {title="Hand labels",rows={
-        R.Toggle("labels","Show"),
-        R.Select("labelStyle","Text",{{id="short",label="MH / OH"},{id="long",label="Main Hand / Off Hand"}}),
-        R.Range("labelSize","Size"),
-        R.Select("labelPosition","Position",{{id="above",label="Above icon"},{id="top",label="Inside, top"},{id="under",label="Below the timer"}}),
-    }}
-end
 local function NameRows(R,title,extra)
     local rows={}
     for _,row in ipairs(extra or {}) do rows[#rows+1]=row end

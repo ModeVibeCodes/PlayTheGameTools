@@ -28,20 +28,6 @@ addon.fontDropdownMenus=addon.fontDropdownMenus or {}
 function addon:CloseFontDropdown()
     for dropdown in pairs(self.fontDropdownMenus) do dropdown:Hide() end
 end
-function W.GlowDropdown(parent,getter,setter,allowed)
-    return W.Select(parent,260,function()
-        local result={}
-        for _,option in ipairs(addon.Glow.Options()) do
-            if not allowed or allowed[option.id] then result[#result+1]=option end
-        end
-        return result
-    end,function()
-        local value=getter();local descriptor=addon.Glow.styles[value]
-        local label=descriptor and descriptor.label or value
-        return value,label..(addon.Glow.Available(value) and "" or " (unavailable; Border)")
-    end,setter)
-end
-
 local function InterfaceColor(color)
     for key, original in pairs(addon.Theme) do
         if color == original then return T[key] or color end
@@ -63,60 +49,12 @@ function W.CrispText(region)
 end
 
 local function Paint(texture, color, alpha)
-    if texture.modeAsset then
-        local usable=texture.appliedModeAsset==texture.modeAsset or addon.Media:ApplyTexture(texture,texture.modeAsset,color)
-        if usable then
-            texture.appliedModeAsset=texture.modeAsset
-            texture:SetVertexColor(color[1], color[2], color[3], alpha or color[4] or 1)
-            return
-        end
-        if texture.modeAsset=="ModePillSurface" then
-            if addon.Media:ApplyTexture(texture,"ModeToggleSurface",color) then
-                texture:SetVertexColor(color[1],color[2],color[3],alpha or color[4] or 1)
-            else texture:SetColorTexture(0,0,0,0) end
-            return
-        end
-        if texture.modeAsset=="ModeCheckSurface" or texture.modeAsset=="ModeCheckMark" or texture.modeAsset=="ModeToggleSurface" then
-            -- The already bundled circular thumb remains a rounded fallback
-            -- while a new small-control file is unavailable to this client.
-            if addon.Media:ApplyTexture(texture,"ModeThumb",color) then
-                texture:SetVertexColor(color[1],color[2],color[3],alpha or color[4] or 1)
-            else texture:SetColorTexture(0,0,0,0) end
-            return
-        end
-        -- Missing borders must never become opaque rectangles over controls.
-        if texture.modeAsset:find("Border",1,true) then texture:SetColorTexture(0,0,0,0);return end
-    end
     texture:SetColorTexture(color[1], color[2], color[3], alpha or color[4] or 1)
 end
 W.Paint = Paint
 
--- Static neutral sheen over the large Figma material, below all controls/text.
--- Reuses the gradient API already used by the Forever map renderer.
-function W.ModeSheen(frame,inset)
-    local texture=frame:CreateTexture(nil,"BACKGROUND",nil,2)
-    inset=inset or 0
-    texture:SetPoint("TOPLEFT",inset,-inset);texture:SetPoint("BOTTOMRIGHT",-inset,inset)
-    texture.modeAsset="ModeSurface";Paint(texture,{1,1,1,1})
-    if texture.SetGradient and CreateColor then
-        texture:SetGradient("VERTICAL",CreateColor(1,1,1,0.018),CreateColor(1,1,1,0))
-    else texture:SetAlpha(0.008) end
-    return texture
-end
-
--- Fixed abstract material below page controls and the existing sheen. Missing
--- artwork stays transparent so the darker base remains usable after /reload.
-function W.ModePageDetail(frame,inset)
-    local texture=frame:CreateTexture(nil,"BACKGROUND",nil,1)
-    inset=inset or 0
-    texture:SetPoint("TOPLEFT",inset,-inset);texture:SetPoint("BOTTOMRIGHT",-inset,inset)
-    texture.modeAsset="ModePageDetail"
-    if addon.Media:ApplyTexture(texture,"ModePageDetail") then
-        texture:SetVertexColor(1,1,1,0.18)
-    else texture:SetColorTexture(0,0,0,0) end
-    return texture
-end
-
+-- Settings surfaces are flat theme fills. Global Texture is reserved for
+-- module displays, never the settings window or popups.
 function W.Fill(frame, color, layer, inset, alpha)
     color = InterfaceColor(color)
     local texture = frame:CreateTexture(nil, layer or "BACKGROUND")
@@ -124,17 +62,6 @@ function W.Fill(frame, color, layer, inset, alpha)
     texture:SetPoint("TOPLEFT", inset, -inset)
     texture:SetPoint("BOTTOMRIGHT", -inset, inset)
     Paint(texture, color, alpha)
-    if T.id=="mode" and color==T.line then
-        texture.modeAsset="ModeDivider";Paint(texture,color,alpha)
-    end
-    if color==T.panel or color==T.surface or color==T.sidebar or color==T.field or color==T.background or color==T.pageBackground then
-        -- Configuration surfaces belong to the interface theme. Global Texture
-        -- is reserved for module displays, never the settings window or popups.
-        if T.id == "mode" then
-            texture.modeAsset = "ModeSurface"
-            Paint(texture, color, alpha)
-        end
-    end
     return texture
 end
 
@@ -143,21 +70,6 @@ end
 function W.Outline(frame, color, layer, inset, alpha, scope)
     scope=scope or addon.Media:FrameScope(frame)
     inset = inset or 0
-    local style=addon.Media:GlobalStyle("border",scope) or "thin"
-    if T.id == "mode" and not frame.ptgSquareOutline and (frame.modeFixedSprite or style == "thin" or style == "none") then
-        local texture=frame:CreateTexture(nil,layer or "BORDER")
-        texture:SetPoint("TOPLEFT",inset,-inset);texture:SetPoint("BOTTOMRIGHT",-inset,inset)
-        texture.modeAsset=frame.modeBorderAsset or "ModeBorder"
-        local outline={edges={texture},shown=true,kind=style,rounded=true}
-        function outline:SetShown(shown) self.shown=shown;texture:SetShown(shown and self.kind~="none") end
-        function outline:SetColor(value,opacity)
-            Paint(texture,InterfaceColor(value),opacity or 0.36)
-            self.kind=addon.Media:GlobalStyle("border",scope)=="none" and "none" or "thin"
-            self:SetShown(self.shown)
-        end
-        outline:SetColor(color,alpha)
-        return outline
-    end
     local edges = {}
     local function Edge(a, ax, ay, b, bx, by, horizontal)
         local edge = frame:CreateTexture(nil, layer or "BORDER")
@@ -278,25 +190,14 @@ end
 local SKIN = {
     Window = { fill = "panel", line = "lineStrong" },
     Header = { fill = "surface" },
-    Sidebar = { fill = "sidebar" },
-    RaisedPanel = { fill = "panel" },
     InsetPanel = { fill = "surface" },
     BorderSilver = { line = "lineStrong" },
     InputField = { fill = "field", line = "lineStrong", focus = true },
     AccentMint = { fill = "line" },
-    AccentLavender = { fill = "line" },
-    UnderlineMint = { fill = "primary" },
-    AtelierEdge = { fill = "line" },
-    RoundMarker = { fill = "highlight" },
     ScrollThumb = { fill = "highlight" },
     SliderThumb = { fill = "highlight" },
     SliderTrack = { fill = "line" },
-    AtelierFocus = { clear = true },
-    AtelierBloom = { clear = true },
-    AtelierSelection = { clear = true },
-    ReadyCheck = { clear = true },
 }
-W.Skin = SKIN
 
 function W.Texture(frame, key, layer, inset, alpha)
     local skin = assert(SKIN[key], "Play The Game Tools: unknown texture " .. tostring(key))
@@ -471,33 +372,19 @@ function W.Button(parent, text, width, height, style)
     -- Resolved per button: the theme is applied after this file loads.
     local recipe = (style == "categoryHeading" and MODE_HEADING)
         or (not T.blizzardArt and MODERN_BUTTON[style]) or BUTTON[style] or BUTTON.button
-    button.fill = W.Fill(button, T.surface, T.id=="mode" and style=="roundedTab" and "ARTWORK" or "BACKGROUND")
-    if T.id=="mode" then
-        button.modeBorderAsset=style=="roundedTab" and "ModePillSurface" or "ModeControlBorder"
-        if style=="roundedTab" or style=="subTab" then button.modeFixedSprite=true end
-        button.fill:ClearAllPoints()
-        local inset=style=="roundedTab" and 1.5 or 1
-        button.fill:SetPoint("TOPLEFT",inset,-inset);button.fill:SetPoint("BOTTOMRIGHT",-inset,inset)
-        button.fill.modeAsset=style=="roundedTab" and "ModePillSurface" or "ModeControlSurface";Paint(button.fill,T.surface)
-    end
-    button.outline = W.Outline(button, T.line, T.id=="mode" and style=="roundedTab" and "BACKGROUND" or "BORDER")
+    button.fill = W.Fill(button, T.surface, "BACKGROUND")
+    button.outline = W.Outline(button, T.line, "BORDER")
     -- Kept for consumers that tint the selected state directly.
     button.activeGlow = W.Fill(button, T.primary, "ARTWORK", 0, 0.08)
     button.activeGlow:Hide()
-    if recipe.edge or T.id == "mode" or style == "roundedTab" or style == "subTab" or style == "categoryHeading" then
+    if recipe.edge or style == "roundedTab" or style == "subTab" or style == "categoryHeading" then
         -- One selection marker for every theme: an accent line under the
-        -- visible label. Its color/texture come from the theme.
+        -- visible label. Its color comes from the theme.
         button.selectionEdge = W.Fill(button, T.primary, "OVERLAY")
         button.selectionEdge:ClearAllPoints()
         button.selectionEdge:SetPoint("TOPLEFT"); button.selectionEdge:SetPoint("BOTTOMLEFT")
         button.selectionEdge:SetWidth(T.blizzardArt and 2 or 3)
         button.selectionEdge:Hide()
-        if T.id == "mode" then
-            button.selectionEdge.modeAsset="ModeSelection"
-            -- Export already contains cyan; white tint keeps its exact hue.
-            Paint(button.selectionEdge,{1,1,1,1})
-            button.selectionEdge:SetTexCoord(0,1,0,1)
-        end
     end
     button.label = button:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     button.label:SetPoint("CENTER")
@@ -571,30 +458,6 @@ function W.Button(parent, text, width, height, style)
         if not available then color = T.unavailable end
         self.label:SetTextColor(color[1], color[2], color[3], color[4] or 1)
         self.activeGlow:SetShown(selected and style ~= "primary")
-        if T.id == "mode" then
-            -- Hover lights text only. A separate etched line marks selection;
-            -- resting fills and borders never brighten with hover/selection.
-            local plain=style=="tab" or style=="categoryHeading"
-            Paint(self.fill, plain and T.background or T.surface, plain and 0 or 1)
-            self.outline:SetShown(not plain)
-            if not plain then self.outline:SetColor(T.line,0.8) end
-            if style=="roundedTab" then
-                -- Same solid backing / inset interior construction as switches.
-                Paint(self.fill,T.surface)
-                self.outline:SetColor(T.line,1);self.outline:SetShown(true)
-            elseif style=="subTab" then
-                Paint(self.fill,selected and T.panel or T.background)
-                self.outline:SetColor(selected and T.primary or T.line,selected and 0.55 or 1)
-                self.outline:SetShown(true)
-            end
-            self.activeGlow:Hide()
-            local modeColor=self.labelColor or (style=="categoryHeading" and T.heading or T.secondary)
-            if not available then modeColor=T.unavailable
-            elseif selected or hovered then modeColor=T.primary end
-            self.label:SetTextColor(unpack(modeColor))
-            self.label:SetShadowColor(T.primary[1], T.primary[2], T.primary[3], available and (selected or hovered) and 0.55 or 0)
-            self.label:SetShadowOffset(0, -1)
-        end
         if self.selectionEdge then
             W.AlignTextLine(self,self.selectionEdge)
             self.selectionEdge:SetShown(selected)
@@ -689,24 +552,11 @@ function W.Switch(button, text, height, style)
     local w = toggle and 34 or 18
     local frame = CreateFrame("Frame", nil, button)
     frame:SetPoint("CENTER"); frame:SetSize(w, h)
-    frame.ptgSquareOutline=T.id~="mode"
-    if T.id=="mode" then
-        frame.modeFixedSprite=true
-        -- A solid outer silhouette backs the inset interior. A hollow ring on
-        -- a separate frame can leave bright fill pixels visible past its edge.
-        frame.modeBorderAsset=toggle and "ModeToggleSurface" or "ModeCheckSurface"
-    end
     -- One construction for every theme: the frame owns rim, track and mark.
     local outline = W.Outline(frame, T.lineStrong, "BACKGROUND")
     local track = frame:CreateTexture(nil, "ARTWORK")
     track:SetPoint("CENTER",frame,"CENTER",0,0); track:SetSize(w, h)
-    if T.id=="mode" then
-        -- The mode sprite carries its own rim, so its interior sits 1 unit in.
-        track:SetSize(w-2,h-2)
-        track.modeAsset=toggle and "ModeToggleSurface" or "ModeCheckSurface"
-    end
     local mark = frame:CreateTexture(nil, "OVERLAY")
-    if T.id=="mode" then mark.modeAsset=toggle and "ModeThumb" or "ModeCheckMark" end
     mark:SetSize(toggle and 12 or 10, toggle and 12 or 10)
     button.fill, button.knob, button.switchOutline = track, mark, outline
     -- Inert stand-in so shared consumers can still address the glow region.
@@ -722,14 +572,9 @@ function W.Switch(button, text, height, style)
         local on = self.selected == true
         local hovered = available and self.hovered
         if toggle then Paint(track, on and T.primary or T.surface)
-        -- Mode recolors the same interior; other themes retain the faint wash.
-        elseif on then Paint(track, T.primary, T.id=="mode" and 1 or 0.16) else Paint(track, T.field) end
+        -- A checked box keeps a faint accent wash behind its mark.
+        elseif on then Paint(track, T.primary, 0.16) else Paint(track, T.field) end
         outline:SetColor(on and T.primary or (hovered and T.secondary or T.lineStrong))
-        if T.id == "mode" then
-            self.activeGlow:Hide()
-            -- A thin charcoal rim stays the same color in both states.
-            outline:SetColor(T.background,1)
-        end
         mark:ClearAllPoints()
         if toggle then
             mark:SetPoint(on and "RIGHT" or "LEFT", track, on and "RIGHT" or "LEFT", on and -3 or 3, 0)
@@ -745,10 +590,6 @@ function W.Switch(button, text, height, style)
         for _, edge in ipairs(outline.edges) do edge:SetAlpha(alpha) end
         local color = self.labelColor or T.text
         self.label:SetTextColor(color[1], color[2], color[3], available and (color[4] or 1) or 0.5)
-        if T.id == "mode" then
-            self.label:SetShadowColor(T.primary[1],T.primary[2],T.primary[3],hovered and 0.55 or 0)
-            self.label:SetShadowOffset(0,-1)
-        end
     end
     function button:SetLabelColor(color) self.labelColor = color; self:RefreshAppearance() end
     local nativeSetEnabled = button.SetEnabled
@@ -832,7 +673,6 @@ end
 function W.ScrollThumb(bar, height)
     local thumb = W.Texture(bar, "ScrollThumb", "OVERLAY")
     thumb:ClearAllPoints()
-    if T.id=="mode" then thumb.modeAsset="ModeScrollThumb";Paint(thumb,T.lineStrong) end
     thumb:SetSize(4, height)
     thumb:SetVertexColor(unpack(T.lineStrong))
     bar:SetThumbTexture(thumb)
@@ -875,7 +715,6 @@ function W.Slider(parent, minimum, maximum, step, getter, setter, suffix, numeri
     local thumb = W.Texture(slider, "SliderThumb", "OVERLAY")
     thumb:ClearAllPoints()
     thumb:SetSize(10, 20)
-    if T.id=="mode" then thumb.modeAsset="ModeSliderThumb";Paint(thumb,T.text) end
     thumb:SetVertexColor(unpack(T.text))
     -- Blizzard: the stock slider knob, untinted.
     local stockThumb = T.blizzardArt and thumb:SetTexture(ART.sliderThumb) ~= false

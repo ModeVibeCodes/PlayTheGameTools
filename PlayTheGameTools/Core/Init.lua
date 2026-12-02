@@ -1,7 +1,7 @@
 local addonName, addon = ...
 -- Package failure must stop before ADDON_LOADED can initialize/migrate settings.
 if addon.Edition and not addon.Edition:CheckClient() then return end
-addon.developmentPhase="Dev Phase 8.21 — Death Knight Recovery"
+-- developmentPhase comes from Core/ReleaseMetadata.lua, which loads after this file.
 function addon:BuildIdentification()
     local ok,version=false,nil
     if C_AddOns and type(C_AddOns.GetAddOnMetadata)=="function" then
@@ -34,9 +34,6 @@ events:SetScript("OnEvent", function(self, _, loadedName)
     addon.Media:Initialize()
     addon.GlobalSettings:Start()
     addon.ProfileManager:Start()
-    if not addon.Edition or addon.Edition.name ~= "Forever" then
-        addon.PartyCooldownSessions:Initialize(PTGToolsDB)
-    end
     addon.ReloadManager:Start()
     addon:PrintAction(addon:BuildIdentification(), "welcome")
     -- One chat line if v2 just reset this profile's old display styling.

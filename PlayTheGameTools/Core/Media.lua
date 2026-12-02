@@ -48,28 +48,11 @@ function M:RefreshStatusBars()
     for owner,callback in pairs(self.statusbarListeners) do callback(owner) end
 end
 
--- Source originals and runtime cutouts share one bundled asset registry.
+-- Bundled textures requested by key (ApplyTexture/GetTexture). Window,
+-- RaisedPanel and InsetPanel are also registered with SharedMedia below, so
+-- saved profiles may name them.
 M.textureBase = "Interface\\AddOns\\PlayTheGameTools\\Media\\Textures\\"
 M.Textures = {
-    ModeSurface = { file = "Mode/Surface.tga", slice = 12, rounded = true },
-    ModePageDetail = { file = "Mode/PageAbstract.tga", transparent = true },
-    ModePillSurface = { file = "Mode/PillSurface.tga", rounded = true },
-    ModeHeaderLine = { file = "Mode/HeaderLine.tga", transparent = true },
-    ModeBorder = { file = "Mode/Border.tga", slice = 12, transparent = true },
-    ModeSelection = { file = "Mode/Selection.tga", transparent = true },
-    ModeControlSurface = { file = "Mode/ControlSurface.tga", slice = 10, rounded = true },
-    ModeControlBorder = { file = "Mode/ControlBorder.tga", slice = 10, transparent = true },
-    -- Fixed-size controls use full sprites: no slice margins can flatten their
-    -- small alpha corners. Fresh paths avoid reusing previously cached images.
-    ModeCheckSurface = { file = "Mode/CheckSurfaceRound.tga", rounded = true },
-    ModeCheckBorder = { file = "Mode/CheckBorderRound.tga", transparent = true },
-    ModeCheckMark = { file = "Mode/CheckSurfaceRound.tga", rounded = true },
-    ModeToggleSurface = { file = "Mode/ToggleSurfacePill.tga", rounded = true },
-    ModeToggleBorder = { file = "Mode/ToggleBorderPill.tga", transparent = true },
-    ModeThumb = { file = "Mode/Thumb.tga", rounded = true },
-    ModeSliderThumb = { file = "Mode/CheckSurfaceRound.tga", rounded = true },
-    ModeScrollThumb = { file = "Mode/ScrollThumb.tga", rounded = true },
-    ModeDivider = { file = "Mode/Divider.tga", transparent = true },
     ModeLogo = { file = "Mode/Logo.tga", transparent = true },
     -- Settings sidebar (tools/build_nav_textures.py): white art, tinted by the theme.
     NavHome = { file = "Navigation/IconHome.tga", transparent = true },
@@ -86,35 +69,11 @@ M.Textures = {
     NavGem = { file = "Navigation/Gem.tga", transparent = true },
     NavGemGlint = { file = "Navigation/GemGlint.tga", transparent = true },
     NavGemGlow = { file = "Navigation/GemGlow.tga", transparent = true },
-    ReadyCheck = { file = "Ready_Check.tga", transparent = true },
     Window = { file = "Panel_Graphite_Cutout.tga", slice = 16, rounded = true },
-    Header = { file = "Header_Satin_Cutout.tga", slice = 16, rounded = true },
-    Sidebar = { file = "Sidebar_Graphite.tga" },
     RaisedPanel = { file = "Panel_Raised.tga" },
     InsetPanel = { file = "Panel_Inset.tga" },
-    ButtonDefault = { file = "Button_Default_Cutout.tga", slice = 12, rounded = true },
-    ButtonHover = { file = "Button_Hover_Cutout.tga", slice = 12, rounded = true },
-    ButtonPressed = { file = "Button_Pressed_Cutout.tga", slice = 12, rounded = true },
-    ButtonDisabled = { file = "Button_Disabled_Cutout.tga", slice = 12, rounded = true },
-    ButtonActive = { file = "Button_Active_Cutout.tga", slice = 12, rounded = true },
-    ButtonSecondary = { file = "Button_Secondary_Cutout.tga", slice = 12, rounded = true },
-    TabDefault = { file = "Tab_Default_Cutout.tga", slice = 12, rounded = true },
-    TabSelected = { file = "Tab_Selected_Cutout.tga", slice = 12, rounded = true },
-    BorderSilver = { file = "Border_Silver.tga", slice = 16, transparent = true },
-    AccentMint = { file = "Line_Accent_Mint.tga", crop = { 0, 1, 0.25, 0.75 } },
-    AccentLavender = { file = "Line_Accent_Lavender.tga", crop = { 0, 1, 0.25, 0.75 } },
-    UnderlineMint = { file = "Underline_Mint.tga", crop = { 0, 1, 13 / 32, 19 / 32 } },
-    ToggleOff = { file = "Toggle_Off_Cutout.tga", rounded = true },
-    ToggleMint = { file = "Toggle_Mint_Cutout.tga", rounded = true },
-    CheckboxOff = { file = "Checkbox_Off.tga" },
-    CheckboxMint = { file = "Checkbox_Mint.tga" },
-    SliderTrack = { file = "Slider_Track_Cutout.tga", slice = 12, rounded = true },
-    InputField = { file = "Input_Field_Cutout.tga", slice = 12, rounded = true },
     RoundMarker = { file = "Round_Marker.tga", rounded = true },
 }
-
--- Modern stays flat. The opt-in mode interface uses its own Figma exports;
--- existing gameplay texture consumers and legacy assets remain unchanged.
 
 -- Return path and read-only rendering metadata; unknown names return nil.
 function M:GetTexture(name)

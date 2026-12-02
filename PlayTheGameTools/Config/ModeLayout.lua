@@ -2,22 +2,6 @@ local _,addon=...
 local W,T=addon.ConfigWidgets,addon.InterfaceTheme
 -- Placement is never a settings row: every display is positioned in Layout.
 
-local function Measure(label)
-    local width=label:GetStringWidth()
-    if (issecretvalue and issecretvalue(width)) or type(width)~="number" or width~=width or width<0 or width==math.huge then width=#(label:GetText() or "")*11 end
-    return math.max(1,math.ceil(width))
-end
-
-function W.ModeHeadingRule(parent,heading)
-    local line=parent:CreateTexture(nil,"ARTWORK");line.modeAsset="ModeHeaderLine";W.Paint(line,T.line,0.7)
-    line:SetHeight(1)
-    local function Align()
-        local width=math.min(heading:GetWidth(),Measure(heading))
-        line:ClearAllPoints();line:SetPoint("TOPLEFT",heading,"BOTTOMLEFT",0,-4);line:SetWidth(width)
-    end
-    Align();return line,Align
-end
-
 local function CompactColors(page)
     for _,color in ipairs(page.settingsColors or {}) do
         color.hex:Hide();if color.apply then color.apply:Hide() end

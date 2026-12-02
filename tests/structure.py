@@ -67,7 +67,7 @@ SETTINGS_ALLOWED = {
 }
 
 CORE_ALLOWED = {
-    'Core/ProfileValidation.lua': 36,
+    'Core/ProfileValidation.lua': 25,
 }
 
 # Shared registries a module file may also add to; not module tables.

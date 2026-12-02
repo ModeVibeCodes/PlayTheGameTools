@@ -78,8 +78,6 @@ end
 
 -- The popout ------------------------------------------------------------------------
 
-local function Builder() return M.builderView end
-
 -- One reminder on the selected bar: its key, spec and (custom) entry and index.
 local function Slot(index)
     local barId=M:BuilderBar()

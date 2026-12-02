@@ -1,8 +1,7 @@
 local _, addon = ...
 -- Presentation only, after bootstrap definitions and before ADDON_LOADED.
-if addon.Edition and addon.Edition.name == "Forever" then
-    addon.developmentPhase = "Forever Beta"
-end
+-- Shown after the version in the login line (addon:BuildIdentification).
+addon.developmentPhase = "Forever Beta"
 
 -- Home > What's new: three plain lines about this release, written when a
 -- release is cut, so the card fits beside the guild without scrolling. Each
