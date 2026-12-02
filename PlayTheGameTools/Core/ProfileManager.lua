@@ -90,7 +90,7 @@ function P:RegisterListener(owner,callback) self.listeners[owner]=callback end
 function P:Notify(kind)
     if addon.ReloadManager then addon.ReloadManager:SyncProfile() end
     for owner,callback in pairs(self.listeners) do pcall(callback,owner,kind,self.activeName) end
-    if addon.RefreshConfig and addon.configWindow then addon:RefreshConfig() end
+    addon:RefreshSettings()
 end
 function P:Feedback(text)
     self.status=text

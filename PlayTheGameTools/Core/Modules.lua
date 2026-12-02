@@ -67,5 +67,5 @@ function addon:SetModuleEnabled(id, enabled)
     module.db.enabled = enabled
     if self.SyncModuleDisplayModes then self:SyncModuleDisplayModes(module) end
     if self.EditMode then self.EditMode:RefreshElements() end
-    if self.RefreshConfig then self:RefreshConfig() end
+    self:RefreshSettings()
 end

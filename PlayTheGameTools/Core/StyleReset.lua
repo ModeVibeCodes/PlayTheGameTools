@@ -113,7 +113,7 @@ function R:Pending()
 end
 function R:Dismiss()
     Notice().dismissed=true
-    if addon.RefreshStyleNotice then addon:RefreshStyleNotice() end
+    addon:RefreshSettings() -- hides the notice banner
 end
 -- One chat line, once.
 function R:Announce()

@@ -1170,7 +1170,7 @@ function M:UseBarDefault(barId)
     for k,v in pairs(D.LOOK) do look[k]=type(v)=="table" and {v[1],v[2],v[3]} or v end
     self.fitCache=nil
     self:Update()
-    if addon.RefreshConfig then addon:RefreshConfig() end
+    addon:RefreshSettings()
     return true
 end
 

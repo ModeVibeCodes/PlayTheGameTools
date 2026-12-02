@@ -106,7 +106,7 @@ function S:Set(id,state)
     if provider.reset then provider.reset() end
     self.states[id],self.phases[id]=state,0
     self:Refresh(id);self:UpdateDriver()
-    if addon.RefreshConfig then addon:RefreshConfig() end
+    addon:RefreshSettings()
     return true
 end
 function S:Stop(id)

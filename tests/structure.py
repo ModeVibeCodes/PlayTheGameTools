@@ -1,9 +1,11 @@
 """Layer rules for the addon source; static text checks, no Lua runtime.
 
 1. Gameplay code (Core/ and Modules/) must not reach into the settings
-   window. Each file may use the settings-window names below at most as often
-   as SETTINGS_ALLOWED says; the counts may only go down. When a change
-   removes a use, lower (or delete) that file's entry in the same change.
+   window except through Core/Settings.lua (addon:OpenSettings,
+   addon:RefreshSettings, ...), the one gateway. Each other file may use the
+   settings-window names below at most as often as SETTINGS_ALLOWED says; the
+   counts may only go down. When a change removes a use, lower (or delete)
+   that file's entry in the same change.
 2. Core/ must not name a module's table (addon.BuffReminders,
    addon.modules.combatTimer, ...); modules plug into Core, not the other way
    round. Same ratchet: CORE_ALLOWED may only go down.
@@ -20,6 +22,8 @@ ADDON = Path(__file__).resolve().parents[1] / 'PlayTheGameTools'
 RUNTIME_DIRS = ('Core', 'Modules')
 CORE_DIRS = ('Core',)
 SKIP = ('Core/Libs/',)
+# The settings gateway: the one gameplay file that names the settings window.
+GATEWAY = {'Core/Settings.lua'}
 LINE_BUDGET = 400
 
 # Functions and frames the settings window defines (Config/Window.lua and the
@@ -40,30 +44,10 @@ SETTINGS_API = (
 )
 
 SETTINGS_ALLOWED = {
-    'Core/DisplayModes.lua': 18,
+    'Core/DisplayModes.lua': 4,
     'Core/EditMode.lua': 8,
-    'Core/FrameAnchors.lua': 5,
-    'Core/GlobalSettings.lua': 2,
-    'Core/Init.lua': 3,
-    'Core/Modules.lua': 2,
     'Core/PositionManager.lua': 2,
-    'Core/PreviewStates.lua': 2,
-    'Core/ProfileManager.lua': 3,
-    'Core/ReloadManager.lua': 5,
-    'Core/StyleReset.lua': 2,
-    'Modules/BuffReminders.lua': 6,
-    'Modules/BuffRemindersCustom.lua': 4,
-    'Modules/BuffRemindersDisplay.lua': 2,
-    'Modules/BuffRemindersMenu.lua': 2,
-    'Modules/CityLabels.lua': 2,
-    'Modules/CombatTimer.lua': 17,
-    'Modules/CooldownProfits.lua': 2,
-    'Modules/ForeverAutomation.lua': 4,
-    'Modules/ForeverAutomationQuests.lua': 2,
-    'Modules/ForeverClassTrainingDisplay.lua': 6,
-    'Modules/QuickActions.lua': 4,
-    'Modules/ThreatMeter.lua': 2,
-    'Modules/TrinketSwap.lua': 2,
+    'Modules/CombatTimer.lua': 8,
 }
 
 CORE_ALLOWED = {
@@ -122,6 +106,8 @@ def main():
     settings = re.compile(r'\b(?:' + '|'.join(SETTINGS_API) + r')\b')
     counts = {}
     for name, text in sources(RUNTIME_DIRS):
+        if name in GATEWAY:
+            continue
         found = len(settings.findall(strip_comments(text)))
         if found:
             counts[name] = found

@@ -41,7 +41,7 @@ local function ShowMemberTooltip(cell)
     GameTooltip:Show()
 end
 
--- The Roster tab of the Guild window (Config/ForeverGuild.lua). One scrolling
+-- The Roster tab of the Guild window (Modules/ForeverGuildWindow.lua). One scrolling
 -- column: the status line, Class Summary, Members by Class with its search and
 -- filters, then the breakdowns. Each block lays itself out to the width and
 -- sets its own height; Layout stacks the visible ones.

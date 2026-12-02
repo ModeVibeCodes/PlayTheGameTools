@@ -379,17 +379,24 @@ secret.execute(r'''
 assert(addon:IsConfigPageListed('testClassTool'),'an unreadable class keeps the page listed')
 ''')
 
-# Opening during combat builds the shell; search defers page building.
+# Settings never show in combat: /ptg waits for combat to end, and combat
+# starting closes an open window. Bounds and search wait for the end too.
 combat, _ = load()
 combat.execute(r'''
 testCombat=true
 SlashCmdList.PLAYTHEGAMETOOLS()
+assert(addon.configWindow==nil and messages[#messages]=='Play The Game Tools: settings open when combat ends.','nothing opens in combat')
+assert(not addon:OpenSettings('combatTimer') and addon.configWindow==nil,'a page request waits as well')
+testCombat=false;FireEvent('PLAYER_REGEN_ENABLED')
 local w=addon.configWindow
-assert(w:IsShown() and w.selectedPage=='home')
-for _,id in ipairs(addon.moduleOrder) do assert(w.pages[id]==nil,id) end
-addon:SearchSettings('timer')
-assert(addon.searchPending and w.pages.combatTimer==nil,'no page building in combat')
+assert(w and w:IsShown() and w.selectedPage=='combatTimer','the latest request opens when combat ends')
+testCombat=true;addon:SearchSettings('buff')
+assert(addon.searchPending,'no page building in combat')
 addon:UpdateWindowBounds();assert(w.boundsPending,'bounds wait for the end of combat')
-testCombat=false
+FireEvent('PLAYER_REGEN_DISABLED')
+assert(not w:IsShown(),'combat closes the settings window')
+testCombat=false;FireEvent('PLAYER_REGEN_ENABLED')
+assert(not w:IsShown() and not w.boundsPending,'nothing reopens by itself; bounds catch up')
+addon:ToggleConfig();assert(w:IsShown(),'/ptg opens it again after combat')
 ''')
 print('PASS settings shell: 960x640 fit/recovery, header search/Edit Mode/Close, grouped sidebar (icons, sockets, faint branches, lit path, fold rules), page header, Home, remembered page, search dropdown, motion and Animations off, /ptg dev, combat (mock only)')

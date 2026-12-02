@@ -40,11 +40,6 @@ events:SetScript("OnEvent", function(self, _, loadedName)
     addon.StyleReset:Announce()
 
     SLASH_PLAYTHEGAMETOOLS1 = "/ptg"
-    SlashCmdList.PLAYTHEGAMETOOLS = function(text)
-        local command=type(text)=="string" and text:lower():match("^%s*(%S*)%s*$") or ""
-        if command=="resetwindow" then addon:ResetConfigWindowPosition();return end
-        -- Developer Mode is reached only here, not from the sidebar.
-        if command=="dev" then addon:OpenDeveloperPage();return end
-        addon:ToggleConfig()
-    end
+    -- The addon's only slash command (resetwindow and dev: Core/Settings.lua).
+    SlashCmdList.PLAYTHEGAMETOOLS = function(text) addon:SettingsCommand(text) end
 end)

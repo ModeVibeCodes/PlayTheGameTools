@@ -111,7 +111,7 @@ function M:SetOption(key,value)
     end
     self.db[key]=value
     self:Refresh()
-    if addon.RefreshConfig then addon:RefreshConfig() end
+    addon:RefreshSettings()
     return true
 end
 

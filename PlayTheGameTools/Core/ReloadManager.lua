@@ -1,5 +1,5 @@
 local _,addon=...
-local R={requests={},drafts={}}
+local R={requests={},drafts={},listeners={}}
 addon.ReloadManager=R
 local function Combat() return InCombatLockdown() or UnitAffectingCombat("player") end
 function R:IsPending() return next(self.requests)~=nil end
@@ -9,9 +9,11 @@ function R:GetReason()
     for _,key in ipairs(keys) do reasons[#reasons+1]=self.requests[key].reason end
     return table.concat(reasons," ")
 end
+-- Called after every change to the pending requests; the settings window
+-- registers one to show them as a banner above the page.
+function R:OnChange(callback) self.listeners[#self.listeners+1]=callback end
 function R:Refresh()
-    -- The settings window shows pending requests as a banner above the page.
-    if addon.configWindow and addon.RefreshReloadBanner then addon:RefreshReloadBanner() end
+    for _,callback in ipairs(self.listeners) do callback() end
     if self.prompt then
         if not self:IsPending() then self.prompt:Hide()
         elseif self.prompt:IsShown() then self.prompt.reason:SetText(self:GetReason()) end
@@ -45,10 +47,11 @@ function R:Reload()
     if type(reload)~="function" then return false,"Reload is unavailable; use /reload when safe." end
     reload();return true,"Reload requested."
 end
+-- The settings window closed: true when it should offer the reload prompt.
 function R:OnWindowClosed()
-    if not self:IsPending() then return end
-    if Combat() then print("Play The Game Tools: reload pending; use Reload outside combat.");return end
-    if addon.ShowReloadPrompt then addon:ShowReloadPrompt() end
+    if not self:IsPending() then return false end
+    if Combat() then print("Play The Game Tools: reload pending; use Reload outside combat.");return false end
+    return true
 end
 function R:Start()
     if self.events then return end

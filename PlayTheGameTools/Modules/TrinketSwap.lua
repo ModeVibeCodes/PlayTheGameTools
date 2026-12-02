@@ -65,7 +65,7 @@ function M:SetOption(key,value)
     if key=="hideOutOfCombat" then self:LayoutSecure() end
     self:Update()
     if self.RefreshMenu then self:RefreshMenu() end
-    if addon.RefreshConfig then addon:RefreshConfig() end
+    addon:RefreshSettings()
     return true
 end
 

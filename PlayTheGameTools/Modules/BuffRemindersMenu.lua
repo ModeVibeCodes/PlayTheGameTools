@@ -207,7 +207,7 @@ function M:PickOption(b,opt)
     if b.poison or b.key=="weaponStone" or b.key=="weaponOil" or b.kind=="food" or b.key=="imbueMain" or b.key=="imbueOff" then
         self:SetLastUsed(b.key,opt.id)
         if b.kind=="food" then self:SetLastUsed("foodPick",opt.id) end
-        if addon.RefreshConfig then addon:RefreshConfig() end
+        addon:RefreshSettings()
     elseif b.kind=="totem" then
         self:SetGroupOption("totems",b.element,opt.id)
     elseif b.choice then

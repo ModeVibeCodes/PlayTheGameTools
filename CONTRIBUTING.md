@@ -31,7 +31,7 @@ Forks and pull requests work without write access. Direct push access requires
 the owner to invite your GitHub username separately. No collaborator credentials
 or settings belong in the repository.
 
-The `PlayTheGameTools` folder, `PTGToolsDB`, the `/ptg` and `/ptgr` commands, frame names,
+The `PlayTheGameTools` folder, `PTGToolsDB`, the `/ptg` command (the only slash command), frame names,
 media paths and profile format are compatibility identifiers; do not rename them casually.
 `ModeToolsDB` in the TOC exists only to adopt settings from the pre-rename folder. Do not migrate or reset users' settings without an explicit plan.
 

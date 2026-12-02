@@ -52,7 +52,7 @@ function M:SetOption(key, value)
     elseif key == "sellJunk" or key == "sellGrayEquipment" or key == "repair" then
         self:ConfigureMerchant()
     end
-    if addon.RefreshConfig then addon:RefreshConfig() end
+    addon:RefreshSettings()
     return true
 end
 
@@ -60,7 +60,7 @@ function M:SetRepairThreshold(value)
     if not Plain(value) or type(value) ~= "number" or value ~= value or value < 5 or value > 100 or value % 5 ~= 0 then return false end
     self.db.maxRepairCostPercent = value
     self:ConfigureMerchant()
-    if addon.RefreshConfig then addon:RefreshConfig() end
+    addon:RefreshSettings()
     return true
 end
 

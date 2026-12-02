@@ -3,7 +3,7 @@ if not addon.Edition or addon.Edition.name~="Forever" then return end
 local M,W,T=addon.ForeverRecruitment,addon.ConfigWidgets,addon.InterfaceTheme
 
 local ROW_HEIGHT=22
--- The Guild window (Config/ForeverGuild.lua) is this size; the Recruit tab
+-- The Guild window (Modules/ForeverGuildWindow.lua) is this size; the Recruit tab
 -- fills it below the shared header, so the offsets below are window offsets.
 local WINDOW_W,WINDOW_H=536,712 -- room for the row Whisper button and message box
 M.WINDOW_W,M.WINDOW_H=WINDOW_W,WINDOW_H

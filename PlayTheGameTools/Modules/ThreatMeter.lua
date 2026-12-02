@@ -57,7 +57,7 @@ function M:SetOption(key,value)
     if type(value)~="boolean" then return false end
     self.db[key]=value
     self:Update()
-    if addon.RefreshConfig then addon:RefreshConfig() end
+    addon:RefreshSettings()
     return true
 end
 
