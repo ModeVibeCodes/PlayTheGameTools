@@ -2,7 +2,7 @@ local _, addon = ...
 local W, T = addon.ConfigWidgets, addon.InterfaceTheme
 local Motion = addon.Motion
 
--- The settings sidebar: Home at the top, then each group (Core/Categories.lua)
+-- The settings sidebar: Home at the top, then each group (Shared/Runtime/Categories.lua)
 -- as its icon and name flush left with its modules indented below, joined by
 -- faint branch lines, and Settings pinned at the bottom.
 --

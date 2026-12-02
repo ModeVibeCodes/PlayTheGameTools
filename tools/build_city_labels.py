@@ -1,9 +1,9 @@
 """Generate the Map Labels data files from two pinned public sources.
 
-1. PlayTheGameTools/Modules/CityLabelsData.lua (CC BY 4.0): the EG Link WoW:
+1. PlayTheGameTools/Modules/CityLabels/Data.lua (CC BY 4.0): the EG Link WoW:
    Forever dataset by Efficient Games (https://github.com/JIVESCORP/eg-link-output-wowf),
    where players recorded each service on the released Forever client.
-2. PlayTheGameTools/Modules/CityLabelsClassicData.lua (GPL-3.0): Classic spawn
+2. PlayTheGameTools/Modules/CityLabels/ClassicData.lua (GPL-3.0): Classic spawn
    positions from CMaNGOS classic-db (https://github.com/cmangos/classic-db) for
    trainers and services Efficient Games has not placed yet.
 
@@ -32,9 +32,9 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULES = ROOT / 'PlayTheGameTools' / 'Modules'
-OUTPUT = MODULES / 'CityLabelsData.lua'
-CLASSIC_OUTPUT = MODULES / 'CityLabelsClassicData.lua'
+MODULE = ROOT / 'PlayTheGameTools' / 'Modules' / 'CityLabels'
+OUTPUT = MODULE / 'Data.lua'
+CLASSIC_OUTPUT = MODULE / 'ClassicData.lua'
 PRODUCT = 'wowf'
 MIN_BUILD = 70790  # first released-client build in the dataset
 CLUSTER_YARDS = 12.0
@@ -614,7 +614,7 @@ def generate(source, commit, classic_path, classic_commit):
         '-- NPC\'s primary spawn converted to Forever map positions with per-map transforms fitted',
         '-- to Efficient Games\' Forever-recorded points (the map recorded nearest the spawn',
         '-- decides overlaps), sides taken from the nearest recorded',
-        '-- label, and same-service points merged as in CityLabelsData.lua. Classic positions',
+        '-- label, and same-service points merged as in Data.lua. Classic positions',
         '-- can differ where Forever moved an NPC.',
         'local _, addon = ...',
         'if not addon.Edition or addon.Edition.name ~= "Forever" then return end',

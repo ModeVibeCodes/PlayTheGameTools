@@ -62,19 +62,19 @@ Nothing merges to `main` until the owner has tested it in game.
    appearance, animation. Saved under `modules.quickActions`. The old
    `shortcutSize` / `shortcutOpacity` keys stay in saved settings.
 4. **Keybind.** `PTGTOOLS_QUICK_ACTIONS` in `Bindings.xml`, a shared
-   `Core/KeyBindingCapture.lua` taken from Dungeon Loot's capture (Dungeon Loot
+   `Shared/Kit/KeyBindingCapture.lua` taken from Dungeon Loot's capture (Dungeon Loot
    keeps its binding and behaviour), a Keybind row, and the key in the tooltip.
 5. **Polish.** Escape and click-outside close, fanning into an arc near screen
    edges, optional number keys 1-9 while open.
 
 ## Affected addon files
 
-`Modules/QuickActions.lua` (rework), `Config/QuickActions.lua` (new),
-`Core/KeyBindingCapture.lua` (new), `Bindings.xml`, `PlayTheGameTools.toc`,
+`Modules/QuickActions/Driver.lua` (rework), `Config/QuickActions.lua` (new),
+`Shared/Kit/KeyBindingCapture.lua` (new), `Bindings.xml`, `PlayTheGameTools.toc`,
 `Media/Textures/QuickActions/Glow.tga` (new, made for the addon),
 `Modules/DungeonLootShortcut.lua`, `Config/DungeonLoot.lua`,
 `Config/ForeverClassTraining.lua`, the four other action owners (small
-changes), `Core/ProfileValidation.lua`, tests (`quick_actions.py`,
+changes), `Shared/Profiles/Validation.lua`, tests (`quick_actions.py`,
 `quick_professions_ring.py`, `dungeon_loot_*.py` and new suites),
 `docs/QUICK_ACTIONS.md` and both changelogs.
 

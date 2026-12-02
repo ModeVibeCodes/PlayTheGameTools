@@ -1,6 +1,6 @@
 local _,addon=...
 if not addon.Edition or addon.Edition.name~="Forever" then return end
--- The Guild settings page. The window itself is Modules/ForeverGuildWindow.lua.
+-- The Guild settings page. The window itself is Modules/Guild/Window.lua.
 local M,W,T=addon.ForeverGuild,addon.ConfigWidgets,addon.InterfaceTheme
 
 M.PAGE_NOTE="Roster and Recruit are tabs in the Guild window. Level range, classes and invite history live on the Recruit tab, next to the results they change."

@@ -10,6 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 ADDON = ROOT / 'PlayTheGameTools'
 DOCUMENTS = ('README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'TESTING.md', 'LICENSES/GPL-3.0.txt', 'LICENSES/LGPL-2.1.txt', 'LICENSES/CallbackHandler-BSD.txt', 'LICENSES/JetBrainsMono-OFL.txt', 'LICENSES/Lato-OFL.txt')
 MEDIA = {'.tga', '.blp', '.png', '.jpg', '.jpeg', '.ogg', '.mp3', '.wav', '.ttf', '.otf'}
+NS = '{http://www.blizzard.com/wow/ui/}'
+BACKSLASH = chr(92)
+# Each map pin template loads right after the Lua file that defines its mixin.
+PIN_TEMPLATES = {'Modules/CityLabels/MapPins.xml': ('Modules/CityLabels/Map.lua', 'CityLabels')}
 
 
 def ordinary(path):
@@ -19,13 +23,41 @@ def ordinary(path):
 
 
 def source_path(name):
-    if '\\' in name or ':' in name or any(ord(c) < 32 for c in name):
+    if BACKSLASH in name or ':' in name or any(ord(c) < 32 for c in name):
         raise ValueError(f'Unsafe path: {name}')
     if PurePosixPath(name).is_absolute() or any(p in ('', '.', '..') for p in name.split('/')):
         raise ValueError(f'Unsafe path: {name}')
     path = ADDON / name
     ordinary(path)
     return path
+
+
+def expand(entries, owner='TOC'):
+    """TOC or manifest entries -> every file the client loads, in load order.
+
+    A module manifest (Modules/<Name>/<Name>.xml) holds only <Script file=...>
+    and <Include file=...> lines, with paths relative to the manifest. The map
+    pin templates (PIN_TEMPLATES) are the only other XML files."""
+    sequence = []
+    for name in entries:
+        if name.endswith('.lua'):
+            sequence.append(name)
+            continue
+        if not name.endswith('.xml'):
+            raise ValueError(f'Unsupported entry in {owner}: {name}')
+        sequence.append(name)
+        if name in PIN_TEMPLATES:
+            continue
+        root = ET.fromstring(source_path(name).read_bytes())
+        folder = PurePosixPath(name).parent
+        children = []
+        for node in root:
+            if (root.tag != NS + 'Ui' or node.tag not in (NS + 'Script', NS + 'Include')
+                    or set(node.attrib) != {'file'} or len(node)):
+                raise ValueError(f'A manifest may only list <Script file> and <Include file>: {name}')
+            children.append((folder / node.attrib['file'].replace(BACKSLASH, '/')).as_posix())
+        sequence += expand(children, name)
+    return sequence
 
 
 def payload():
@@ -35,41 +67,40 @@ def payload():
                   '## X-PlayTheGameTools-Edition: Forever', '## SavedVariables: PTGToolsDB, ModeToolsDB'):
         if field not in toc.splitlines():
             raise ValueError(f'Missing Forever identity: {field}')
-    order = [s.strip().replace('\\', '/') for s in toc.splitlines() if s.strip() and not s.lstrip().startswith('#')]
-    if len(order) != len(set(order)) or order[0] != 'Core/Edition.lua' or order[-2:] != ['Core/Init.lua', 'Core/ReleaseMetadata.lua']:
+    entries = [s.strip().replace(BACKSLASH, '/') for s in toc.splitlines() if s.strip() and not s.lstrip().startswith('#')]
+    sequence = expand(entries)
+    order = [name for name in sequence if name.endswith('.lua')]
+    xml = [name for name in sequence if name.endswith('.xml')]
+    if (len(sequence) != len(set(sequence)) or order[0] != 'Shared/Runtime/Edition.lua'
+            or order[-2:] != ['Shared/Runtime/Boot.lua', 'Shared/Runtime/ReleaseMetadata.lua']):
         raise ValueError('Invalid TOC order or duplicate entries')
-    runtime = order
-    # Each map pin template follows the Lua file that defines its mixin.
-    pin_templates = {'Modules/CityLabelsMapPins.xml': ('Modules/CityLabelsMap.lua', 'CityLabels')}
-    ns = '{http://www.blizzard.com/wow/ui/}'
-    for xml_name, (mixin_file, prefix) in pin_templates.items():
-        if runtime.count(xml_name) != 1 or mixin_file not in runtime or runtime.index(xml_name) != runtime.index(mixin_file) + 1:
+    for xml_name, (mixin_file, prefix) in PIN_TEMPLATES.items():
+        if sequence.count(xml_name) != 1 or mixin_file not in sequence or sequence.index(xml_name) != sequence.index(mixin_file) + 1:
             raise ValueError('Map pin template must follow its Lua mixin')
         template = ET.fromstring(source_path(xml_name).read_bytes())
         nodes = list(template)
-        if (template.tag != ns + 'Ui' or len(nodes) != 1 or nodes[0].tag != ns + 'Frame'
+        if (template.tag != NS + 'Ui' or len(nodes) != 1 or nodes[0].tag != NS + 'Frame'
                 or nodes[0].attrib != {'name': f'PlayTheGameTools{prefix}MapPinTemplate', 'virtual': 'true',
                                        'enableMouse': 'true', 'mixin': f'PlayTheGameTools{prefix}MapPinMixin'}
                 or len(nodes[0]) != 0):
             raise ValueError('Unexpected map pin template contents')
     actual_xml = {p.relative_to(ADDON).as_posix() for p in ADDON.rglob('*.xml')}
-    binding_name='Bindings.xml'
-    binding=ET.fromstring(source_path(binding_name).read_bytes())
-    entries=list(binding)
+    binding_name = 'Bindings.xml'
+    binding = ET.fromstring(source_path(binding_name).read_bytes())
+    bindings = list(binding)
     # Quick Actions runs on key down and key up (hold-to-open uses keystate)
     # and carries the addon's Key Bindings header.
-    if (binding.tag!='Bindings' or len(entries)!=1 or entries[0].tag!='Binding'
-            or entries[0].attrib!={'name':'PTGTOOLS_QUICK_ACTIONS','category':'ADDONS','header':'PTGTOOLS','runOnUp':'true'}
-            or len(entries[0]) or (entries[0].text or '').strip()!='PlayTheGameToolsQuickActionsBinding(keystate);'):
+    if (binding.tag != 'Bindings' or len(bindings) != 1 or bindings[0].tag != 'Binding'
+            or bindings[0].attrib != {'name': 'PTGTOOLS_QUICK_ACTIONS', 'category': 'ADDONS', 'header': 'PTGTOOLS', 'runOnUp': 'true'}
+            or len(bindings[0]) or (bindings[0].text or '').strip() != 'PlayTheGameToolsQuickActionsBinding(keystate);'):
         raise ValueError('Unexpected Quick Actions binding definition')
-    if actual_xml != {*pin_templates, binding_name}:
+    if actual_xml != {*xml, binding_name}:
         raise ValueError('XML source inventory differs from TOC')
-    order = [name for name in runtime if name not in pin_templates]
     for name in order:
-        if not re.fullmatch(r'(?:Core|Config|Modules)/.+\.lua', name):
+        if not re.fullmatch(r'(?:Libs|Shared|Modules|Config)/.+\.lua', name):
             raise ValueError(f'Unsupported runtime source: {name}')
-    files = {'PlayTheGameTools.toc': (ADDON / 'PlayTheGameTools.toc').read_bytes(), binding_name:source_path(binding_name).read_bytes()}
-    files.update({name: source_path(name).read_bytes() for name in runtime})
+    files = {'PlayTheGameTools.toc': (ADDON / 'PlayTheGameTools.toc').read_bytes(), binding_name: source_path(binding_name).read_bytes()}
+    files.update({name: source_path(name).read_bytes() for name in sequence})
     for path in (ADDON / 'Media').rglob('*'):
         ordinary(path)
         if path.is_file():

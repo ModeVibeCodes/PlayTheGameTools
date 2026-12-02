@@ -1,6 +1,6 @@
 local _,addon=...
 if not addon.Edition or addon.Edition.name~="Forever" then return end
--- The Cooldown Profits settings page. The window is Modules/CooldownProfitsWindow.lua.
+-- The Cooldown Profits settings page. The window is Modules/CooldownProfits/Window.lua.
 local M,W,T=addon.CooldownProfits,addon.ConfigWidgets,addon.InterfaceTheme
 
 M.PAGE_NOTE="Prices come from Auctionator. Scan the auction house with Auctionator and the window updates. Open each profession window once so the window knows your recipes and their timers."

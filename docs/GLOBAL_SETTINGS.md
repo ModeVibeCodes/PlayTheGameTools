@@ -120,7 +120,7 @@ EllesmereUI/EllesmereUI.lua's BAR_TEXTURE_FILES, plus installed font filenames.
 These files and their original assets remain untouched.
 
 This is an external, read-only indexing step whose only output is this checkout's
-Core/MediaCatalog.lua. WoW cannot perform arbitrary directory enumeration or read
+Shared/Media/MediaCatalog.lua. WoW cannot perform arbitrary directory enumeration or read
 disabled addons' Lua registrations. A never-loaded, uncataloged provider therefore
 needs a catalog refresh or a prior ordinary run that registers its media. Arbitrary
 icons/masks/custom border renderers are not assumed compatible backdrop media.

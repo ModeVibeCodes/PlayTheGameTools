@@ -7,11 +7,11 @@ of native rendering, icon availability or profession API behavior.
 import re
 from harness import load, ROOT
 
-data = (ROOT / 'PlayTheGameTools/Modules/CityLabelsData.lua').read_text(encoding='utf-8')
+data = (ROOT / 'PlayTheGameTools/Modules/CityLabels/Data.lua').read_text(encoding='utf-8')
 assert 'Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0' in data
 assert re.search(r'eg-link-output-wowf at [0-9a-f]{40}', data), 'source commit recorded'
 assert 'Changed:' in data, 'CC BY 4.0 change notice'
-classic = (ROOT / 'PlayTheGameTools/Modules/CityLabelsClassicData.lua').read_text(encoding='utf-8')
+classic = (ROOT / 'PlayTheGameTools/Modules/CityLabels/ClassicData.lua').read_text(encoding='utf-8')
 assert re.search(r'cmangos/classic-db\)\n-- at [0-9a-f]{40}', classic) and 'GPL-3.0' in classic and 'Changed:' in classic
 for path in ('THIRD_PARTY_NOTICES.md',):  # the shipped notice (builder and packager)
     notices = (ROOT / path).read_text(encoding='utf-8')

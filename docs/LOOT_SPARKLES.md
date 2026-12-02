@@ -31,7 +31,7 @@ GPL catalog notices remain unchanged. Reference sources:
 
 ## Architecture and API assumptions
 
-`Modules/LootSparkles.lua` owns registration, pure defaults/validation, lifecycle,
+`Modules/LootSparkles/Driver.lua` owns registration, pure defaults/validation, lifecycle,
 CVar ownership and events. `LootSparklesTarget.lua` resolves/classifies one native
 target. `LootSparklesDisplay.lua` owns only the click-through glints and optional
 name/range label. `Config/LootSparkles.lua` uses the existing configuration widgets.

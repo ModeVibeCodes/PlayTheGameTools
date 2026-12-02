@@ -7,9 +7,12 @@ changes do not automatically synchronize with another repository or a live game.
 1. Fork this public repository, clone your fork, and branch from `main`.
 2. Use a focused branch, for example `feature/training-fix`. Keep one feature or
    fix per pull request and preserve working behavior and existing settings.
-3. Edit `PlayTheGameTools/Core`, `PlayTheGameTools/Config`, `PlayTheGameTools/Modules`, or
-   `PlayTheGameTools/Media` directly. Add new Lua files to `PlayTheGameTools/PlayTheGameTools.toc` in
-   dependency order; keep Edition first and Init/ReleaseMetadata last.
+3. Edit the addon in `PlayTheGameTools/`: shared code in `Shared/`, each module
+   in its own `Modules/<Name>/` folder, settings pages in `Config/`, media in
+   `Media/`. A module's files are listed, in load order, in its
+   `Modules/<Name>/<Name>.xml`; the TOC lists `Shared/` files, one line per
+   module XML and the settings files. Keep `Shared/Runtime/Edition.lua` first
+   and `Shared/Runtime/Boot.lua`/`ReleaseMetadata.lua` last.
 4. Install Python 3.12+ and the test dependency: `python -m pip install lupa`.
    Run `python tests/smoke.py` and `python tools/build_release.py`.
    Run the whole `tests/` suite with `python tools/run_tests.py` (parallel;

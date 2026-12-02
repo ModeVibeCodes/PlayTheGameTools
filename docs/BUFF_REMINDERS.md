@@ -83,7 +83,7 @@ poison, oil or stone reminder with none carried that can be made now (see
 
 ## Click to reapply
 
-`Modules/BuffRemindersSecure.lua`: a separate layer of
+`Modules/BuffReminders/Secure.lua`: a separate layer of
 `SecureActionButtonTemplate` buttons on UIParent, laid over the visual icons out
 of combat. The displays stay plain frames (Position Manager refuses protected
 frames). Left-click casts: self buffs on you; poisons, oils and stones on the
@@ -105,7 +105,7 @@ ends. Elixirs have no click.
 
 ## Making one
 
-`Modules/BuffRemindersCraft.lua`. Setting: **General** tab → **Reminders** → **Left-Click
+`Modules/BuffReminders/Craft.lua`. Setting: **General** tab → **Reminders** → **Left-Click
 Makes One** (on by default). Finished items always come first: the click only
 makes one when the reminder's own item (the hand's poison family, the stone you
 use, your last oil) is not in your bags. One per click; the next click applies
@@ -162,7 +162,7 @@ it to the weapon. Out of combat only.
 
 ## Choice menus and last used
 
-`Modules/BuffRemindersMenu.lua`. Every reminder with a choice (poison per hand,
+`Modules/BuffReminders/Menu.lua`. Every reminder with a choice (poison per hand,
 food, Shaman imbue per hand, weapon oil, Firestone/Spellstone, blessing,
 Paladin aura, aspect, Mage armor, demon, totem per element):
 
@@ -388,7 +388,7 @@ the page restores a bar's look.
 
 ### Glows
 
-`Core/IconKit.lua` (ported from ModeUI's Kit, same author) draws the glows on
+`Shared/Kit/IconKit.lua` (ported from ModeUI's Kit, same author) draws the glows on
 the addon's own frames: **Border Pulse** (the edge pulses), **PTG Glow** (a soft
 glow past the icon from four gradient strips), **Pixel** (lines run round the
 edge from one shared ticker, at most 30 times a second, only while one shows)
@@ -422,7 +422,7 @@ no preset; add it with **+**.)
 
 ## Custom bars
 
-`Modules/BuffRemindersCustom.lua` holds bars, placement, the editing API and the
+`Modules/BuffReminders/Custom.lua` holds bars, placement, the editing API and the
 list of reminders; the builder above is their editor. Without a custom bar the
 module works as before. Bars are per profile, so they travel with profile
 export and import; at most 8 bars with 12 reminders each.
