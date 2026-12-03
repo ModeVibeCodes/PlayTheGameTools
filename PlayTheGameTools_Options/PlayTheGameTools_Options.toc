@@ -3,7 +3,7 @@
 ## Notes: The Play The Game Tools settings window. Loads when you open it with /ptg; keeps no data of its own.
 ## IconTexture: Interface\AddOns\PlayTheGameTools\Media\Textures\AddonIcon.tga
 ## Author: Mode and Prox
-## Version: 0.4.1
+## Version: 0.5.0
 ## LoadOnDemand: 1
 ## Dependencies: PlayTheGameTools
 ## Group: PlayTheGameTools

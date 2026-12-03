@@ -1,4 +1,4 @@
-# Play The Game Tools 0.4.1 candidate testing
+# Play The Game Tools 0.5.0 candidate testing
 
 Settings sidebar regroup (grouped sidebar, Home, header search, Edit Mode,
 Optimizations, Animations): run `python tools/run_tests.py`, then the nine
@@ -71,7 +71,7 @@ time; start with A. Stop and report startup/errors/settings loss before continui
 
 ## A. Package and first startup
 
-Use the attached `PlayTheGameTools-0.4.1-forever.zip`, not GitHub's source archive.
+Use the attached `PlayTheGameTools-0.5.0-forever.zip`, not GitHub's source archive.
 Installation is a filesystem step, not a Play The Game Tools UI control. Close WoW, back up
 your existing Play The Game Tools addon folder and your own settings separately, and extract
 the ZIP into an isolated Forever test installation if available. Keep one
@@ -85,7 +85,7 @@ installation procedure instead of changing it manually.
    **Action:** Enable the candidate and log in; open `/ptg`.
    **Required state:** Candidate installed with game closed, fresh client start.
    **Confirmation:** AddOns metadata reports Play The Game Tools, author Mode and Prox, and version
-   0.4.1; configuration opens without a Lua error or wrong-edition message.
+   0.5.0; configuration opens without a Lua error or wrong-edition message.
 2. **Navigation:** `/ptg` → sidebar **Class Training** → **General** section → **Level Up Window** checkbox.
    **Action:** Record its current value, change it, reload using `/reload`, then
    reopen the same page. Restore your preferred value afterward.

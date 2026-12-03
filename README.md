@@ -1,6 +1,6 @@
 # Play The Game Tools
 
-**By Mode and Prox** · WoW Forever · Release 0.4.1
+**By Mode and Prox** · WoW Forever · Release 0.5.0
 
 Custom addon built for the Play The Game guild. It's a passion project, made
 for fun. Type `/ptg` in game to open it.
