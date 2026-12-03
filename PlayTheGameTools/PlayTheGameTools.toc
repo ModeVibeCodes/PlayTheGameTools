@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Title: Play The Game Tools
 ## Notes: Modular combat timer, automation and class training tools for WoW Forever.
+## IconTexture: Interface\AddOns\PlayTheGameTools\Media\Textures\AddonIcon.tga
 ## Author: Mode and Prox
 ## Version: 0.4.1
 ## SavedVariables: PTGToolsDB, ModeToolsDB

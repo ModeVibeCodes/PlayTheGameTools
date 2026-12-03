@@ -1,6 +1,7 @@
 ## Interface: 16001
-## Title: Play The Game Tools Options
+## Title: PTG Options
 ## Notes: The Play The Game Tools settings window. Loads when you open it with /ptg; keeps no data of its own.
+## IconTexture: Interface\AddOns\PlayTheGameTools\Media\Textures\AddonIcon.tga
 ## Author: Mode and Prox
 ## Version: 0.4.1
 ## LoadOnDemand: 1

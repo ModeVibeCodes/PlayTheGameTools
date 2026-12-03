@@ -19,13 +19,17 @@ for key, file in catalog.items():
     assert 'Media/Textures/' + file in media, f'{key} names a file that does not ship: {file}'
 
 # Every shipped file is catalogued or loaded by its file name (QuickActions,
-# SharedMedia and fonts are loaded by path). Unused media only adds weight.
+# SharedMedia and fonts are loaded by path; the AddOns-list icon by the TOC).
+# Unused media only adds weight.
 catalogued = {'Media/Textures/' + file for file in catalog.values()}
 source = '\n'.join(lua.values())
+toc = files['PlayTheGameTools.toc'].decode('utf-8-sig')
 for name in media:
     file = name.rsplit('/', 1)[1]
     by_path = re.search(r'(?:\\\\|/|")' + re.escape(file) + '"', source)
-    assert name in catalogued or by_path, f'shipped but never loaded: {name}'
+    by_toc = name.replace('/', chr(92)) in toc
+    assert name in catalogued or by_path or by_toc, f'shipped but never loaded: {name}'
+assert 'Media/Textures/AddonIcon.tga' in media and 'AddonIcon.tga' in toc, 'the AddOns-list icon ships and the TOC names it'
 
 logo = media['Media/Textures/Mode/Logo.tga']
 header = struct.unpack('<BBBHHBHHHHBB', logo[:18])
