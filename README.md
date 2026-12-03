@@ -80,7 +80,9 @@ This is the standalone public **Forever-only** source repository for the Play Th
 Game guild. Clone or fork [ModeVibeCodes/PlayTheGameTools](https://github.com/ModeVibeCodes/PlayTheGameTools).
 See [CONTRIBUTING.md](CONTRIBUTING.md) for branches and pull requests and
 [the development guide](docs/DEVELOPMENT.md) for tests, packaging and installation.
-All addon code is editable under `PlayTheGameTools/`; this checkout needs no other repository.
+[Architecture](docs/ARCHITECTURE.md) explains how the code is organised and which
+shared functions to use. The addon is `PlayTheGameTools/`; its settings window is the
+load-on-demand addon `PlayTheGameTools_Options/`. This checkout needs no other repository.
 There is no automatic synchronization with another checkout or live installation.
 
 ## Install
