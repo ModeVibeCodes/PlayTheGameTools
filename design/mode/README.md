@@ -1,5 +1,10 @@
 # mode material provenance
 
+Status (2026-12-02): the mode interface theme is retired. Of these sources
+only `Logo.png` still becomes a runtime file (`Media/Textures/Mode/Logo.tga`,
+the settings header logo, built by `tools/build_mode_textures.py`); Lato-Bold
+is no longer bundled. The other files below are kept as design provenance.
+
 Original editable Figma artwork created for Mode's Play The Game Tools theme,
 November 9, 2026. Copyright (c) 2026 Mode, MIT (repository LICENSE).
 The owner's dashboard reference informed spacing and hierarchy; none of its

@@ -13,7 +13,7 @@ assert re.search(r'eg-link-output-wowf at [0-9a-f]{40}', data), 'source commit r
 assert 'Changed:' in data, 'CC BY 4.0 change notice'
 classic = (ROOT / 'PlayTheGameTools/Modules/CityLabelsClassicData.lua').read_text(encoding='utf-8')
 assert re.search(r'cmangos/classic-db\)\n-- at [0-9a-f]{40}', classic) and 'GPL-3.0' in classic and 'Changed:' in classic
-for path in ('THIRD_PARTY_NOTICES.md', 'PlayTheGameTools/THIRD_PARTY_NOTICES.md'):
+for path in ('THIRD_PARTY_NOTICES.md',):  # the shipped notice (builder and packager)
     notices = (ROOT / path).read_text(encoding='utf-8')
     assert 'Efficient Games' in notices and 'CC BY 4.0' in notices, path
     assert 'CMaNGOS classic-db' in notices and 'GPL-3.0' in notices, path

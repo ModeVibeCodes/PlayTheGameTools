@@ -4,7 +4,7 @@
 ## Author: Mode and Prox
 ## Version: 0.4.1
 ## SavedVariables: PTGToolsDB, ModeToolsDB
-## OptionalDeps: LibSharedMedia-3.0, SharedMedia, SharedMedia_MyMedia, Kiratank_SharedMedia, atrocityMedia, NorthernSkyRaidTools, LibCustomGlow-1.0, Auctionator
+## OptionalDeps: LibSharedMedia-3.0, SharedMedia, SharedMedia_MyMedia, Kiratank_SharedMedia, atrocityMedia, NorthernSkyRaidTools, Auctionator
 ## X-PlayTheGameTools-Edition: Forever
 ## X-License: GPL-3.0-only (bundled distribution; original MIT grants retained)
 ## X-Curse-Project-ID: 1790980
@@ -30,12 +30,9 @@ Core\MediaCatalog.lua
 Core\MediaDiscovery.lua
 Core\GlobalSettings.lua
 Core\Feedback.lua
-Core\AlertEffects.lua
 Core\PreviewStates.lua
 Core\Border.lua
-Core\Glow.lua
 Core\IconKit.lua
-Core\ContextualAlertDisplay.lua
 Core\PositionHighlights.lua
 Config\Theme.lua
 Modules\Foundation.lua
@@ -111,7 +108,6 @@ Config\ModeLayout.lua
 Config\Previews.lua
 Config\Search.lua
 Config\Select.lua
-Config\GlowControls.lua
 Config\Developer.lua
 Config\Profiles.lua
 Config\GlobalSettings.lua

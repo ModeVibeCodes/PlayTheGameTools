@@ -80,34 +80,6 @@ module.CreateConfigPage = function(self, parent)
         end
         page.diagnosticToggle = toggle
     end,true)
-    -- Included diagnostics follow the package boundary, not disabled module defaults.
-    if not addon.Edition or addon.Edition.name ~= "Forever" then
-    Group("Party Cooldowns — Live Diagnostics",function()
-        addon:CreatePartyCooldownDiagnostics(page)
-        local note=W.Label(page:Row("Automatic Reports",64),"Use Mythic+ → Party Cooldowns → General → Session Diagnostics for automatic run reports. Controls below are advanced manual snapshots and isolated tests.",nil,0,-4,370,T.muted)
-        note:SetWordWrap(true)
-    end,true,{["Party Cooldown Diagnostics"]=true})
-    Group("Party Cooldowns — Recovery Experiments",function()
-        addon:CreateExperimentalBarkskinRecovery(page)
-        addon:CreateExperimentalAuraSensor(page)
-    end,false,{["Experimental Continuous Recovery — Phase 8.21"]=true})
-    Group("Party Cooldowns — Visual Prototypes",function()
-        addon:CreateExperimentalMovingVeil(page)
-        addon:CreateExperimentalAuraBorder(page)
-        addon:CreateBarkskinMovingVeil(page)
-    end)
-    Group("Legacy & Historical Tests",function()
-        addon:CreateExperimentalBrewRecovery(page)
-        addon:CreateExperimentalEncodedGray(page)
-    end)
-    Group("Other Module Diagnostics",function()
-        addon:CreateInterruptDiagnostics(page)
-        addon:CreateDungeonCastsDiagnostics(page)
-        addon:CreateAutomationDiagnostics(page)
-        addon:CreateLootChoiceDiagnostics(page)
-        if addon.CreateRacialAwarenessDiagnostics then addon:CreateRacialAwarenessDiagnostics(page) end
-    end)
-    end
     page:Finish()
     return page
 end

@@ -1,30 +1,12 @@
 local _, addon = ...
 
 local SCHEMA_VERSION = 1
+-- Defaults for the parts of the profile owned outside a module's own
+-- Initialize. Unknown saved keys (older or retired features) are kept as is.
 local defaults = {
     schemaVersion = SCHEMA_VERSION,
-    developer = { interruptLogging = false },
+    developer = {},
     modules = {
-        InterruptTracker = {
-            enabled = false, visibility = "party", includePlayer = true, hideUnavailable = false, approximation = true,
-            excludeHealers = true, blacklist = {},
-            partyPlacement = "below", matchAnchorWidth = false,
-            appearance = { font = "game", fontMedia = "", fontSize = 12, outline = false,
-                showIcon = true, showName = true, showText = true, showBar = true, showBackground = true,
-                iconSize = 20, iconGap = 4, rowHeight = 24, rowSpacing = 3, scale = 1,
-                barBorderStyle = "none", barBorderSize = 1, barBorderOpacity = 1, barBorderColor = {1,1,1},
-                iconBorderStyle = "none", iconBorderSize = 1, iconBorderOpacity = 1, iconBorderColor = {1,1,1},
-                barWidth = 270, barTexture = "default", barColorMode = "custom", barColor = { 128/255,239/255,128/255 },
-                growth = "down", showReady = true, nameClassColor = true, nameColor = { 1,1,1 },
-                cooldownBarMode = "normal", cooldownBarColor = {201/255,84/255,84/255},
-                customCooldownText = false, cooldownTextColor = {201/255,84/255,84/255},
-                textColor = { 1, 1, 1 }, backgroundColor = { 28 / 255, 38 / 255, 53 / 255 }, backgroundOpacity = 0.6 },
-        },
-        battleRez = {
-            enabled = false, visibility = "encounter", hideUnavailable = true, showRecharge = true, showMax = true,
-            appearance = { format = "maximum", font = "game", fontMedia = "", fontSize = 20, outline = false,
-                textColor = { 1, 1, 1 }, backgroundColor = { 28 / 255, 38 / 255, 53 / 255 }, backgroundOpacity = 0.4, scale = 1 },
-        },
         combatTimer = {
             enabled = false, position = { x = 0, y = -240, target = "screen", placement = "center" },
             appearance = {
@@ -34,19 +16,13 @@ local defaults = {
             },
             locked = true, showOutOfCombat = false,
         },
+        foreverAutomation = { enabled = false, autoLoot = false,
+            autoAccept = true, autoTurnIn = true, bypassModifier = "shift",
+            sellJunk = true, sellGrayEquipment = false, repair = true, maxRepairCostPercent = 35 },
     },
     window = { x = 0, y = 0, theme = "blizzard" },
+    globalMedia = { font = "game", texture = "default", border = "thin", overrides = {} },
 }
-if addon.Edition and addon.Edition.name == "Forever" then
-    -- Only supported modules receive defaults; retain dormant Retail/unknown keys.
-    defaults = { schemaVersion = SCHEMA_VERSION, developer = {},
-        modules = { combatTimer = defaults.modules.combatTimer,
-            foreverAutomation = { enabled = false, autoLoot = false,
-                autoAccept = true, autoTurnIn = true, bypassModifier = "shift",
-                sellJunk = true, sellGrayEquipment = false, repair = true, maxRepairCostPercent = 35 } }, window = { x = 0, y = 0, theme = "blizzard" } }
-end
-
-defaults.globalMedia = {font = "game", texture = "default", border = "thin", overrides = {}}
 
 -- Fill missing keys only; retain unknown keys for future migrations.
 local function ApplyDefaults(target, source, path)

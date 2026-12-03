@@ -27,13 +27,14 @@ Naowh Forever fast-loot behavior was inspected as a reference; its original code
 
 ## Play The Game Tools
 
-Lato-Regular.ttf and Lato-Bold.ttf are unmodified Lato font software, Copyright
+Lato-Regular.ttf is unmodified Lato font software, Copyright
 (c) 2010–2014 tyPoland Lukasz Dziedzic, SIL Open Font License 1.1, reserved font
 name Lato. Full terms: LICENSES/Lato-OFL.txt. Pinned source, hashes and Figma
 design provenance: design/mode/README.md. Font terms remain separate from the
 addon distribution license. The original mode Figma Surface/Border/Selection
-artwork and its RGBA TGA conversions are Copyright (c) 2026 Mode, MIT.
-The mode header also uses the addon owner's supplied PTG logo, with an ImageGen
+artwork in design/mode/ is Copyright (c) 2026 Mode, MIT; the addon no longer
+ships its runtime conversions.
+The settings header uses the addon owner's supplied PTG logo, with an ImageGen
 transparent-background derivative and a downsampled runtime copy. It is branding
 artwork, distinct from the Figma control materials; see design/mode/README.md.
 
