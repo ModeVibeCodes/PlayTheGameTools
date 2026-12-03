@@ -411,6 +411,7 @@ function addon:CreateConfig()
         local current = selected and pages[selected]
         if current and current:IsShown() then current:Layout() end
     end
+    self.ReloadManager:OnChange(function() self:RefreshReloadBanner() end)
 
     notice.dismissButton:SetScript("OnClick", function() self.StyleReset:Dismiss() end)
     function self:RefreshStyleNotice()
@@ -508,7 +509,19 @@ function addon:CreateConfig()
     end
     window:RegisterEvent("UI_SCALE_CHANGED")
     window:RegisterEvent("DISPLAY_SIZE_CHANGED")
-    window:SetScript("OnEvent", function()
+    -- Settings never stay open into a fight; OnHide closes its pop-outs.
+    window:RegisterEvent("PLAYER_REGEN_DISABLED")
+    window:RegisterEvent("PLAYER_REGEN_ENABLED")
+    window:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_REGEN_DISABLED" then
+            self:FinishWindowInteraction()
+            window:Hide()
+            return
+        elseif event == "PLAYER_REGEN_ENABLED" then
+            if window.boundsPending then self:UpdateWindowBounds() end
+            if self.searchPending and window:IsShown() then self:RefreshSettingsSearch() end
+            return
+        end
         self:FinishWindowInteraction(); self:UpdateWindowBounds()
         if self.UpdateModulePreviewBounds then self:UpdateModulePreviewBounds() end
         if self.EditMode then self.EditMode:ViewportChanged() end
@@ -541,29 +554,10 @@ function addon:CreateConfig()
     self:UpdateWindowBounds(true)
 end
 
--- Developer Mode is not in the sidebar; /ptg dev opens its page.
-function addon:OpenDeveloperPage()
-    local id
-    for _, moduleID in ipairs(self.moduleOrder) do
-        if self.modules[moduleID].developer then id = moduleID; break end
-    end
-    if not id then return false end
-    if self.editMode then self:SetEditMode(false) end
-    if not self.configWindow then self:CreateConfig() end
-    self.configWindow:Show()
-    self:SelectConfigPage(id)
-    return true
-end
-
+-- Opening, toggling and /ptg live in Core/Settings.lua, the gameplay side.
 function addon:NotifyConfigClosed()
     for _, module in pairs(self.modules) do
         if module.OnConfigClosed then module:OnConfigClosed() end
     end
-    self.ReloadManager:OnWindowClosed()
-end
-
-function addon:ToggleConfig()
-    if self.editMode then self:SetEditMode(false); return end
-    if not self.configWindow then self:CreateConfig() end
-    self.configWindow:SetShown(not self.configWindow:IsShown())
+    if self.ReloadManager:OnWindowClosed() then self:ShowReloadPrompt() end
 end

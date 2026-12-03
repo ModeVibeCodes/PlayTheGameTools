@@ -46,7 +46,7 @@ function M:SetModifier(value)
     if not Plain(value) or type(value) ~= "string" or not modifiers[value] then return false end
     self.db.bypassModifier = value
     if self.questSession then self.questSession.paused = true end
-    if addon.RefreshConfig then addon:RefreshConfig() end
+    addon:RefreshSettings()
     return true
 end
 

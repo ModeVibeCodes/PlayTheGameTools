@@ -14,10 +14,7 @@ end
 -- Scrolls the Class Training settings page to a section; the ability lists are in the window.
 function M:OpenTraining(section)
     if not self:OutsideCombat() then return end
-    if not addon.configWindow or not addon.configWindow:IsShown() then addon:ToggleConfig() end
-    addon:SelectConfigPage("foreverClassTraining")
-    local page=addon.configWindow and addon.configWindow.pages.foreverClassTraining
-    if page and section then page:ShowSection(section) end
+    addon:OpenSettings("foreverClassTraining",section)
 end
 
 function M:CreateShortcut()

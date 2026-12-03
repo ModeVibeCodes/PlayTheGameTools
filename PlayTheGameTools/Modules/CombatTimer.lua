@@ -4,6 +4,7 @@ local timer = {
     title = "Combat Timer",
     category = "combat",
     description = "Player combat time. A fight already underway is timed from activation.",
+    configDescription = "Displays elapsed time while you are in combat.",
     defaultEnabled = false,
     supportsAnchoring = true,
 }
@@ -57,7 +58,7 @@ function timer:SetAppearance(key, value)
     if layout then self:StopDragging() end
     self.db.appearance[key] = value
     self:ApplyAppearance(layout)
-    if addon.RefreshConfig then addon:RefreshConfig() end
+    addon:RefreshSettings()
     return true
 end
 
@@ -78,7 +79,8 @@ function timer:UpdatePresentationLayer()
     if InCombat() then self.layerPending = true; return end
     local elevated = self.preview or self.editing
     self.frame:SetFrameStrata(elevated and "DIALOG" or "MEDIUM")
-    local level = addon.configWindow and addon.configWindow:GetFrameLevel() or self.normalFrameLevel
+    local window = addon:SettingsWindow()
+    local level = window and window:GetFrameLevel() or self.normalFrameLevel
     self.frame:SetFrameLevel(elevated and level + 20 or self.normalFrameLevel)
     self.layerPending = false
 end
@@ -94,8 +96,7 @@ end
 
 -- Reuse the existing presentation sample on the owned display; clock logic stays unchanged.
 function timer:SetTestDisplay(enabled)
-    if enabled and (not self.active or InCombat() or addon.editMode or not addon.configWindow
-        or not addon.configWindow:IsShown() or addon.configWindow.selectedPage~=self.id) then return false end
+    if enabled and (not self.active or InCombat() or addon.editMode or addon:SettingsPage()~=self.id) then return false end
     self.testing=enabled
     self:SetPreviewMode(enabled or addon.editMode)
     if addon.RefreshModulePreviewLayout then addon:RefreshModulePreviewLayout() end
@@ -142,7 +143,7 @@ function timer:UpdateVisibility()
     self.frame:EnableMouse(self.placement == true)
     self:SetEditHighlight(addon.EditMode.selected == self.id, addon.EditMode.highlights)
     self.frame:SetShown(self.active and (self.running or self.preview or self.editing or self.db.showOutOfCombat) or false)
-    if addon.RefreshConfig then addon:RefreshConfig() end
+    addon:RefreshSettings()
 end
 
 function timer:OnConfigClosed()
@@ -299,3 +300,9 @@ function timer:OnDisable()
 end
 
 addon:RegisterModule("combatTimer", timer)
+
+-- Sample states for the settings preview and Edit Mode (Core/PreviewStates.lua).
+addon.PreviewStates:Register("combatTimer",{
+    states={{id="default",label="Normal Preview"},{id="running",label="Running Timer"},{id="inactive",label="Inactive Timer"}},previewAnimated="running",animated={running=true},
+    sample=function(mode,elapsed) return mode=="running" and math.floor(84+elapsed) or 0 end,
+})

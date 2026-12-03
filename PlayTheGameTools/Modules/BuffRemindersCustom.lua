@@ -329,7 +329,7 @@ function M:SetBarLook(id,which,key,value)
     bar[which][key]=value
     self.fitCache=nil
     self:Update()
-    if addon.RefreshConfig then addon:RefreshConfig() end
+    addon:RefreshSettings()
     return true
 end
 function M:BarEverywhere(bar)
@@ -692,7 +692,7 @@ function M:SetSlotOption(key,field,value)
         self.db.slots[key]=next(slot) and slot or nil
         self.fitCache=nil
         self:Update()
-        if addon.RefreshConfig then addon:RefreshConfig() end
+        addon:RefreshSettings()
         return true
     end
     return (self:EditCustom(function(_,db)

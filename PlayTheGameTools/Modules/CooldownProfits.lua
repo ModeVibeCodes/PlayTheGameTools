@@ -59,7 +59,7 @@ function M:SetOption(key,value)
     else return false end
     self.db[key]=value
     self:Changed()
-    if addon.RefreshConfig then addon:RefreshConfig() end
+    addon:RefreshSettings()
     return true
 end
 

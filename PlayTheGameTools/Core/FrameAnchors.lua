@@ -21,7 +21,7 @@ function F:SafeFrame(frame)
         if not Plain(node) or depth>16 then return false end
         if visited[node] then return true end
         visited[node]=true;count=count+1
-        if count>64 or PM.frames[node] or node==addon.configWindow or node==addon.editWindow or node==addon.previewPopout or node==self.picker then return false end
+        if count>64 or PM.frames[node] or addon:IsSettingsFrame(node) or node==self.picker then return false end
         if not Geometry(node) then return false end
         if node==UIParent then return true end
         local ok,parent=pcall(function() return node:GetParent() end)
@@ -105,7 +105,7 @@ function F:Start(id,callback)
                 local ok=PM:ChangeTarget(self.elementId,target)
                 local notify=self.callback;self:Stop()
                 if notify then notify(ok,target) end
-                if addon.RefreshConfig then addon:RefreshConfig() end
+                addon:RefreshSettings()
             end
         end)
     end

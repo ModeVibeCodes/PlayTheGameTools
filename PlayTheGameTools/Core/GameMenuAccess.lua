@@ -24,8 +24,7 @@ local function InstallMenuAccess()
         local button=owner:AddButton("|cff50c8bdPlay The Game Tools|r",function()
             if not addon.initialized or not OutsideCombat() then return end
             HideUIPanel(owner)
-            if addon.editMode then addon:SetEditMode(false) end
-            if not addon.configWindow or not addon.configWindow:IsShown() then addon:ToggleConfig() end
+            addon:OpenSettings()
         end)
         -- Keep native layout, controller traversal and narration in the same order.
         if type(owner.buttons)=="table" and owner.buttons[#owner.buttons]==button then

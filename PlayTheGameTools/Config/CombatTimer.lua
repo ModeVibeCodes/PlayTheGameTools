@@ -129,7 +129,6 @@ function addon:CreateCombatTimerOptions(parent)
     return self:CreateTimerOptions(parent, self.modules.combatTimer)
 end
 
-addon.modules.combatTimer.configDescription = "Displays elapsed time while you are in combat."
 addon.modules.combatTimer.CreateConfigPage = function(_, parent)
     return addon:CreateCombatTimerOptions(parent)
 end
@@ -165,8 +164,3 @@ addon.modules.combatTimer.CreateConfigPreview = function(timer, parent)
     return addon:CreateTimerConfigPreview(timer, parent)
 end
 
--- Register with the timer's page, so editions need no unrelated simulation services.
-addon.PreviewStates:Register("combatTimer",{
-    states={{id="default",label="Normal Preview"},{id="running",label="Running Timer"},{id="inactive",label="Inactive Timer"}},previewAnimated="running",animated={running=true},
-    sample=function(mode,elapsed) return mode=="running" and math.floor(84+elapsed) or 0 end,
-})

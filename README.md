@@ -59,7 +59,7 @@ modules. The project display name is Play The Game Tools; the addon is named Pla
   houses, inns, flight masters and more, with faction, size and name options.
   Locations: Efficient Games data (CC BY 4.0), with Classic positions from CMaNGOS
   classic-db (GPL-3.0) filling gaps; see [Map Labels](docs/CITY_LABELS.md).
-- **Guild:** opt-in; **Open Guild** (or `/ptgr` for Recruit) opens one Guild
+- **Guild:** opt-in; **Open Guild** (or the Guild icon on the Quick Action Keyring) opens one Guild
   window with two tabs. **Roster** totals each class, lists every guild member
   by class with levels, an online marker and hover details, plus a search
   (name, class, race, zone, rank, notes or level) and Class/Status filters, and

@@ -15,7 +15,7 @@ end
 function addon:RefreshDisplayModes()
     for _, id in ipairs(self.moduleOrder) do self:SyncModuleDisplayModes(self.modules[id]) end
     if self.EditMode then self.EditMode:RefreshElements() end
-    if self.RefreshConfig then self:RefreshConfig() end
+    self:RefreshSettings()
 end
 
 local function CanEnterMode(enabled)
@@ -40,6 +40,8 @@ function addon:SetEditMode(enabled)
     if not CanEnterMode(enabled) then return false end
     if self.editMode == enabled then return true end
     if enabled then
+        -- The Edit Mode bar is part of the settings code.
+        if not self:LoadSettings() then return false end
         self.editMode = true
         self:RefreshDisplayModes()
         self:BeginEditWorkspace()
@@ -67,20 +69,17 @@ function addon:InitializeDisplayModes()
     events:RegisterEvent("PLAYER_REGEN_DISABLED")
     events:RegisterEvent("PLAYER_REGEN_ENABLED")
     events:SetScript("OnEvent", function(_, event)
+        -- The settings window closes itself and its pop-outs on combat
+        -- (Config/Window.lua); dropdown menus can also belong to gameplay windows.
         if event == "PLAYER_REGEN_DISABLED" then
             if self.FrameAnchors then self.FrameAnchors:Stop() end
             if self.PreviewStates then self.PreviewStates:StopAll() end
             self:ResetDisplayModes()
-            if self.FinishWindowInteraction then self:FinishWindowInteraction() end
-            if self.CloseTimerColorPicker then self:CloseTimerColorPicker() end
             if self.CloseFontDropdown then self:CloseFontDropdown() end
-            if self.CloseModulePreview then self:CloseModulePreview() end
         else
             if self.Positioning then self.Positioning:Refresh() end
-            if self.configWindow and self.configWindow.boundsPending then self:UpdateWindowBounds() end
             if self.Media and self.Media.pending then self.Media:RefreshFonts() end
             if self.Media and self.Media.borderPending then self.Media:RefreshBorders() end
-            if self.searchPending and self.configWindow and self.configWindow:IsShown() then self:RefreshSettingsSearch() end
         end
         for _, id in ipairs(self.moduleOrder) do
             local module = self.modules[id]

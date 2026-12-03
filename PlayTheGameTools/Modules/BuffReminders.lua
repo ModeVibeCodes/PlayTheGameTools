@@ -55,7 +55,7 @@ function M:SetGroupOption(group,key,value)
     if type(value)=="table" then value={value[1],value[2],value[3]} end
     if not Valid(self,function(db) db[group][key]=value end) then return false end
     -- Look changes come from Layout sliders: redraw only, no new read.
-    if group=="look" or group=="watchLook" then self:Update();if addon.RefreshConfig then addon:RefreshConfig() end;return true end
+    if group=="look" or group=="watchLook" then self:Update();addon:RefreshSettings();return true end
     self:Changed();return true
 end
 function M:SetBuff(key,value) return self:SetGroupOption("buffs",key,value) end
@@ -64,7 +64,7 @@ function M:Changed()
     self:Update(true)
     if self.ApplyStyle then self:ApplyStyle() end
     if self.SyncEditElements then self:SyncEditElements() end
-    if addon.RefreshConfig then addon:RefreshConfig() end
+    addon:RefreshSettings()
 end
 
 -- Class, spells and resources ---------------------------------------------
@@ -1018,7 +1018,7 @@ function M:Dismiss(key)
     self:Update()
     return true
 end
-function M:RestoreDismissed() self.dismissed={};self:Update();if addon.RefreshConfig then addon:RefreshConfig() end end
+function M:RestoreDismissed() self.dismissed={};self:Update();addon:RefreshSettings() end
 -- True when every key of a slot ("a" or "a,b,c") is dismissed.
 function M:AllDismissed(keys)
     local any=false

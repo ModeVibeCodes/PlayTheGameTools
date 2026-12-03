@@ -172,7 +172,7 @@ function G:SetOption(key,value)
     if key=="fastLoot" then self:ConfigureLoot() end
     if key=="slashReload" or key=="slashKeybind" then self:ApplyShortcuts() end
     self:Apply()
-    if addon.configWindow then addon:RefreshConfig() end
+    addon:RefreshSettings()
     return true
 end
 function G:ConfigureLoot()

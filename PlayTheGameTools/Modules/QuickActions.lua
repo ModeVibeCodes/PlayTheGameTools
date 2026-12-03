@@ -569,9 +569,7 @@ end
 
 function Q:OpenSettings()
     if not OutsideCombat() then return false end
-    if not addon.configWindow or not addon.configWindow:IsShown() then addon:ToggleConfig() end
-    addon:SelectConfigPage("quickActions")
-    return true
+    return addon:OpenSettings("quickActions")
 end
 
 function Q:AddAction(id,spec)
