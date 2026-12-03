@@ -3,7 +3,7 @@
 ## Notes: Modular combat timer, automation and class training tools for WoW Forever.
 ## IconTexture: Interface\AddOns\PlayTheGameTools\Media\Textures\AddonIcon.tga
 ## Author: Mode and Prox
-## Version: 0.4.1
+## Version: 0.5.0
 ## SavedVariables: PTGToolsDB, ModeToolsDB
 ## OptionalDeps: LibSharedMedia-3.0, SharedMedia, SharedMedia_MyMedia, Kiratank_SharedMedia, atrocityMedia, NorthernSkyRaidTools, Auctionator
 ## X-PlayTheGameTools-Edition: Forever
