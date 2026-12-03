@@ -7,3 +7,5 @@ local M={title="Threat Meter",category="combat",defaultEnabled=false,
     configDescription="Threat on your current target for you and your group, with optional pets."}
 addon.ThreatMeter=M
 addon:RegisterModule("threatMeter",M)
+-- Saved settings check (Shared/Profiles/Validation.lua).
+function M.ValidateProfile(db) M.Initialize(db) end

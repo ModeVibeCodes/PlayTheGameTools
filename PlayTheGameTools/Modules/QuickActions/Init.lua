@@ -12,3 +12,5 @@ local Q={title="Quick Action Keyring",category="utility",defaultEnabled=true,
     openLabel="Preview Keyring",actions={},count=0,visible={}}
 addon.QuickActions=Q
 addon:RegisterModule("quickActions",Q)
+-- Saved settings check (Shared/Profiles/Validation.lua).
+function Q.ValidateProfile(db,modules) Q.Initialize(db,modules) end

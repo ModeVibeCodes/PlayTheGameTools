@@ -58,9 +58,8 @@ SETTINGS_ALLOWED = {
     'Modules/CombatTimer/Driver.lua': 8,
 }
 
-CORE_ALLOWED = {
-    'Shared/Profiles/Validation.lua': 25,
-}
+# Reached zero when modules took over their profile validation hooks.
+CORE_ALLOWED = {}
 
 # Shared helpers live in Shared/Runtime/Core.lua (Edition.lua runs before it).
 HELPER_HOMES = {'Shared/Runtime/Core.lua', 'Shared/Runtime/Edition.lua'}

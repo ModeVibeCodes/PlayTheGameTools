@@ -13,3 +13,5 @@ local M={title="Cooldown Profits",category="professions",defaultEnabled=false,op
     configDescription="Ranks your profession cooldowns, like transmutes and Mooncloth, by the gold they earn a day at auction house prices."}
 addon.CooldownProfits=M
 addon:RegisterModule("cooldownProfits",M)
+-- Saved settings check (Shared/Profiles/Validation.lua).
+function M.ValidateProfile(db) M.Initialize(db) end

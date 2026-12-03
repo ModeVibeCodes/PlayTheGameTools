@@ -5,3 +5,5 @@ local M = { title = "Experience Bar", category = "questingLeveling", defaultEnab
     description = "Experience, rested pool, total quest log rewards and session progress.", supportsAnchoring = true }
 addon.EnhancedExperienceBar = M
 addon:RegisterModule("enhancedExperienceBar", M)
+-- Saved settings check (Shared/Profiles/Validation.lua).
+function M.ValidateProfile(db) M.Initialize(db) end

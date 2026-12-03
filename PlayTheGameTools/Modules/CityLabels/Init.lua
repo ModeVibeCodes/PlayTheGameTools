@@ -10,3 +10,5 @@ local M={title="Map Labels",category="utility",defaultEnabled=false,
     configDescription="Trainers, banks, inns, flight masters and other services labeled on your world map."}
 addon.CityLabels=M
 addon:RegisterModule("cityLabels",M)
+-- Saved settings check (Shared/Profiles/Validation.lua).
+function M.ValidateProfile(db) M.Initialize(db) end

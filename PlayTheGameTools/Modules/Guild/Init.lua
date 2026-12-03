@@ -27,3 +27,5 @@ addon:RegisterModule("foreverRecruitment",M)
 -- Retired module IDs whose saved tables stay in profiles; imports may carry them.
 addon.retiredModules=addon.retiredModules or {}
 addon.retiredModules.foreverGuildRoster="foreverRecruitment"
+-- Saved settings check (Shared/Profiles/Validation.lua).
+function M.ValidateProfile(db,modules) M.AdoptRoster(db,modules);M.Initialize(db) end

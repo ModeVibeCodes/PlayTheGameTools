@@ -11,3 +11,5 @@ local M={title="Trinket Swap",category="combat",defaultEnabled=false,
     searchAliases={"trinket","trinkets","swap trinkets","equip trinket","trinket menu"}}
 addon.TrinketSwap=M
 addon:RegisterModule("trinketSwap",M)
+-- Saved settings check (Shared/Profiles/Validation.lua).
+function M.ValidateProfile(db) M.Initialize(db) end

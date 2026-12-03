@@ -5,3 +5,5 @@ local M={title="Profession & Food Bars",category="professions",defaultEnabled=fa
     configDescription="Movable profession shortcuts and an out-of-combat food bar."}
 addon.ForeverQuickAccess=M
 addon:RegisterModule("foreverQuickAccess",M)
+-- Saved settings check (Shared/Profiles/Validation.lua).
+function M.ValidateProfile(db) addon.ForeverQuickAccessData.Initialize(db) end

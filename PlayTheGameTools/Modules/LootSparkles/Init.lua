@@ -8,3 +8,5 @@ local M = {title="Loot Sparkles", category="questingLeveling", defaultEnabled=fa
     configDescription="Sparkles over things you can loot or gather in the world."}
 addon.LootSparkles = M
 addon:RegisterModule("lootSparkles", M)
+-- Saved settings check (Shared/Profiles/Validation.lua).
+function M.ValidateProfile(db) M.Initialize(db) end

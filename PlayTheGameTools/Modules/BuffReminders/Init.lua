@@ -17,3 +17,5 @@ addon:RegisterModule("buffReminders",M)
 -- stays in profiles, unread after the one-time adoption, and old exports import.
 addon.retiredModules=addon.retiredModules or {}
 addon.retiredModules.foreverRogue="buffReminders"
+-- Saved settings check (Shared/Profiles/Validation.lua).
+function M.ValidateProfile(db,modules) D.AdoptRogue(db,modules);D.Initialize(db) end
