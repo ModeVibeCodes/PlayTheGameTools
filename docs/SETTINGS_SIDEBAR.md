@@ -68,12 +68,12 @@ works for later Lua changes.
 | Piece | Where |
 | --- | --- |
 | Groups (id, title, icon, order) | `Shared/Runtime/Categories.lua`; each module's `category` |
-| Sidebar tree, sockets, folds, lit path | `Config/Navigation.lua` (`addon:CreateNavigation`) |
+| Sidebar tree, sockets, folds, lit path | `PlayTheGameTools_Options/Framework/Navigation.lua` (`addon:CreateNavigation`) |
 | One OnUpdate tween driver, Animations switch | `Shared/Kit/Motion.lua` (`addon.Motion`, `addon:AnimationsEnabled`) |
-| Shell, header, page entrance, remembered page | `Config/Window.lua` |
-| Header search and results list | `Config/Search.lua` |
-| Home | `Config/Home.lua`, `addon.WHATS_NEW` |
-| Optimizations | `Modules/Optimizations/Init.lua`, `Config/Optimizations.lua`, `Shared/Runtime/GlobalSettings.lua` (`G:Active`, `G:Refresh`) |
+| Shell, header, page entrance, remembered page | `PlayTheGameTools_Options/Framework/Window.lua` |
+| Header search and results list | `PlayTheGameTools_Options/Framework/Search.lua` |
+| Home | `PlayTheGameTools_Options/Framework/Home.lua`, `addon.WHATS_NEW` |
+| Optimizations | `Modules/Optimizations/Init.lua`, `PlayTheGameTools_Options/Modules/Optimizations/Settings.lua`, `Shared/Runtime/GlobalSettings.lua` (`G:Active`, `G:Refresh`) |
 | Font and Texture defaults | `Shared/Media/Media.lua` (`GlobalStyle`, `DefaultDisplayFont`, `SetGlobalStyle`) |
 | Icons and socket art | `tools/build_nav_textures.py` → `Media/Textures/Navigation/*.tga`, sources in `design/navigation/*.svg` |
 

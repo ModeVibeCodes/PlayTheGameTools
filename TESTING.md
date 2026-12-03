@@ -210,7 +210,7 @@ Guild Roster and Guild Recruitment are one module, **Guild**: one sidebar entry,
 one switch, and one Guild window with **Roster** and **Recruit** tabs. Run
 `python tests/guild.py` and `python tests/guild_roster.py` with smoke/build. Mocks
 establish neither native member data nor Who, whisper or invite behavior. One new
-file (`Config/ForeverGuild.lua`) is in the TOC: restart the client once.
+file (`PlayTheGameTools_Options/Modules/Guild/Settings.lua`) is in the TOC: restart the client once.
 
 | Check | Navigation | Action | Required state | Confirmation |
 | --- | --- | --- | --- | --- |
@@ -350,7 +350,7 @@ settings, old profile strings and the freed keybinding (mock only). The TOC and
 Run `python tests/gameplay_split.py`, `python tests/campfire_monitor.py`,
 `python tests/loot_sparkles.py`, `python tests/city_labels.py` and
 `python tests/global_settings.py`. These are mock checks. A new TOC file
-(`Config/Chips.lua`) was added: restart the client once, then use `/reload` OOC.
+(`PlayTheGameTools_Options/Framework/Chips.lua`) was added: restart the client once, then use `/reload` OOC.
 Do S1 first on your existing settings, before changing any switch.
 
 | Check | Navigation | Action | Required state | Confirmation |
@@ -378,7 +378,7 @@ not a detected inventory of objects at a nearby camp. Screenshots: pending.
 ## Buff Reminders
 
 Run `python tests/buff_reminders.py` with the full suite. New TOC files
-(`Modules/BuffReminders*.lua`, `Config/BuffReminders.lua`): restart the client
+(`Modules/BuffReminders*.lua`, `PlayTheGameTools_Options/Modules/BuffReminders/Settings.lua`): restart the client
 once, then `/reload` OOC. The module is off by default; turn it on from sidebar
 **Buff Reminders**. Mock checks only; use the
 [in-game checklist](docs/BUFF_REMINDERS.md#in-game-checks) (B1–B63). Custom bars: `python tests/buff_reminders_custom.py`; checks B36–B47. Reminder bar builder, Bar Default and the new reminders: `python tests/buff_reminders_builder.py`; checks B48–B63 (new TOC files: restart the client first).

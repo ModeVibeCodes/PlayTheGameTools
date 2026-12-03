@@ -9,7 +9,10 @@
 2. Shared/ must not name a module's table (addon.BuffReminders,
    addon.modules.combatTimer, ...); modules plug into Shared, not the other
    way round. Same ratchet: CORE_ALLOWED may only go down.
-3. Files over LINE_BUDGET lines are listed for information only.
+3. Every file of the settings addon (PlayTheGameTools_Options) starts with
+   `local addon = select(2, ...).addon`: it works on the main addon's table,
+   handed over by Framework/Bootstrap.lua, and reaches nothing else.
+4. Files over LINE_BUDGET lines are listed for information only.
 
 The allowances record the state on main when this test was added; the
 restructure removes them step by step.
@@ -19,6 +22,8 @@ import re
 import sys
 
 ADDON = Path(__file__).resolve().parents[1] / 'PlayTheGameTools'
+OPTIONS = ADDON.parent / 'PlayTheGameTools_Options'
+OPTIONS_HEADER = 'local addon = select(2, ...).addon'
 RUNTIME_DIRS = ('Shared', 'Modules')
 CORE_DIRS = ('Shared',)
 SKIP = ()
@@ -26,7 +31,7 @@ SKIP = ()
 GATEWAY = {'Shared/Runtime/Settings.lua'}
 LINE_BUDGET = 400
 
-# Functions and frames the settings window defines (Config/Window.lua and the
+# Functions and frames the settings addon defines (Framework/Window.lua and the
 # pages, search, previews, Edit Mode window and reload prompt it drives).
 SETTINGS_API = (
     'configWindow', 'editWindow', 'previewPopout',
@@ -123,9 +128,15 @@ def main():
             core_counts[name] = len(found)
     problems += ratchet('module table named from Shared', core_counts, CORE_ALLOWED)
 
+    options = {p.relative_to(OPTIONS).as_posix(): p.read_text(encoding='utf-8-sig') for p in sorted(OPTIONS.rglob('*.lua'))}
+    for name, text in options.items():
+        if name != 'Framework/Bootstrap.lua' and text.splitlines()[0] != OPTIONS_HEADER:
+            problems.append(f'settings addon file must start with "{OPTIONS_HEADER}": {name}')
+
     long_files = []
-    for name, text in sources(RUNTIME_DIRS + ('Config',)):
-        lines = text.count('\n') + 1
+    every = list(sources(RUNTIME_DIRS)) + [('PlayTheGameTools_Options/' + n, t) for n, t in options.items()]
+    for name, text in every:
+        lines = len(text.splitlines())
         if lines > LINE_BUDGET:
             long_files.append((lines, name))
     if long_files:

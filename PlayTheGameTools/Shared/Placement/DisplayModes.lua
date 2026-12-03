@@ -70,7 +70,7 @@ function addon:InitializeDisplayModes()
     events:RegisterEvent("PLAYER_REGEN_ENABLED")
     events:SetScript("OnEvent", function(_, event)
         -- The settings window closes itself and its pop-outs on combat
-        -- (Config/Window.lua); dropdown menus can also belong to gameplay windows.
+        -- (PlayTheGameTools_Options/Framework/Window.lua); dropdown menus can also belong to gameplay windows.
         if event == "PLAYER_REGEN_DISABLED" then
             if self.FrameAnchors then self.FrameAnchors:Stop() end
             if self.PreviewStates then self.PreviewStates:StopAll() end

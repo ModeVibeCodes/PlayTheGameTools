@@ -3,7 +3,7 @@ if not addon.Edition or addon.Edition.name~="Forever" then return end
 -- The Guild window: Roster and Recruit tabs, the module switch and Settings.
 -- It keeps the old Recruiter's frame name and Dialogs group; its Roster tab
 -- is built by Modules/Guild/RosterTab.lua and its Recruit tab by
--- Modules/Guild/RecruitTab.lua. The settings page is Config/ForeverGuild.lua.
+-- Modules/Guild/RecruitTab.lua. The settings page is PlayTheGameTools_Options/Modules/Guild/Settings.lua.
 local M,W,T=addon.ForeverGuild,addon.ConfigWidgets,addon.InterfaceTheme
 local Roster=addon.ForeverGuildRoster
 

@@ -69,11 +69,11 @@ Nothing merges to `main` until the owner has tested it in game.
 
 ## Affected addon files
 
-`Modules/QuickActions/Driver.lua` (rework), `Config/QuickActions.lua` (new),
+`Modules/QuickActions/Driver.lua` (rework), `PlayTheGameTools_Options/Modules/QuickActions/Settings.lua` (new),
 `Shared/Kit/KeyBindingCapture.lua` (new), `Bindings.xml`, `PlayTheGameTools.toc`,
 `Media/Textures/QuickActions/Glow.tga` (new, made for the addon),
 `Modules/DungeonLootShortcut.lua`, `Config/DungeonLoot.lua`,
-`Config/ForeverClassTraining.lua`, the four other action owners (small
+`PlayTheGameTools_Options/Modules/ClassTraining/Settings.lua`, the four other action owners (small
 changes), `Shared/Profiles/Validation.lua`, tests (`quick_actions.py`,
 `quick_professions_ring.py`, `dungeon_loot_*.py` and new suites),
 `docs/QUICK_ACTIONS.md` and both changelogs.

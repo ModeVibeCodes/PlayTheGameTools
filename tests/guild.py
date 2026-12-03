@@ -24,6 +24,7 @@ lua.execute(r'''
     assert(G==R and addon.modules.foreverRecruitment==G and addon.modules.foreverGuildRoster==nil,'one Guild module, foreverRecruitment ID')
     assert(G.title=='Guild' and G.category=='utility' and G.defaultEnabled==false and not G.enabled)
     assert(addon.retiredModules.foreverGuildRoster=='foreverRecruitment')
+    assert(addon:LoadSettings())
     local listed=0;for _,id in ipairs(addon:ListedConfigPages()) do if id=='foreverRecruitment' then listed=listed+1 end end
     assert(listed==1,'one sidebar entry')
     assert(G.db.rosterAdopted==true and addon.db.modules.foreverGuildRoster==nil,'nothing to adopt on a fresh install')

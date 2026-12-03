@@ -2,7 +2,7 @@ local _, addon = ...
 local M, P, W, T = addon.ForeverClassTraining, addon.ForeverTrainingData, addon.ConfigWidgets, addon.Theme
 
 -- The Class Training window (Open Class Training): Upcoming Abilities and
--- Available & Known. The settings page is Config/ForeverClassTraining.lua.
+-- Available & Known. The settings page is PlayTheGameTools_Options/Modules/ClassTraining/Settings.lua.
 
 -- The Class Training window's lists: the same pooled rows the settings page
 -- used to hold, under two tabs. Rendering reads the module's last spellbook

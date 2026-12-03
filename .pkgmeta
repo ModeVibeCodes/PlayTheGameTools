@@ -1,12 +1,15 @@
 # BigWigsMods/packager configuration (used by .github/workflows/release.yml).
-# The addon lives in the PlayTheGameTools/ subfolder, so the packager copies the
-# repository into .release/PlayTheGameTools/, then lifts the inner addon folder
-# up one level. Everything else at the repository root is ignored below except
-# the documents and licenses tools/build_release.py also ships.
+# The addon lives in the PlayTheGameTools/ subfolder and its load-on-demand
+# settings addon in PlayTheGameTools_Options/. The packager copies the
+# repository into .release/PlayTheGameTools/, then lifts both folders to the
+# package root, so the zip holds two addon folders side by side. Everything else
+# at the repository root is ignored below except the documents and licenses
+# tools/build_release.py also ships.
 package-as: PlayTheGameTools
 
 move-folders:
   PlayTheGameTools/PlayTheGameTools: PlayTheGameTools
+  PlayTheGameTools/PlayTheGameTools_Options: PlayTheGameTools_Options
 
 # Ship the curated changelog (and show it on CurseForge) instead of letting the
 # packager replace CHANGELOG.md with a generated commit list.

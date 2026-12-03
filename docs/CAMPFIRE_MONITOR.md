@@ -176,7 +176,7 @@ availability message rather than a fabricated success.
 
 `Modules/CampfireMonitor/Driver.lua` owns pure settings/defaults, aura reading and the
 subfeature lifecycle. `Modules/CampfireMonitor/Display.lua` owns an unprotected,
-draggable display. `Config/CampfireMonitor.lua` supplies its section in the common
+draggable display. `PlayTheGameTools_Options/Modules/CampfireMonitor/Settings.lua` supplies its section in the common
 Gameplay Enhancements page. The three files load before configuration/startup in
 the TOC. There is no external addon runtime dependency.
 

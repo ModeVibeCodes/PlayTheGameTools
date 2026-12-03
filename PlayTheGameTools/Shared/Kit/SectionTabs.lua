@@ -3,7 +3,7 @@ local W = addon.ConfigWidgets
 
 -- Module pages have no section tabs: each is one scroll (Shared/Kit/Pages.lua).
 -- What remains is the capsule pill layout of the browser windows' own
--- navigation (Config/ForeverClassTraining.lua).
+-- navigation (PlayTheGameTools_Options/Modules/ClassTraining/Settings.lua).
 
 function W.FitModeTab(button,width)
     local available=math.max(1,width-16)
