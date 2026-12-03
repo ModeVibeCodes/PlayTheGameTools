@@ -12,8 +12,8 @@ M.GCD=1.5
 M.DEFAULTS={showTime=true,tooltips=true,hideOutOfCombat=false,menuDirection="up",useOnly=false,queue=true,x=-300,y=-200}
 local BOOLEANS={"showTime","tooltips","hideOutOfCombat","useOnly","queue"}
 
-local function Public(v) return not (issecretvalue and issecretvalue(v)) end
-local function Number(v,low,high) return Public(v) and type(v)=="number" and v==v and v>=(low or -math.huge) and v<=(high or math.huge) end
+local Public=addon.Core.IsPublic
+local Number=addon.Core.Number
 local function Call(fn,...)
     if type(fn)~="function" then return end
     local ok,a,b,c,d,e,f,g=pcall(fn,...)
@@ -25,7 +25,7 @@ local function Field(t,k)
         if ok then return v end
     end
 end
-local function Truthy(fn,...) local v=Call(fn,...);return Public(v) and v==true end
+local Truthy=addon.Core.Truthy
 local function Text(v) return Public(v) and type(v)=="string" and v~="" and v or nil end
 local function Icon(v) if Number(v,1) or Text(v) then return v end end
 M.Public,M.Number,M.Call,M.Field=Public,Number,Call,Field

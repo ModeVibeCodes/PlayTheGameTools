@@ -86,7 +86,7 @@ Q.KNOWN={
     {key="professions",title="Professions",module="foreverQuickAccess",order=41,group=true},
 }
 
-local function Public(v) return not (issecretvalue and issecretvalue(v)) end
+local Public=addon.Core.IsPublic
 local function Number(v)
     return Public(v) and type(v)=="number" and v==v and math.abs(v)<=100000
 end

@@ -19,7 +19,7 @@ local COLORS={
 }
 Map.COLORS=COLORS
 
-local function Public(v) return not (issecretvalue and issecretvalue(v)) end
+local Public=addon.Core.IsPublic
 local function InCombat()
     for _,fn in ipairs({InCombatLockdown,UnitAffectingCombat}) do
         if type(fn)=="function" then

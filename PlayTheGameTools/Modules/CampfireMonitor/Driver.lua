@@ -4,8 +4,8 @@ local C=addon.CampfireMonitor
 C.NEARBY,C.BENEFITS,C.WELCOMING,C.CRAFTING=1283391,1229741,1229739,1289723
 local CM=C.module
 local P=addon.LootSparkles
-local function Public(v) return not (issecretvalue and issecretvalue(v)) end
-local function Number(v,lo,hi) return Public(v) and type(v)=="number" and v==v and v>=lo and v<=hi end
+local Public=addon.Core.IsPublic
+local Number=addon.Core.Number
 local function Call(fn,...)
     if type(fn)~="function" then return false end
     local ok,v=pcall(fn,...)

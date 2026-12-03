@@ -9,7 +9,7 @@ if not addon.Edition or addon.Edition.name~="Forever" then return end
 local D={}
 addon.BuffRemindersData=D
 
-function D.Public(v) return not (issecretvalue and issecretvalue(v)) end
+D.Public=addon.Core.IsPublic
 function D.Number(v,low,high) return D.Public(v) and type(v)=="number" and v==v and v>=(low or -math.huge) and v<=(high or math.huge) end
 function D.Call(fn,...)
     if type(fn)~="function" then return end

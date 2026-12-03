@@ -12,7 +12,7 @@ local CONTROL = CARD_WIDTH - PAD * 2 - LABEL
 local ROW, HEADER, FOOTER = 36, 44, 50
 local CARD_GAP = 16
 
-local function InCombat() return InCombatLockdown() or UnitAffectingCombat("player") end
+local InCombat=addon.Core.InCombat
 
 local function TextWidth(text, fallback)
     local width = text:GetStringWidth()

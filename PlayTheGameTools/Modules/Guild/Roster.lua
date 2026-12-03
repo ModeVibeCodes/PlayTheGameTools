@@ -39,7 +39,7 @@ local PRESENCE={Online=1,OnlineMobile=2,Offline=3,Away=4,Busy=5}
 local validClass={};for _,c in ipairs(M.CLASSES) do validClass[c]=true end
 local LIST_ORDER={};for i,c in ipairs(M.CLASSES) do LIST_ORDER[i]=c end
 LIST_ORDER[#LIST_ORDER+1]=M.UNKNOWN
-local function Public(v) return not (issecretvalue and issecretvalue(v)) end
+local Public=addon.Core.IsPublic
 local function EmptySnapshot() return {total=0,online=0,members={},stats={}} end
 -- Detail fields are optional: a restricted or missing one reads as unknown.
 local function Text(v) if Public(v) and type(v)=="string" and v~="" then return v end end

@@ -14,7 +14,7 @@ M.MESSAGE_LETTERS=500 -- what the message box accepts
 local MESSAGE_BYTES=M.MESSAGE_LETTERS*4 -- the same letters in the widest UTF-8 encoding
 local WHISPER_BYTES=255 -- the game truncates a single chat message past this
 
-local function Public(v) return not (issecretvalue and issecretvalue(v)) end
+local Public=addon.Core.IsPublic
 local function Text(v,limit)
     return Public(v) and type(v)=="string" and #v<=limit and not v:find("[%c|]")
 end

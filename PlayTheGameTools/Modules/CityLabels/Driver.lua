@@ -52,7 +52,7 @@ M.SKILL_LINES={[171]="Alchemy",[164]="Blacksmithing",[333]="Enchanting",[202]="E
 -- Kinds whose map text would only repeat the icon's meaning everywhere.
 M.ICON_ONLY={mailbox=true}
 
-local function Public(v) return not (issecretvalue and issecretvalue(v)) end
+local Public=addon.Core.IsPublic
 local MODE_VALUES={mine=true,all=true,off=true}
 
 -- Pure defaults and validation; profile validation runs this on detached copies.

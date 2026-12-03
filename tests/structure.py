@@ -12,7 +12,9 @@
 3. Every file of the settings addon (PlayTheGameTools_Options) starts with
    `local addon = select(2, ...).addon`: it works on the main addon's table,
    handed over by Framework/Bootstrap.lua, and reaches nothing else.
-4. Files over LINE_BUDGET lines are listed for information only.
+4. No file keeps its own copy of a shared helper in Shared/Runtime/Core.lua
+   (the secret-value check, the combat check); alias addon.Core instead.
+5. Files over LINE_BUDGET lines are listed for information only.
 
 The allowances record the state on main when this test was added; the
 restructure removes them step by step.
@@ -59,6 +61,15 @@ SETTINGS_ALLOWED = {
 CORE_ALLOWED = {
     'Shared/Profiles/Validation.lua': 25,
 }
+
+# Shared helpers live in Shared/Runtime/Core.lua (Edition.lua runs before it).
+HELPER_HOMES = {'Shared/Runtime/Core.lua', 'Shared/Runtime/Edition.lua'}
+HELPER_COPIES = (
+    ('secret-value check (addon.Core.IsPublic)',
+     re.compile(r'function\s+[\w.]+\s*\(\s*(\w+)\s*\)\s*return\s+not\s*\(\s*issecretvalue\s+and\s+issecretvalue\s*\(\s*\1\s*\)\s*\)\s*end')),
+    ('combat check (addon.Core.InCombat)',
+     re.compile(r'function\s+\w+\s*\(\s*\)\s*return\s+InCombatLockdown\(\)\s+or\s+UnitAffectingCombat\("player"\)\s*end')),
+)
 
 # Shared registries a module file may also add to; not module tables.
 REGISTRIES = {'retiredModules'}
@@ -133,8 +144,15 @@ def main():
         if name != 'Framework/Bootstrap.lua' and text.splitlines()[0] != OPTIONS_HEADER:
             problems.append(f'settings addon file must start with "{OPTIONS_HEADER}": {name}')
 
-    long_files = []
     every = list(sources(RUNTIME_DIRS)) + [('PlayTheGameTools_Options/' + n, t) for n, t in options.items()]
+    for name, text in every:
+        if name in HELPER_HOMES:
+            continue
+        for label, pattern in HELPER_COPIES:
+            if pattern.search(strip_comments(text)):
+                problems.append(f'{name} defines its own {label}; use addon.Core instead')
+
+    long_files = []
     for name, text in every:
         lines = len(text.splitlines())
         if lines > LINE_BUDGET:

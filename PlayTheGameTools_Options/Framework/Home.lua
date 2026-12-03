@@ -11,7 +11,7 @@ local W, T = addon.ConfigWidgets, addon.InterfaceTheme
 
 local GAP, PAD, CHIP_H = 14, 12, 20
 
-local function Public(value) return not (issecretvalue and issecretvalue(value)) end
+local Public=addon.Core.IsPublic
 local function Call(fn, ...)
     if type(fn) ~= "function" then return nil end
     local ok, a, b = pcall(fn, ...)

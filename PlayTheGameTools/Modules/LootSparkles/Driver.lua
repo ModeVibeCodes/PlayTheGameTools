@@ -11,7 +11,7 @@ local softCVars = {SoftTargetInteract="3", SoftTargetIconGameObject="1",
 local questCVar = "outlineModeShowLootEffectWhenDisabled"
 local gateCVar = "SoftTargetNameplateInteract"
 
-function M.Public(v) return not (issecretvalue and issecretvalue(v)) end
+M.Public=addon.Core.IsPublic
 function M.Read(fn, ...)
     if type(fn) ~= "function" then return end
     local ok, value = pcall(fn, ...)

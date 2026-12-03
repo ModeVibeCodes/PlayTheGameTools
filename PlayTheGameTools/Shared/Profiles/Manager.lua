@@ -3,7 +3,7 @@ local P,C={listeners={}},addon.ProfileCodec
 addon.ProfileManager=P
 -- Forever talent-group semantics are deferred; retain stored assignments untouched.
 local specProfilesAvailable=not addon.Edition or addon.Edition.name~="Forever"
-local function Combat() return InCombatLockdown() or UnitAffectingCombat("player") end
+local Combat=addon.Core.InCombat
 local function Public(fn,...)
     if type(fn)~="function" then return end
     local ok,a,b,c=pcall(fn,...)

@@ -23,14 +23,14 @@ local MESSAGES={unavailable="Threat data isn't available on this client.",
     noTarget="Target an enemy to see threat.",noThreat="No threat on this target yet."}
 M.MESSAGES=MESSAGES
 
-local function Public(v) return not (issecretvalue and issecretvalue(v)) end
-local function Number(v,low,high) return Public(v) and type(v)=="number" and v==v and v>=low and v<=high end
+local Public=addon.Core.IsPublic
+local Number=addon.Core.Number
 local function Call(fn,...)
     if type(fn)~="function" then return end
     local ok,a,b,c,d,e=pcall(fn,...)
     if ok then return a,b,c,d,e end
 end
-local function Truthy(fn,...) local v=Call(fn,...);return Public(v) and v==true end
+local Truthy=addon.Core.Truthy
 
 -- Pure defaults and validation; profile validation runs this on detached copies.
 function M.Initialize(db)

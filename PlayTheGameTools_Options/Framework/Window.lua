@@ -20,9 +20,7 @@ addon.HOME_PAGE = {
     description = "What's new, your modules and your guild.",
 }
 
-local function InCombat()
-    return InCombatLockdown() or UnitAffectingCombat("player")
-end
+local InCombat=addon.Core.InCombat
 function addon:RecoverWindowPosition()
     local window=self.configWindow
     if not window or InCombat() then return false end

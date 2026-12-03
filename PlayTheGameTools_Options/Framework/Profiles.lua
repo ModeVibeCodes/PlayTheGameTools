@@ -1,6 +1,6 @@
 local addon = select(2, ...).addon
 local W,T,P,R=addon.ConfigWidgets,addon.InterfaceTheme,addon.ProfileManager,addon.ReloadManager
-local function Combat() return InCombatLockdown() or UnitAffectingCombat("player") end
+local Combat=addon.Core.InCombat
 local DANGER={1,0.54,0.54,1}
 
 -- Muted line under a row's label. The row grows to fit the wrapped text.

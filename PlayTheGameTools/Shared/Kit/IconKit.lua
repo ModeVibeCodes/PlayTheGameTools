@@ -17,7 +17,7 @@ local OUTSET=6           -- how far the PTG Glow reaches past the icon
 local PIXEL_PERIOD,TICK=4,1/30
 local PROC={atlas="UI-HUD-ActionBar-Proc-Loop-Flipbook",rows=6,columns=5,frames=30,duration=1,padding=1.4}
 
-local function Plain(v) return not (issecretvalue and issecretvalue(v)) end
+local Plain=addon.Core.IsPublic
 local function Tint(t,c,a) t:SetVertexColor(c[1],c[2],c[3],a or 1) end
 
 -- A size in a region's units snapped to whole physical pixels (at least

@@ -12,7 +12,7 @@ local QUICK_ACTION="cooldownProfits"
 local DEFAULTS={cut=true,freeMaterials=false,view="mine",sort="day",remind=true,remindBest=true}
 local BOOLEANS={"cut","freeMaterials","remind","remindBest"}
 
-local function Public(v) return not (issecretvalue and issecretvalue(v)) end
+local Public=addon.Core.IsPublic
 local function Call(fn,...)
     if type(fn)~="function" then return false end
     return pcall(fn,...)

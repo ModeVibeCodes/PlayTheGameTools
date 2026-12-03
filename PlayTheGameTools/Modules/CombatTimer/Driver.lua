@@ -2,9 +2,7 @@ local _, addon = ...
 
 local timer = addon.modules.combatTimer
 
-local function InCombat()
-    return InCombatLockdown() or UnitAffectingCombat("player")
-end
+local InCombat=addon.Core.InCombat
 
 local function Clamp(value, low, high)
     return math.max(low, math.min(high, value))
