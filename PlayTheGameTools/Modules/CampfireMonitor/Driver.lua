@@ -1,19 +1,9 @@
 local _,addon=...
 if not addon.Edition or addon.Edition.name~="Forever" then return end
--- Campfire Monitor, its own module since the v2 split of Gameplay
--- Enhancements. Do not treat earned buffs as proximity evidence.
-local C={NEARBY=1283391,BENEFITS=1229741,WELCOMING=1229739,CRAFTING=1289723}
-addon.CampfireMonitor=C
+local C=addon.CampfireMonitor
+C.NEARBY,C.BENEFITS,C.WELCOMING,C.CRAFTING=1283391,1229741,1229739,1289723
+local CM=C.module
 local P=addon.LootSparkles
--- The module's own saved table holds only its switch. Every Campfire and Camp
--- Contributions setting stays where Gameplay Enhancements saved it,
--- modules.lootSparkles.campfire, so nothing is moved; Loot Sparkles validates
--- that table (LootSparkles.Initialize) and this module reads it in place.
-local CM={title="Campfire Monitor",category="buffsReminders",defaultEnabled=false,
-    searchAliases={"gameplay enhancements","campfire","camp contributions","camp buffs"},
-    configDescription="Shows whether a campfire is nearby, the buffs your camp gives and the contribution popup."}
-C.module=CM
-addon:RegisterModule("campfireMonitor",CM)
 local function Public(v) return not (issecretvalue and issecretvalue(v)) end
 local function Number(v,lo,hi) return Public(v) and type(v)=="number" and v==v and v>=lo and v<=hi end
 local function Call(fn,...)

@@ -1,6 +1,7 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
     <Script file="Data.lua"/>
     <Script file="ClassicData.lua"/>
+    <Script file="Init.lua"/>
     <Script file="Driver.lua"/>
     <Script file="Map.lua"/>
     <Include file="MapPins.xml"/>
