@@ -4,6 +4,17 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
+- **Settings load only when you open them.** The settings window is now its own
+  addon, **Play The Game Tools Options**, in the same download: install both
+  folders (`PlayTheGameTools` and `PlayTheGameTools_Options`). It loads the first
+  time you type `/ptg`, use the Game Menu button or enter Edit Mode, so it no
+  longer takes memory or load time during play. Your settings are unchanged.
+- **Settings and combat.** `/ptg` during combat opens settings when combat
+  ends, and settings close when combat starts.
+- **`/ptg` is the only command.** `/ptgr` is gone; open the Guild window with
+  **Open Guild** on its settings page or from the Quick Action Keyring.
+- **Smaller download.** Unused textures, fonts and code were removed (the
+  package is about half its former size).
 - **Buff Reminders: reminder bar builder.** The Buff Reminders page opens
   with **Reminders Preview**: a live preview of the bar you pick, pinned above the
   settings. Pick a bar or make one (**New Empty Bar**, **From Preset**) in

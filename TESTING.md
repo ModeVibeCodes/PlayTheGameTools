@@ -5,11 +5,6 @@ Optimizations, Animations): run `python tools/run_tests.py`, then the nine
 [in-game checks](docs/SETTINGS_SIDEBAR.md#in-game-checks). Restart the client
 once for the new files and textures. Native confirmation is pending.
 
-Mode module layout rollout: run `tests/mode_module_layouts.py` and the full
-regression suite. The [page-by-page native checklist](docs/MODE_MODULE_LAYOUTS.md#exact-in-game-checks)
-covers the owner-approved Campfire pattern across the remaining module settings.
-Mode only; use `/reload` OOC. Broad native acceptance is still pending.
-
 SharedMedia pack integration: run tests/shared_media.py. Settings has no media
 pickers since v2; the pack's fonts/textures/borders keep plain names wherever the
 addon lists them.

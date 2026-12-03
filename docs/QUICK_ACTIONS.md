@@ -11,8 +11,6 @@ motion, keybind), `Modules/QuickActions/Connectors.lua` (connector drawing),
 `Modules/QuickActions/Rings.lua` (rings, sub-rings, custom actions, editing) and
 `PlayTheGameTools_Options/Modules/QuickActions/Settings.lua` (the page and keyring editor).
 
-Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_REDESIGN.md).
-
 ## Behavior
 
 - **Look.** Every icon is a stack of discs: the border disc in the chosen
