@@ -230,7 +230,7 @@ Paladin aura, aspect, Mage armor, demon, totem per element):
 ## The settings page
 
 `/ptg` → sidebar **Buff Reminders**. The page opens with the **Reminders
-Preview** builder pinned at the top (`Config/BuffRemindersBuilder.lua`); the
+Preview** builder pinned at the top (`PlayTheGameTools_Options/Modules/BuffReminders/Builder.lua`); the
 settings scroll below it and never move it. The builder has a fixed height
 (head, a 118 px preview and a status line, about 216 px) whatever bar, zoom or
 sample is picked, and the fold plus beside its title shrinks it to its head row.
@@ -273,7 +273,7 @@ sample is picked, and the fold plus beside its title shrinks it to its head row.
   popouts never close them; a click anywhere else does.
 - **Dragging** an icon moves it (a gold marker shows where it lands); the main
   display's order is saved too (`mainOrder`).
-- **Clicking an icon** opens its popout (`Config/BuffRemindersSlotMenu.lua`):
+- **Clicking an icon** opens its popout (`PlayTheGameTools_Options/Modules/BuffReminders/SlotMenu.lua`):
   its icon and name, **<** / **>** (Move Earlier / Move Later), **Remove** (off
   the main display it switches the reminder off; off a custom bar a built-in
   goes back to the main display) and **X**. Three tabs:

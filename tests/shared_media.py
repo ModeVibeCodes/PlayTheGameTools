@@ -2,7 +2,7 @@
 from harness import load
 
 SETUP=r'''
-services={SharedMedia=0,SharedMedia_MyMedia=0};loadedServices={};enables={};loads={};saves=0
+services={SharedMedia=0,SharedMedia_MyMedia=0,PlayTheGameTools_Options=2};loadedServices={};enables={};loads={};saves=0
 C_AddOns.DoesAddOnExist=function(name) return services[name]~=nil end
 C_AddOns.IsAddOnLoaded=function(name) return loadedServices[name]==true end
 C_AddOns.GetAddOnEnableState=function(name) return services[name] or 0 end
@@ -12,6 +12,7 @@ C_AddOns.EnableAddOn=function(name)
 end
 C_AddOns.SaveAddOns=function() saves=saves+1 end
 C_AddOns.LoadAddOn=function(name)
+ if name=='PlayTheGameTools_Options' then return testOptionsLoader(name) end
  assert(not testCombat and not testLockdown);assert(services[name]~=nil,'No other providers loaded')
  loads[#loads+1]=name
  if rejectService then return nil,'CORRUPT' end

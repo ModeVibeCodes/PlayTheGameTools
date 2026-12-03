@@ -75,7 +75,9 @@ lua.execute(SETUP)
 lua.execute(r'''
     -- Its own page and switch, on by default.
     local module=addon.modules.quickActions
-    assert(module==Q and module.enabled and module.category=='utility' and module.CreateConfigPage and module.openLabel=='Preview Keyring')
+    assert(module==Q and module.enabled and module.category=='utility' and module.openLabel=='Preview Keyring')
+    -- Its settings page arrives with the load-on-demand settings addon.
+    assert(not module.CreateConfigPage and addon:LoadSettings() and module.CreateConfigPage)
     -- The owner's saved designs are the defaults: Obsidian, segmented connector, no backdrop.
     local db=Q.db
     assert(db.border=='double' and db.borderColor=='steel' and db.borderWidth==1 and db.iconShape=='round')

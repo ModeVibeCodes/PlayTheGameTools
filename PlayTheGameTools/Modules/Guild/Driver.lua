@@ -13,7 +13,7 @@ if not addon.Edition or addon.Edition.name~="Forever" then return end
 -- decline tracking from system messages.
 local M={title="Guild",category="utility",defaultEnabled=false,
     configDescription="Search your guild, and find guildless players to invite.",
-    -- The page header button (Config/Window.lua) calls OpenWindow().
+    -- The page header button (PlayTheGameTools_Options/Framework/Window.lua) calls OpenWindow().
     openLabel="Open Guild",
     -- The old module names and the settings that live only in the Guild window
     -- still route search here.

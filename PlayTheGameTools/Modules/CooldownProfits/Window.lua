@@ -2,7 +2,7 @@ local _,addon=...
 if not addon.Edition or addon.Edition.name~="Forever" then return end
 -- The Cooldown Profits window: the auction house cut and how to count your
 -- own materials live here, next to the numbers they change. The settings page
--- (Config/CooldownProfits.lua) holds only the reminder.
+-- (PlayTheGameTools_Options/Modules/CooldownProfits/Settings.lua) holds only the reminder.
 local M,D,W,T=addon.CooldownProfits,addon.CooldownProfitsData,addon.ConfigWidgets,addon.InterfaceTheme
 
 M.WINDOW_W,M.WINDOW_H=900,660

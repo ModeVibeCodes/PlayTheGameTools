@@ -37,7 +37,7 @@ Q.LAUNCHER_ICONS={
     bag={{"Interface\\Icons\\INV_Misc_Bag_08"}},
 }
 
--- Saved choices and their labels (Config/QuickActions.lua shows these).
+-- Saved choices and their labels (PlayTheGameTools_Options/Modules/QuickActions/Settings.lua shows these).
 Q.CHOICES={
     keyMode={{"toggle","Toggle"},{"hold","While Held"}},
     shape={{"smart","Ring That Fans From Screen Edges"},{"circle","Full Ring"},{"drawer","Storage Drawer"}},

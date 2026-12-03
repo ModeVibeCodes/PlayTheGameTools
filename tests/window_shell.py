@@ -376,6 +376,7 @@ assert(rows==#addon.moduleOrder-2)
 ''')
 secret, _ = load(before=CLASS_TOOL + "function UnitClass() return {secret=true},{secret=true},{secret=true} end")
 secret.execute(r'''
+assert(addon:LoadSettings())
 assert(addon:IsConfigPageListed('testClassTool'),'an unreadable class keeps the page listed')
 ''')
 

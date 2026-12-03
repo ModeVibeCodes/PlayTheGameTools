@@ -114,7 +114,10 @@ lua.execute('''
     assert(D.maps[999999][1][2]==.5,'entries are copies')
 
     -- Enabling before the map addon loads waits for it; nothing is force-loaded.
-    C_AddOns.LoadAddOn=function() error('Map Labels must not force-load the map') end
+    C_AddOns.LoadAddOn=function(name)
+        if name=='PlayTheGameTools_Options' then return testOptionsLoader(name) end
+        error('Map Labels must not force-load the map')
+    end
     WorldMapFrame=nil
     addon:SetModuleEnabled('cityLabels',true)
     assert(M.active and not Map.provider and Map.events.events.ADDON_LOADED)

@@ -8,6 +8,8 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 ADDON = ROOT / 'PlayTheGameTools'
+# The settings window: a load-on-demand addon that ships in the same zip.
+OPTIONS = ROOT / 'PlayTheGameTools_Options'
 DOCUMENTS = ('README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'TESTING.md', 'LICENSES/GPL-3.0.txt', 'LICENSES/LGPL-2.1.txt', 'LICENSES/CallbackHandler-BSD.txt', 'LICENSES/JetBrainsMono-OFL.txt', 'LICENSES/Lato-OFL.txt')
 MEDIA = {'.tga', '.blp', '.png', '.jpg', '.jpeg', '.ogg', '.mp3', '.wav', '.ttf', '.otf'}
 NS = '{http://www.blizzard.com/wow/ui/}'
@@ -22,12 +24,12 @@ def ordinary(path):
             raise ValueError(f'Refusing link/reparse point: {p}')
 
 
-def source_path(name):
+def source_path(name, base=ADDON):
     if BACKSLASH in name or ':' in name or any(ord(c) < 32 for c in name):
         raise ValueError(f'Unsafe path: {name}')
     if PurePosixPath(name).is_absolute() or any(p in ('', '.', '..') for p in name.split('/')):
         raise ValueError(f'Unsafe path: {name}')
-    path = ADDON / name
+    path = base / name
     ordinary(path)
     return path
 
@@ -97,7 +99,7 @@ def payload():
     if actual_xml != {*xml, binding_name}:
         raise ValueError('XML source inventory differs from TOC')
     for name in order:
-        if not re.fullmatch(r'(?:Libs|Shared|Modules|Config)/.+\.lua', name):
+        if not re.fullmatch(r'(?:Libs|Shared|Modules)/.+\.lua', name):
             raise ValueError(f'Unsupported runtime source: {name}')
     files = {'PlayTheGameTools.toc': (ADDON / 'PlayTheGameTools.toc').read_bytes(), binding_name: source_path(binding_name).read_bytes()}
     files.update({name: source_path(name).read_bytes() for name in sequence})
@@ -115,11 +117,41 @@ def payload():
     return files, order, toc
 
 
-def archive_bytes(files):
+def options_payload():
+    """The settings addon: (files, Lua load order, TOC text), paths relative to it."""
+    ordinary(OPTIONS)
+    toc = (OPTIONS / 'PlayTheGameTools_Options.toc').read_text(encoding='utf-8-sig')
+    main_toc = (ADDON / 'PlayTheGameTools.toc').read_text(encoding='utf-8-sig')
+    version = re.search(r'^## Version: (.+)$', main_toc, re.M)[1]
+    lines = toc.splitlines()
+    for field in ('## Interface: 16001', '## Title: Play The Game Tools Options', '## LoadOnDemand: 1',
+                  '## Dependencies: PlayTheGameTools', '## Group: PlayTheGameTools',
+                  '## X-PlayTheGameTools-Edition: Forever', '## Version: ' + version):
+        if field not in lines:
+            raise ValueError(f'Options TOC needs: {field}')
+    if any(line.startswith('## SavedVariables') for line in lines):
+        raise ValueError('The options addon keeps no data; settings are saved by the main addon')
+    order = [s.strip().replace(BACKSLASH, '/') for s in lines if s.strip() and not s.lstrip().startswith('#')]
+    if len(order) != len(set(order)) or order[0] != 'Framework/Bootstrap.lua':
+        raise ValueError('Invalid options TOC order or duplicate entries')
+    for name in order:
+        if not re.fullmatch(r'(?:Framework|Modules)/.+\.lua', name):
+            raise ValueError(f'Unsupported options source: {name}')
+    actual = {p.relative_to(OPTIONS).as_posix() for p in OPTIONS.rglob('*') if p.is_file()}
+    if actual != {*order, 'PlayTheGameTools_Options.toc'}:
+        raise ValueError('Options file inventory differs from its TOC')
+    files = {'PlayTheGameTools_Options.toc': (OPTIONS / 'PlayTheGameTools_Options.toc').read_bytes()}
+    files.update({name: source_path(name, OPTIONS).read_bytes() for name in order})
+    return files, order, toc
+
+
+def archive_bytes(files, options_files):
     buffer = io.BytesIO()
+    entries = [('PlayTheGameTools/' + n, d) for n, d in files.items()]
+    entries += [('PlayTheGameTools_Options/' + n, d) for n, d in options_files.items()]
     with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-        for name, data in sorted(files.items()):
-            info = zipfile.ZipInfo('PlayTheGameTools/' + name, (2026, 1, 1, 0, 0, 0))
+        for name, data in sorted(entries):
+            info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.create_system = 3
             info.external_attr = 0o100644 << 16
@@ -129,22 +161,25 @@ def archive_bytes(files):
 
 def main():
     files, order, toc = payload()
+    options_files, options_order, _ = options_payload()
     version = re.search(r'^## Version: ([A-Za-z0-9.+-]+)$', toc, re.M)
     if not version:
         raise ValueError('Missing valid version')
     target = ROOT / 'dist' / f'PlayTheGameTools-{version[1]}-forever.zip'
     ordinary(target)
-    data = archive_bytes(files)
+    data = archive_bytes(files, options_files)
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        assert sorted(archive.namelist()) == sorted('PlayTheGameTools/' + n for n in files)
-        assert all(archive.read('PlayTheGameTools/' + n) == d for n, d in files.items())
+        expected = {'PlayTheGameTools/' + n: d for n, d in files.items()}
+        expected.update({'PlayTheGameTools_Options/' + n: d for n, d in options_files.items()})
+        assert sorted(archive.namelist()) == sorted(expected)
+        assert all(archive.read(n) == d for n, d in expected.items())
     if target.exists() and target.read_bytes() != data:
         raise ValueError('Different artifact already exists; preserve it or bump the version')
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data)
     checksum = hashlib.sha256(data).hexdigest()
     target.with_suffix('.zip.sha256').write_text(f'{checksum}  {target.name}\n', encoding='ascii')
-    print(f'PASS {len(order)} Lua / {len(files)} package files: {target.name}')
+    print(f'PASS {len(order)} + {len(options_order)} Lua / {len(files) + len(options_files)} package files: {target.name}')
     print(f'SHA256 {checksum}')
 
 

@@ -87,8 +87,11 @@ There is no automatic synchronization with another checkout or live installation
 
 Once a release has been published, download the `PlayTheGameTools-<version>-forever.zip`
 asset from this repository's Releases page. Close WoW and extract it into your
-Forever client's `Interface/AddOns` directory. The result must be
-`Interface/AddOns/PlayTheGameTools/PlayTheGameTools.toc`. Start WoW and enable Play The Game Tools in AddOns.
+Forever client's `Interface/AddOns` directory. The zip holds two folders; the result
+must be `Interface/AddOns/PlayTheGameTools/PlayTheGameTools.toc` and
+`Interface/AddOns/PlayTheGameTools_Options/PlayTheGameTools_Options.toc`. Start WoW and
+enable Play The Game Tools in AddOns. Play The Game Tools Options is the settings window:
+it loads only when you open it with `/ptg`, so leave it installed.
 Upgrading from a build installed as `Interface/AddOns/ModeTools`: with WoW closed, delete that folder and install this one, then rename `WTF/Account/<ACCOUNT>/SavedVariables/ModeTools.lua` to `PlayTheGameTools.lua`. If a `PlayTheGameTools.lua` already exists there, it belongs to the retired standalone recruiter of the same folder name; back it up first. Your settings are adopted on the next login and nothing is reset.
 
 For client-managed installation after publication, choose Forever in WowUp, open

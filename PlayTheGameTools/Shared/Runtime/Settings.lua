@@ -1,19 +1,57 @@
 local _, addon = ...
 
 -- The one way gameplay code reaches the settings window. The window, its
--- pages, search, previews, the Edit Mode bar and the reload prompt belong to
--- the settings code (Config/), which gameplay code never calls by name: every
--- function here is safe before that code has built anything.
+-- pages, search, previews, the Edit Mode bar and the reload prompt live in
+-- the load-on-demand addon PlayTheGameTools_Options, which this file loads
+-- the first time settings or Edit Mode open; gameplay code never calls it by
+-- name. Every function here is safe before that addon has loaded.
 --
 -- Settings never show during combat. A request made in combat opens the
--- window when combat ends; combat starting closes it (Config/Window.lua).
+-- window when combat ends; combat starting closes it
+-- (PlayTheGameTools_Options/Framework/Window.lua).
+
+local OPTIONS = "PlayTheGameTools_Options"
 
 local function InCombat() return InCombatLockdown() or UnitAffectingCombat("player") end
 
--- True when the settings code is available to build the window.
+-- The options addon gets this addon's table through LibStub, by its own name
+-- only (PlayTheGameTools_Options/Framework/Bootstrap.lua).
+local Core = LibStub:NewLibrary("PlayTheGameTools-Core", 1)
+if Core then
+    local companions = { [OPTIONS] = true }
+    function Core.Companion(name)
+        if companions[name] then return addon end
+    end
+end
+
+local function Reason(reason)
+    local text = type(reason) == "string" and _G["ADDON_" .. reason]
+    return type(text) == "string" and text or tostring(reason or "unknown")
+end
+
+-- Loads the settings addon once; true when the settings window can be built.
+-- A player who unticked it in the AddOns list keeps that choice: it is
+-- enabled just long enough to load, as Blizzard's AddOnUtil.LoadAddOn does.
 function addon:LoadSettings()
+    if type(self.CreateConfig) == "function" then return true end
+    local api = C_AddOns
+    if type(api) ~= "table" or type(api.LoadAddOn) ~= "function" then return false end
+    local enabled = type(api.GetAddOnEnableState) ~= "function" or api.GetAddOnEnableState(OPTIONS) > 0
+    if not enabled and api.EnableAddOn then api.EnableAddOn(OPTIONS) end
+    local loaded, reason = api.LoadAddOn(OPTIONS)
+    if not enabled and api.DisableAddOn then api.DisableAddOn(OPTIONS) end
+    if not loaded then
+        if reason == "MISSING" then
+            print("Play The Game Tools: the settings addon (PlayTheGameTools_Options) is missing; reinstall Play The Game Tools.")
+        else
+            print("Play The Game Tools: settings could not load (" .. Reason(reason) .. ").")
+        end
+        return false
+    end
+    -- Already loaded counts as loaded; a load error leaves no window to build.
     return type(self.CreateConfig) == "function"
 end
+
 
 -- The settings window frame, or nil before it is first built.
 function addon:SettingsWindow()

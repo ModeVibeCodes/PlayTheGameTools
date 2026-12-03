@@ -593,7 +593,7 @@ function M:Catalog(barId,builtinsOnly)
     return out
 end
 
--- The builder (Config/BuffRemindersBuilder.lua) ------------------------------------
+-- The builder (PlayTheGameTools_Options/Modules/BuffReminders/Builder.lua) ------------------------------------
 
 -- Whether a built-in reminder shows on the main display now: this class's, not
 -- placed on a bar that shows for you, and switched on (a totem: one chosen).

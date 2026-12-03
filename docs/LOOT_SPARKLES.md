@@ -34,7 +34,7 @@ GPL catalog notices remain unchanged. Reference sources:
 `Modules/LootSparkles/Driver.lua` owns registration, pure defaults/validation, lifecycle,
 CVar ownership and events. `LootSparklesTarget.lua` resolves/classifies one native
 target. `LootSparklesDisplay.lua` owns only the click-through glints and optional
-name/range label. `Config/LootSparkles.lua` uses the existing configuration widgets.
+name/range label. `PlayTheGameTools_Options/Modules/LootSparkles/Settings.lua` uses the existing configuration widgets.
 
 - Optional category switches: **Quest Item Sparkles**, **Ore Veins**, **Herbs**,
   **Quest Objects**, **Corpses With Loot**, **Show Object Names**. All start on

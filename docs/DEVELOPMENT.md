@@ -4,8 +4,8 @@ Buff Reminders bar builder (branch `feature/buff-reminders-builder`,
 2026-12-01): the Buff Reminders page opens with a reminder bar builder pinned
 above its settings. TOC changes: `Shared\Kit\IconKit.lua` after `Core\Glow.lua`
 (whole-pixel sizes and the four reminder glows, ported from ModeUI's Kit);
-`Config\BuffRemindersBuilder.lua` and `Config\BuffRemindersSlotMenu.lua`
-after `Config\BuffReminders.lua`, replacing `Config\BuffRemindersCustom.lua`
+`PlayTheGameTools_Options\Modules\BuffReminders\Builder.lua` and `PlayTheGameTools_Options\Modules\BuffReminders\SlotMenu.lua`
+after `PlayTheGameTools_Options\Modules\BuffReminders\Settings.lua`, replacing `Config\BuffRemindersCustom.lua`
 (removed). New saved values: `slots` (per-reminder settings, changed values
 only) and `mainOrder`, validated by `BuffRemindersData.InitializeSlots`; bar
 `mode`; looks gain `lookVersion=2` (Bar Default). A look without it switches
@@ -20,7 +20,7 @@ Buff Reminders custom bars (branch `feature/buff-reminders-custom-bars`,
 2026-11-30): players build their own reminder bars. Two new TOC entries:
 `Modules\BuffReminders\Custom.lua` after `Modules\BuffReminders\Group.lua`
 (custom specs, placement, editing API, presets, the reminder list) and
-`Config\BuffRemindersCustom.lua` after `Config\BuffReminders.lua` (the Custom
+`Config\BuffRemindersCustom.lua` after `PlayTheGameTools_Options\Modules\BuffReminders\Settings.lua` (the Custom
 Bars section). New profile table `modules.buffReminders.custom`
 (`{nextId, bars}`), validated by `BuffRemindersData.InitializeCustom` and
 marked free-form for profile validation; nothing existing is reset or renamed.
@@ -46,8 +46,8 @@ unknowns and native checks: [Settings sidebar](SETTINGS_SIDEBAR.md#chat-shortcut
 
 Settings sidebar regroup (branch `feature/sidebar-regroup`, 2026-11-30): five
 new TOC entries, `Modules\Optimizations\Init.lua` after `Modules\Developer\Init.lua`
-and `Config\Optimizations.lua`, `Shared\Kit\Motion.lua`, `Config\Navigation.lua`,
-`Config\Home.lua` after `Config\GlobalSettings.lua` (131 Lua chunks; one test
+and `PlayTheGameTools_Options\Modules\Optimizations\Settings.lua`, `Shared\Kit\Motion.lua`, `PlayTheGameTools_Options\Framework\Navigation.lua`,
+`PlayTheGameTools_Options\Framework\Home.lua` after `PlayTheGameTools_Options\Framework\GlobalSettings.lua` (131 Lua chunks; one test
 file, `tests/mode_theme.py`, retired with the theme). Fourteen new textures in
 `Media/Textures/Navigation/` from `tools/build_nav_textures.py` (Pillow; SVG
 sources in `design/navigation/`). Groups are categories with an `icon`
@@ -95,7 +95,7 @@ Trinket Swap (branch `t3/trinket-swap-ui`, 2026-11-28): new opt-in module
 new TOC entries: `Modules\TrinketSwap\Driver.lua` (settings, slot and bag reads,
 equip and combat queue, events) and `Modules\TrinketSwap\Display.lua` (bar,
 secure click layer, swap menu) after `Modules\CooldownProfits\Driver.lua`;
-`Config\TrinketSwap.lua` after `Config\CooldownProfits.lua` (134 Lua
+`PlayTheGameTools_Options\Modules\TrinketSwap\Settings.lua` after `PlayTheGameTools_Options\Modules\CooldownProfits\Settings.lua` (134 Lua
 chunks then; 138 after merging Quick Action Keyring revision 2). Profile settings (`showTime`, `tooltips`, `hideOutOfCombat`,
 `menuDirection`, `useOnly`, `queue`, mirrored `x`/`y`) are validated in
 `M.Initialize`, called from `ProfileValidation:Normalize`; ModePlans routes
@@ -119,7 +119,7 @@ custom actions, editing API), 135 Lua chunks. New media `Ring.tga` and
 `Arrow.tga`. Saved `rings` and `knownActions` are validated by
 `QuickActions.InitializeRings`; `ProfileValidation.freeForm` lets a module mark
 variable-shape tables that the default-profile type check compares only by type.
-`Config/QuickActions.lua` is the condensed page with the keyring editor; the
+`PlayTheGameTools_Options/Modules/QuickActions/Settings.lua` is the condensed page with the keyring editor; the
 Customize Look and Fine-Tune Motion sections are collapsible (unrouted in
 `W.ModeLayoutPlans.quickActions`).
 
@@ -131,8 +131,8 @@ default) so it has a page; `addon.QuickActions` keeps its API (`AddAction`,
 `SetHidden`, `Move`, `SetOption`, `Open`/`Close`/`ToggleRing`. `SizeIcon` is
 gone: owners no longer size their icons. Two new TOC entries:
 `Shared\Kit\KeyBindingCapture.lua` after `Shared\Kit\Dialogs.lua` (the shared binding
-editor) and `Config\QuickActions.lua` after
-`Config\ForeverQuickAccess.lua` (133 Lua chunks). New media
+editor) and `PlayTheGameTools_Options\Modules\QuickActions\Settings.lua` after
+`PlayTheGameTools_Options\Modules\QuickAccess\Settings.lua` (133 Lua chunks). New media
 `Media/Textures/QuickActions/Glow.tga`, `Backdrop.tga` and `Disc.tga` (made for
 the addon; Disc replaces the stock portrait mask for crisp 1 px borders)
 and a second binding, `PTGTOOLS_QUICK_ACTIONS` (`runOnUp`), checked by
@@ -146,7 +146,7 @@ opt-in module `cooldownProfits` (Quality of Life), designed in the PTG v2
 design artifact. Three new TOC entries: `Modules\CooldownProfits\Data.lua`
 (bundled recipes, profit/plan/upgrade math, no game calls) and
 `Modules\CooldownProfits\Driver.lua` after `Modules\ThreatMeter\Driver.lua`;
-`Config\CooldownProfits.lua` after `Config\ThreatMeter.lua` (129 Lua
+`PlayTheGameTools_Options\Modules\CooldownProfits\Settings.lua` after `PlayTheGameTools_Options\Modules\ThreatMeter\Settings.lua` (129 Lua
 chunks). `Auctionator` joins the TOC `OptionalDeps`. Profile settings
 (`cut`, `freeMaterials`, `view`, `sort`, `remind`, `remindBest`) are validated
 in `M.Initialize`, called from `ProfileValidation:Normalize`. Per-character
@@ -229,7 +229,7 @@ Campfire routes/pairing (`campfireSliders`, `campfireColors`), the XP bar's
 `GetTextureChoices` (its "Use Global Setting" label went with it),
 `Config/FontDropdown.lua` (`addon:CloseFontDropdown` now lives in
 `Shared/Kit/Widgets.lua`), `W.ModuleHeader`, `W.StateColor`, `page.ModeRowVisible`
-and the search exclusions. Plans in `Config/ModePlans.lua` now route a
+and the search exclusions. Plans in `PlayTheGameTools_Options/Framework/ModePlans.lua` now route a
 feature only (`row.modeRoute={feature=...}`). Search skips entries without a
 label (the "Rogue Tools > Display >" empty results came from unlabelled Rogue
 rows). Rogue's **Customize Reminder** / **Customize Quick Access** call
@@ -247,7 +247,7 @@ quick poisons** hide while it is off. Layout/format keys keep no control.
 Still 126 Lua chunks. `tests/style_reset.py` covers it.
 Native confirmation is pending; new TOC file: restart the client once.
 
-v2 window shell (branch `t3/v2-window-shell`): `Config/Window.lua` is now
+v2 window shell (branch `t3/v2-window-shell`): `PlayTheGameTools_Options/Framework/Window.lua` is now
 960×640 (was 1120×760) with the same fit-to-screen scaling and off-screen
 recovery; the sidebar is 212 wide and the header 48 tall. The header holds the
 brand and only **Layout** (calls `addon:SetEditMode`, starting on the current
@@ -267,7 +267,7 @@ Dashboard, no category headings: categories stay registered as module data
 session (not saved), or the first module. The page header is the title,
 description (wraps to two lines; header 76 tall) and the one switch, with no
 Enabled/Disabled text. Search
-(`Config/Search.lua`) sits at the top of the sidebar; its results replace the
+(`PlayTheGameTools_Options/Framework/Search.lua`) sits at the top of the sidebar; its results replace the
 list while it holds text and include the Settings page; choosing one opens the
 page and flashes the row. No new TOC files, SavedVariables or frame names.
 `tests/window_shell.py` guards the shell. Native confirmation is pending;
@@ -316,13 +316,13 @@ adopt when they are next loaded. `addon.retiredModules.foreverGuildRoster`
 lets `ProfileManager:PrepareImport` accept old exported profiles that carry the
 retired ID (one-line change; unknown IDs are still refused); exports carry only
 registered modules. `addon.ForeverGuild` aliases `addon.ForeverRecruitment`.
-Window: `Config/ForeverGuild.lua` (one new TOC entry, 124 Lua chunks) builds
+Window: `PlayTheGameTools_Options/Modules/Guild/Settings.lua` (one new TOC entry, 124 Lua chunks) builds
 the Guild window (old frame name `PlayTheGameToolsRecruitmentFrame`, Dialogs
 group `recruiter`, 536×712) with the module switch, **Roster**/**Recruit** tabs
 (`M:SelectTab`, session-only `M.tab`, default Roster; `/ptgr` opens Recruit) and
 the settings page: a note; **Open Guild** is the shared page-header button
 (`openLabel="Open Guild"` on the module, `header.openButton` in
-`Config/Window.lua`, the same path as Open Class Training and Open Cooldown
+`PlayTheGameTools_Options/Framework/Window.lua`, the same path as Open Class Training and Open Cooldown
 Profits): left of the switch, disabled (dimmed) while off, calling
 `M:OpenWindow()`. The page carries an "Open Guild" search entry whose keywords are the old
 names so they rank Guild first. `Config/ForeverRecruitment.lua` builds the
@@ -343,7 +343,7 @@ Layout (branch `t3/v2-layout-mode`, v2 redesign): one on-screen mode replaces
 Preview and Edit Mode. `addon:SetEditMode(true/false)` is still the way in and
 out and `addon.editMode` its only flag; `addon:SetPreviewMode`/`previewMode` are
 gone (modules' own `SetPreviewMode(bool)` is now driven by Layout, so displays
-show sample data). `Config/EditMode.lua` builds the bar
+show sample data). `PlayTheGameTools_Options/Framework/EditModeWindow.lua` builds the bar
 (`PlayTheGameToolsEditWindow`: Layout, cue, Drag to move, Grid, Done) and the
 Style card; nothing is selected on entry, and a selection is the open card.
 `addon:EditElementAppearance(id)` opens Layout with one card open. Styles live
@@ -392,9 +392,9 @@ two sidebar entries, each with its own switch. Decision, for compatibility:
   General / Campfire Icon / Camp Buffs / Camp Contributions groups are the
   headings, routed by its own `C:ApplyModeConfigLayout`. Loot Sparkles is one
   scroll of Sparkle On / Options / Appearance / Availability groups.
-  `Config/ModePlans.lua` routes Loot Sparkles as one feature (`sparkles`) and
+  `PlayTheGameTools_Options/Framework/ModePlans.lua` routes Loot Sparkles as one feature (`sparkles`) and
   points the Campfire `EditAppearance` entries at page `campfireMonitor`.
-Chips (`Config/Chips.lua`, new TOC entry after `Shared/Kit/Widgets.lua`, 124 Lua
+Chips (`PlayTheGameTools_Options/Framework/Chips.lua`, new TOC entry after `Shared/Kit/Widgets.lua`, 124 Lua
 chunks): `W.Chips(page, items)` is one wrapping row of toggle chips, one per
 saved boolean key, each its own search entry. Used for Loot Sparkles "Sparkle
 On" (questSparkles, ore, herbs, questObjects, corpses) and Map Labels
@@ -408,15 +408,15 @@ Settings suites cover the pages. Native confirmation pending; new TOC file:
 restart the client once.
 
 Browser windows (branch `t3/v2w2-browsers`, v2 wave 2): `Shared/Kit/BrowserWindow.lua`
-(new TOC entry after `Config\EditMode.lua`, 124 Lua chunks) provides
+(new TOC entry after `PlayTheGameTools_Options\Framework\EditModeWindow.lua`, 124 Lua chunks) provides
 `W.BrowserWindow(spec)`: an unprotected, movable, clamped DIALOG frame drawn
 with `W.Texture(f,"Window")` (theme surface, as the Recruiter), Close and
 Settings buttons, a `body`, session-only centre positions
 (`addon.BrowserWindowPositions`, never saved) and its own Dialogs group (the
 module id), so Escape closes it and opening it closes Settings. The page header
-(`Config/Window.lua` `PageHeader`) shows `module.openLabel` as a button that
+(`PlayTheGameTools_Options/Framework/Window.lua` `PageHeader`) shows `module.openLabel` as a button that
 calls `module:OpenWindow()` while the module is on (`header.openButton`).
-`W.SetupModeBrowser` was removed from `Config/ModeLayout.lua`. Class Training:
+`W.SetupModeBrowser` was removed from `PlayTheGameTools_Options/Framework/ModeLayout.lua`. Class Training:
 `M:CreateTrainingBrowser` holds the moved row pool and summary under two local
 tabs in `PlayTheGameToolsClassTrainingWindow`; `M:OpenTrainingWindow(tab)`;
 the settings page refresher is `page:RenderSettings()`. Merged into
@@ -476,7 +476,7 @@ Native confirmation is pending; `/reload` OOC (new TOC file: restart client).
 
 Points of Interest Labels (Quality of Life, thirteenth module): Modules/CityLabels/Data.lua and
 CityLabelsClassicData.lua (generated), CityLabels.lua, CityLabelsMap.lua +
-CityLabelsMapPins.xml and Config/CityLabels.lua (123 Lua chunks). One native map data provider on
+CityLabelsMapPins.xml and PlayTheGameTools_Options/Modules/CityLabels/Settings.lua (123 Lua chunks). One native map data provider on
 WorldMapFrame, attached after the map addon loads and outside combat; never
 force-loaded. The builder now validates both map pin templates. Regenerate data
 with tools/build_city_labels.py from a pinned EG Link dataset commit (CC BY 4.0)
@@ -485,7 +485,7 @@ New TOC files need one client restart. Native confirmation is pending.
 
 Edit Mode styling (branch `t3/5b8d8061`): Text/Appearance panels of every
 placeable display moved from settings pages into a styling column of the Edit
-Mode window (`Config/EditMode.lua`). `W.EditAppearance` in `Config/ModePlans.lua`
+Mode window (`PlayTheGameTools_Options/Framework/EditModeWindow.lua`). `W.EditAppearance` in `PlayTheGameTools_Options/Framework/ModePlans.lua`
 maps each Position Manager element to its settings page and features; rows on
 those features' Text/Appearance panels are tagged `editAppearance` (by
 `ModeLayout` and the Campfire pilot) and hidden from settings and search. The
@@ -497,13 +497,13 @@ new files in the TOC; no SavedVariables changes. `tests/edit_mode_appearance.py`
 guarded the contract. Superseded by Layout (below): the column and that test are gone; the v2 styling reset removed the tagged rows. Native confirmation is pending; `/reload` OOC.
 
 Declutter / unified Edit Mode (branch `t3/declutter-ui-unify-edit-mode`):
-placement lives only in Edit Mode (`Config/EditMode.lua`), and every display
+placement lives only in Edit Mode (`PlayTheGameTools_Options/Framework/EditModeWindow.lua`), and every display
 is a Position Manager element. Quick Access, Food Bar and Threat Meter join
 through `PM:RegisterModuleDisplay` (seeds legacy module x/y once, mirrors plain
 screen offsets, one next-frame retry); the others keep their existing
 `RegisterElement` calls. Settings pages carry no
 position/lock rows; the layout panels are Options / Text / Appearance only.
-`Config/Window.lua` uses one layout for all themes (`art` only gates mode
+`PlayTheGameTools_Options/Framework/Window.lua` uses one layout for all themes (`art` only gates mode
 textures); `Config/Categories.lua` was removed and `Config/PositionControls.lua`
 became `Shared/Kit/Select.lua` (117 Lua chunks). Lock flags stay in SavedVariables
 but are unused. `tests/edit_mode_standard.py` guards the standard. Run
@@ -565,8 +565,8 @@ models zero-width initialization (the default mock previously returned 1024).
 No new files/assets or setting changes; test with `/reload` OOC.
 
 November 10 Mode rollout: the owner accepted Campfire Monitor's design and
-authorized adapting the remaining module settings. Shared Config/ModePlans.lua
-and Config/ModeLayout.lua route existing controls without gameplay or saved-data
+authorized adapting the remaining module settings. Shared PlayTheGameTools_Options/Framework/ModePlans.lua
+and PlayTheGameTools_Options/Framework/ModeLayout.lua route existing controls without gameplay or saved-data
 changes. Dynamic catalogs, guild data, diagnostics and browser navigation keep
 their original ownership. Modern/Blizzard and Global Settings stay unchanged.
 Two TOC entries add 2 Lua files (118 Lua / 220 package files). All-module native
