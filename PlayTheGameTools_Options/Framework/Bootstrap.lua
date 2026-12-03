@@ -1,4 +1,4 @@
--- Play The Game Tools Options: the settings window, its pages, search, previews,
+-- PTG Options: the Play The Game Tools settings window, its pages, search, previews,
 -- the Edit Mode bar and the reload prompt. The main addon loads this addon on
 -- demand (Shared/Runtime/Settings.lua) the first time settings or Edit Mode
 -- open; it is never loaded during play otherwise.
@@ -9,4 +9,4 @@
 local name, options = ...
 local Core = LibStub and LibStub("PlayTheGameTools-Core", true)
 options.addon = Core and Core.Companion(name)
-assert(options.addon, "Play The Game Tools Options loads with Play The Game Tools: type /ptg.")
+assert(options.addon, "PTG Options loads with Play The Game Tools: type /ptg.")

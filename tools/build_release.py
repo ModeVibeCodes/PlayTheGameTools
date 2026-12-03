@@ -14,6 +14,9 @@ DOCUMENTS = ('README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', '
 MEDIA = {'.tga', '.blp', '.png', '.jpg', '.jpeg', '.ogg', '.mp3', '.wav', '.ttf', '.otf'}
 NS = '{http://www.blizzard.com/wow/ui/}'
 BACKSLASH = chr(92)
+# The AddOns-list icon both TOCs name (Blizzard_AddOnList draws it at 20x20).
+ICON_FILE = 'Media/Textures/AddonIcon.tga'
+ICON_FIELD = '## IconTexture: Interface' + BACKSLASH + 'AddOns' + BACKSLASH + 'PlayTheGameTools' + BACKSLASH + ICON_FILE.replace('/', BACKSLASH)
 # Each map pin template loads right after the Lua file that defines its mixin.
 PIN_TEMPLATES = {'Modules/CityLabels/MapPins.xml': ('Modules/CityLabels/Map.lua', 'CityLabels')}
 
@@ -66,9 +69,11 @@ def payload():
     ordinary(ADDON)
     toc = (ADDON / 'PlayTheGameTools.toc').read_text(encoding='utf-8-sig')
     for field in ('## Interface: 16001', '## Title: Play The Game Tools',
-                  '## X-PlayTheGameTools-Edition: Forever', '## SavedVariables: PTGToolsDB, ModeToolsDB'):
+                  '## X-PlayTheGameTools-Edition: Forever', '## SavedVariables: PTGToolsDB, ModeToolsDB', ICON_FIELD):
         if field not in toc.splitlines():
             raise ValueError(f'Missing Forever identity: {field}')
+    if not (ADDON / ICON_FILE).is_file():
+        raise ValueError(f'AddOns-list icon missing: {ICON_FILE}')
     entries = [s.strip().replace(BACKSLASH, '/') for s in toc.splitlines() if s.strip() and not s.lstrip().startswith('#')]
     sequence = expand(entries)
     order = [name for name in sequence if name.endswith('.lua')]
@@ -124,7 +129,7 @@ def options_payload():
     main_toc = (ADDON / 'PlayTheGameTools.toc').read_text(encoding='utf-8-sig')
     version = re.search(r'^## Version: (.+)$', main_toc, re.M)[1]
     lines = toc.splitlines()
-    for field in ('## Interface: 16001', '## Title: Play The Game Tools Options', '## LoadOnDemand: 1',
+    for field in ('## Interface: 16001', '## Title: PTG Options', ICON_FIELD, '## LoadOnDemand: 1',
                   '## Dependencies: PlayTheGameTools', '## Group: PlayTheGameTools',
                   '## X-PlayTheGameTools-Edition: Forever', '## Version: ' + version):
         if field not in lines:

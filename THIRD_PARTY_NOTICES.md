@@ -38,6 +38,9 @@ The settings header uses the addon owner's supplied PTG logo, with an ImageGen
 transparent-background derivative and a downsampled runtime copy. It is branding
 artwork, distinct from the Figma control materials; see design/mode/README.md.
 
+The AddOns-list icon (Media/Textures/AddonIcon.tga) is the Play The Game guild
+logo supplied by the addon owner; its source is design/logo/ptg-logo.png.
+
 Original Play The Game Tools code: Copyright (c) 2026 Mode, MIT; see LICENSE.
 That grant does not replace third-party ownership or notices below.
 
