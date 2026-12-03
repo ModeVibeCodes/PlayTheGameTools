@@ -14,6 +14,11 @@ changes do not automatically synchronize with another repository or a live game.
    Run `python tests/smoke.py` and `python tools/build_release.py`.
    Run the whole `tests/` suite with `python tools/run_tests.py` (parallel;
    `-j 1` runs one file at a time, words select tests by file name).
+   `tests/api_snapshot.py` compares the addon's public names with
+   `tests/api_snapshot.json`; after an intended change, refresh it with
+   `python tests/api_snapshot.py --update` and commit the new list.
+   `tests/structure.py` counts gameplay code that reaches into the settings
+   window; those counts may only go down.
 5. Test a separate Forever installation with WoW closed while copying the built
    ZIP. Preserve your own SavedVariables. Never install into Retail or link your
    Git checkout into a live AddOns directory.
