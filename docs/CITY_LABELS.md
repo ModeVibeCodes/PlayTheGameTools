@@ -34,7 +34,7 @@ there and credits the data source; clicks pass through to the map.
 
 ## Implementation and API use
 
-`Modules/CityLabelsMap.lua` adds one standard data provider to `WorldMapFrame`
+`Modules/CityLabels/Map.lua` adds one standard data provider to `WorldMapFrame`
 and draws through `AcquirePin` / `RemoveAllPinsByTemplate` with the
 `PlayTheGameToolsCityLabelsMapPinTemplate` XML template (the native map pin
 pool contract). These calls, `MapCanvasDataProviderMixin` and
@@ -58,7 +58,7 @@ An unknown frame-level type falls back to the default level there.
 file's header records its source, commit, license and changes; both are in
 THIRD_PARTY_NOTICES.md.
 
-**`Modules/CityLabelsData.lua`** comes from the
+**`Modules/CityLabels/Data.lua`** comes from the
 [EG Link WoW: Forever dataset](https://github.com/JIVESCORP/eg-link-output-wowf)
 (Data from Efficient Games, CC BY 4.0), where players record services on the
 released client. The generator:
@@ -78,7 +78,7 @@ released client. The generator:
 Positions are where players stood when they used the service, so labels sit
 near the NPC, not exactly on it.
 
-**`Modules/CityLabelsClassicData.lua`** fills the gaps from
+**`Modules/CityLabels/ClassicData.lua`** fills the gaps from
 [CMaNGOS classic-db](https://github.com/cmangos/classic-db) (GPL-3.0; the package
 is already distributed under GPLv3 and ships the license). It keeps only
 trainers and services Efficient Games has not placed, using the Forever title

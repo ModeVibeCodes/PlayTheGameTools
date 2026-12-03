@@ -174,8 +174,8 @@ data are skipped. Complete public scans prove absence; an incomplete scan does
 not prove missing benefits. Bounded scans end at 255 auras. Missing APIs show an
 availability message rather than a fabricated success.
 
-`Modules/CampfireMonitor.lua` owns pure settings/defaults, aura reading and the
-subfeature lifecycle. `Modules/CampfireMonitorDisplay.lua` owns an unprotected,
+`Modules/CampfireMonitor/Driver.lua` owns pure settings/defaults, aura reading and the
+subfeature lifecycle. `Modules/CampfireMonitor/Display.lua` owns an unprotected,
 draggable display. `Config/CampfireMonitor.lua` supplies its section in the common
 Gameplay Enhancements page. The three files load before configuration/startup in
 the TOC. There is no external addon runtime dependency.

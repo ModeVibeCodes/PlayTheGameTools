@@ -275,7 +275,7 @@ function addon:CreateGlobalSettingsPage(parent)
     end
 
     -- One scroll like every page: opening it shows section 1, the top
-    -- (page:ShowSection in Config/Pages.lua).
+    -- (page:ShowSection in Shared/Kit/Pages.lua).
     -- Rows that appear, disappear or rewrap on refresh.
     page.refreshers[#page.refreshers+1]=function() page:Layout() end
     page:Finish();return page

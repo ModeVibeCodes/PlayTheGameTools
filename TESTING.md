@@ -36,7 +36,7 @@ one-scroll pages (mock only).
 Browser windows (v2 wave 2): Class Training's Upcoming Abilities and Available &
 Known open in their own movable window (Cooldown Profits uses the same window).
 Run `tests/browser_windows.py` with the full suite. New TOC
-file `Config/BrowserWindow.lua`: restart the client once, then `/reload` OOC.
+file `Shared/Kit/BrowserWindow.lua`: restart the client once, then `/reload` OOC.
 Mock tests only; native confirmation pending.
 
 1. **Navigation:** `/ptg` → **Class Training** row in the sidebar.
@@ -314,7 +314,7 @@ fonts and behavior need these in-game checks. Use `/reload` OOC first.
 Run `python tests/style_reset.py`, `python tests/layout_style.py`,
 `python tests/mode_module_layouts.py`, `python tests/guild.py` and
 `python tests/smoke.py`. These are mock checks. One file was added
-(`Core/StyleReset.lua`) and one removed (`Config/FontDropdown.lua`): restart
+(`Shared/Profiles/StyleReset.lua`) and one removed (`Config/FontDropdown.lua`): restart
 the client once. **Before updating, close WoW and copy
 `WTF\Account\<account>\SavedVariables\PlayTheGameTools.lua`**: this update
 resets each display's old font, color and size settings once (the user

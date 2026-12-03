@@ -136,7 +136,7 @@ function M:CreateConfigPage(parent)
         page.buffControls["Fine Tune:"..kx]={buttons=buttons,readout=readout,reset=reset}
     end
 
-    -- Three tabs, one scroll each: General, Icon and Text (Config/Pages.lua
+    -- Three tabs, one scroll each: General, Icon and Text (Shared/Kit/Pages.lua
     -- page:SelectTab). Sections still fold; tighter gaps between them.
     page.sectionGap=18
 

@@ -1,14 +1,14 @@
 """Layer rules for the addon source; static text checks, no Lua runtime.
 
-1. Gameplay code (Core/ and Modules/) must not reach into the settings
-   window except through Core/Settings.lua (addon:OpenSettings,
+1. Gameplay code (Shared/ and Modules/) must not reach into the settings
+   window except through Shared/Runtime/Settings.lua (addon:OpenSettings,
    addon:RefreshSettings, ...), the one gateway. Each other file may use the
    settings-window names below at most as often as SETTINGS_ALLOWED says; the
    counts may only go down. When a change removes a use, lower (or delete)
    that file's entry in the same change.
-2. Core/ must not name a module's table (addon.BuffReminders,
-   addon.modules.combatTimer, ...); modules plug into Core, not the other way
-   round. Same ratchet: CORE_ALLOWED may only go down.
+2. Shared/ must not name a module's table (addon.BuffReminders,
+   addon.modules.combatTimer, ...); modules plug into Shared, not the other
+   way round. Same ratchet: CORE_ALLOWED may only go down.
 3. Files over LINE_BUDGET lines are listed for information only.
 
 The allowances record the state on main when this test was added; the
@@ -19,11 +19,11 @@ import re
 import sys
 
 ADDON = Path(__file__).resolve().parents[1] / 'PlayTheGameTools'
-RUNTIME_DIRS = ('Core', 'Modules')
-CORE_DIRS = ('Core',)
-SKIP = ('Core/Libs/',)
+RUNTIME_DIRS = ('Shared', 'Modules')
+CORE_DIRS = ('Shared',)
+SKIP = ()
 # The settings gateway: the one gameplay file that names the settings window.
-GATEWAY = {'Core/Settings.lua'}
+GATEWAY = {'Shared/Runtime/Settings.lua'}
 LINE_BUDGET = 400
 
 # Functions and frames the settings window defines (Config/Window.lua and the
@@ -44,14 +44,15 @@ SETTINGS_API = (
 )
 
 SETTINGS_ALLOWED = {
-    'Core/DisplayModes.lua': 4,
-    'Core/EditMode.lua': 8,
-    'Core/PositionManager.lua': 2,
-    'Modules/CombatTimer.lua': 8,
+    'Shared/Kit/Pages.lua': 4,
+    'Shared/Placement/DisplayModes.lua': 4,
+    'Shared/Placement/EditMode.lua': 8,
+    'Shared/Placement/PositionManager.lua': 2,
+    'Modules/CombatTimer/Driver.lua': 8,
 }
 
 CORE_ALLOWED = {
-    'Core/ProfileValidation.lua': 25,
+    'Shared/Profiles/Validation.lua': 25,
 }
 
 # Shared registries a module file may also add to; not module tables.
@@ -120,7 +121,7 @@ def main():
         found = [m for m in module_ref.finditer(strip_comments(text)) if m.group(1) or m.group(2)]
         if found:
             core_counts[name] = len(found)
-    problems += ratchet('module table named from Core', core_counts, CORE_ALLOWED)
+    problems += ratchet('module table named from Shared', core_counts, CORE_ALLOWED)
 
     long_files = []
     for name, text in sources(RUNTIME_DIRS + ('Config',)):
@@ -136,7 +137,7 @@ def main():
         print('\n'.join(problems))
         sys.exit(1)
     print(f'PASS structure: {len(counts)} gameplay files still reach into settings '
-          f'({sum(counts.values())} uses); {len(core_counts)} Core files name module tables '
+          f'({sum(counts.values())} uses); {len(core_counts)} Shared files name module tables '
           f'({sum(core_counts.values())} uses)')
 
 

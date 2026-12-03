@@ -9,7 +9,7 @@ local function CompactColors(page)
     end
 end
 
--- Every module page is one vertical scroll of its sections (Config/Pages.lua).
+-- Every module page is one vertical scroll of its sections (Shared/Kit/Pages.lua).
 -- Existing rows, controls, callbacks, search entries and visibility predicates
 -- remain the owners of their behavior. This layer only compacts routed rows
 -- for the shared form rhythm. Display styling is not on these pages: it lives

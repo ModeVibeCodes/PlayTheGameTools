@@ -98,7 +98,7 @@ function addon:IsConfigPageListed(id)
     return class == required
 end
 
--- Sidebar order: groups in their registered order (Core/Categories.lua),
+-- Sidebar order: groups in their registered order (Shared/Runtime/Categories.lua),
 -- module pages A to Z within each group.
 function addon:ListedConfigPages()
     local listed, rank = {}, {}
@@ -202,7 +202,7 @@ local function ReloadBanner(parent)
     return banner
 end
 
--- The one-time v2 styling notice (Core/StyleReset.lua), below any reload banner.
+-- The one-time v2 styling notice (Shared/Profiles/StyleReset.lua), below any reload banner.
 local function StyleNoticeBanner(parent)
     local banner = CreateFrame("Frame", nil, parent)
     banner:Hide()
@@ -554,7 +554,7 @@ function addon:CreateConfig()
     self:UpdateWindowBounds(true)
 end
 
--- Opening, toggling and /ptg live in Core/Settings.lua, the gameplay side.
+-- Opening, toggling and /ptg live in Shared/Runtime/Settings.lua, the gameplay side.
 function addon:NotifyConfigClosed()
     for _, module in pairs(self.modules) do
         if module.OnConfigClosed then module:OnConfigClosed() end

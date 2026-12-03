@@ -1,0 +1,10 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script file="Data.lua"/>
+    <Script file="Driver.lua"/>
+    <Script file="Group.lua"/>
+    <Script file="Custom.lua"/>
+    <Script file="Display.lua"/>
+    <Script file="Secure.lua"/>
+    <Script file="Menu.lua"/>
+    <Script file="Craft.lua"/>
+</Ui>

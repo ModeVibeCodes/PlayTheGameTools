@@ -2,7 +2,7 @@
 
 Buff Reminders bar builder (branch `feature/buff-reminders-builder`,
 2026-12-01): the Buff Reminders page opens with a reminder bar builder pinned
-above its settings. TOC changes: `Core\IconKit.lua` after `Core\Glow.lua`
+above its settings. TOC changes: `Shared\Kit\IconKit.lua` after `Core\Glow.lua`
 (whole-pixel sizes and the four reminder glows, ported from ModeUI's Kit);
 `Config\BuffRemindersBuilder.lua` and `Config\BuffRemindersSlotMenu.lua`
 after `Config\BuffReminders.lua`, replacing `Config\BuffRemindersCustom.lua`
@@ -11,14 +11,14 @@ only) and `mainOrder`, validated by `BuffRemindersData.InitializeSlots`; bar
 `mode`; looks gain `lookVersion=2` (Bar Default). A look without it switches
 to Bar Default once at load (approved: the look had not shipped); nothing else
 is reset. `page:Section(title,desc,"fold")` and `page:Group(title,{rule=true})`
-(Config/Pages.lua) add folding sections and fading separator lines for any
+(Shared/Kit/Pages.lua) add folding sections and fading separator lines for any
 page. Tests: `tests/buff_reminders_builder.py`; in-game checks B48-B63 in
 [Buff Reminders](BUFF_REMINDERS.md#in-game-checks). Native confirmation is
 pending; new TOC files: restart the client once.
 
 Buff Reminders custom bars (branch `feature/buff-reminders-custom-bars`,
 2026-11-30): players build their own reminder bars. Two new TOC entries:
-`Modules\BuffRemindersCustom.lua` after `Modules\BuffRemindersGroup.lua`
+`Modules\BuffReminders\Custom.lua` after `Modules\BuffReminders\Group.lua`
 (custom specs, placement, editing API, presets, the reminder list) and
 `Config\BuffRemindersCustom.lua` after `Config\BuffReminders.lua` (the Custom
 Bars section). New profile table `modules.buffReminders.custom`
@@ -39,19 +39,19 @@ Optimizations chat shortcuts (branch `feature/optimizations-chat-shortcuts`,
 2026-11-30): `/rl` (reload) and `/kb` (Quick Keybind Mode) on Utility >
 Optimizations, section Chat shortcuts. No new TOC files. New
 `globalOptions.slashReload`/`slashKeybind` (default `false`, filled in by
-`G:ValidateOptions`); logic is `G:ApplyShortcuts` in `Core/GlobalSettings.lua`,
+`G:ValidateOptions`); logic is `G:ApplyShortcuts` in `Shared/Runtime/GlobalSettings.lua`,
 called from `G:Start`, `G:Refresh` (module switch) and `G:SetOption`. Sources,
 unknowns and native checks: [Settings sidebar](SETTINGS_SIDEBAR.md#chat-shortcuts).
 `tests/global_settings.py` covers it. Native confirmation is pending.
 
 Settings sidebar regroup (branch `feature/sidebar-regroup`, 2026-11-30): five
-new TOC entries, `Modules\Optimizations.lua` after `Modules\Foundation.lua`
-and `Config\Optimizations.lua`, `Config\Motion.lua`, `Config\Navigation.lua`,
+new TOC entries, `Modules\Optimizations\Init.lua` after `Modules\Developer\Init.lua`
+and `Config\Optimizations.lua`, `Shared\Kit\Motion.lua`, `Config\Navigation.lua`,
 `Config\Home.lua` after `Config\GlobalSettings.lua` (131 Lua chunks; one test
 file, `tests/mode_theme.py`, retired with the theme). Fourteen new textures in
 `Media/Textures/Navigation/` from `tools/build_nav_textures.py` (Pillow; SVG
 sources in `design/navigation/`). Groups are categories with an `icon`
-(`Core/Categories.lua`); `addon:ListedConfigPages()` returns group order, A to
+(`Shared/Runtime/Categories.lua`); `addon:ListedConfigPages()` returns group order, A to
 Z within. The sidebar is `addon:CreateNavigation` (`window.navigation`:
 `groups`, `rows`, `buttons`, `home`, `settings`; fold state in the session-only
 `addon.navigationFolds`). `addon.Motion` is the one OnUpdate tween driver
@@ -67,8 +67,8 @@ the native checklist: [Settings sidebar](SETTINGS_SIDEBAR.md). Native
 confirmation is pending; new TOC files and textures: restart the client once.
 
 Buff Reminders "make one" (branch `feature/buff-reminder-craft`, 2026-11-29):
-one new TOC entry after `Modules\BuffRemindersMenu.lua`:
-`Modules\BuffRemindersCraft.lua` (139 Lua chunks). Profile settings `craft`
+one new TOC entry after `Modules\BuffReminders\Menu.lua`:
+`Modules\BuffReminders\Craft.lua` (139 Lua chunks). Profile settings `craft`
 and `soulstoneSolo` are validated in `BuffRemindersData.Initialize`. Learned
 recipes are remembered per character outside profiles in
 `PTGToolsDB.buffReminderRecipes` (only `true` entries are read; an open window that
@@ -92,9 +92,9 @@ in a test file that others import.
 
 Trinket Swap (branch `t3/trinket-swap-ui`, 2026-11-28): new opt-in module
 `trinketSwap` (Quality of Life), designed in the PTG v2 design artifact. Three
-new TOC entries: `Modules\TrinketSwap.lua` (settings, slot and bag reads,
-equip and combat queue, events) and `Modules\TrinketSwapDisplay.lua` (bar,
-secure click layer, swap menu) after `Modules\CooldownProfits.lua`;
+new TOC entries: `Modules\TrinketSwap\Driver.lua` (settings, slot and bag reads,
+equip and combat queue, events) and `Modules\TrinketSwap\Display.lua` (bar,
+secure click layer, swap menu) after `Modules\CooldownProfits\Driver.lua`;
 `Config\TrinketSwap.lua` after `Config\CooldownProfits.lua` (134 Lua
 chunks then; 138 after merging Quick Action Keyring revision 2). Profile settings (`showTime`, `tooltips`, `hideOutOfCombat`,
 `menuDirection`, `useOnly`, `queue`, mirrored `x`/`y`) are validated in
@@ -113,8 +113,8 @@ trinket. APIs, sources and manual checks: [Trinket Swap](TRINKET_SWAP.md).
 `tests/trinket_swap.py` covers it. Native confirmation is pending; new TOC
 files: restart the client once.
 Quick Action Keyring revision 2 (same branch, 2026-11-29): two new TOC
-entries after `Modules\QuickActions.lua`: `Modules\QuickActionsConnectors.lua`
-(connector drawing) and `Modules\QuickActionsRings.lua` (rings, sub-rings,
+entries after `Modules\QuickActions\Driver.lua`: `Modules\QuickActions\Connectors.lua`
+(connector drawing) and `Modules\QuickActions\Rings.lua` (rings, sub-rings,
 custom actions, editing API), 135 Lua chunks. New media `Ring.tga` and
 `Arrow.tga`. Saved `rings` and `knownActions` are validated by
 `QuickActions.InitializeRings`; `ProfileValidation.freeForm` lets a module mark
@@ -130,7 +130,7 @@ default) so it has a page; `addon.QuickActions` keeps its API (`AddAction`,
 `ResetPosition`) plus `UpdateAction`, `SetActionOpacity`, `Entries`,
 `SetHidden`, `Move`, `SetOption`, `Open`/`Close`/`ToggleRing`. `SizeIcon` is
 gone: owners no longer size their icons. Two new TOC entries:
-`Core\KeyBindingCapture.lua` after `Core\Dialogs.lua` (the shared binding
+`Shared\Kit\KeyBindingCapture.lua` after `Shared\Kit\Dialogs.lua` (the shared binding
 editor) and `Config\QuickActions.lua` after
 `Config\ForeverQuickAccess.lua` (133 Lua chunks). New media
 `Media/Textures/QuickActions/Glow.tga`, `Backdrop.tga` and `Disc.tga` (made for
@@ -143,9 +143,9 @@ Design and in-game checks: docs/QUICK_ACTIONS.md.
 
 Cooldown Profits (branch `t3/transmute-profit-artifact`, 2026-11-27): new
 opt-in module `cooldownProfits` (Quality of Life), designed in the PTG v2
-design artifact. Three new TOC entries: `Modules\CooldownProfitsData.lua`
+design artifact. Three new TOC entries: `Modules\CooldownProfits\Data.lua`
 (bundled recipes, profit/plan/upgrade math, no game calls) and
-`Modules\CooldownProfits.lua` after `Modules\ThreatMeter.lua`;
+`Modules\CooldownProfits\Driver.lua` after `Modules\ThreatMeter\Driver.lua`;
 `Config\CooldownProfits.lua` after `Config\ThreatMeter.lua` (129 Lua
 chunks). `Auctionator` joins the TOC `OptionalDeps`. Profile settings
 (`cut`, `freeMaterials`, `view`, `sort`, `remind`, `remindBest`) are validated
@@ -186,7 +186,7 @@ template, shortcut), `Config/DungeonLoot.lua` and `Config/DungeonLootWidgets.lua
 `tests/dungeon_loot*.py` suites and the QuestieDB/Questie optional
 dependencies (only Dungeon Loot read them). `BINDING_HEADER_PTGTOOLS` and the
 `header="PTGTOOLS"` attribute moved to the Quick Actions binding
-(`Modules/QuickActions.lua`, `Bindings.xml`). Unlike the Rogue Tools
+(`Modules/QuickActions/Driver.lua`, `Bindings.xml`). Unlike the Rogue Tools
 retirement, nothing is kept: profile validation drops `modules.dungeonLoot`
 and `positions.dungeonLootShortcut` after the keyring has adopted its icon
 size; `Q.DropRetired` removes the icon from keyring slots, `knownActions` and
@@ -195,14 +195,14 @@ old profile strings import (their table is dropped);
 `addon.KeyBindingCapture.ClearRetired` unbinds any key still bound to the old
 binding at login (outside combat, current binding set). Kept, because others
 use them: `W.BrowserWindow`, the `roundedTab` style and `W.LayoutModePills`
-(Class Training, Cooldown Profits), `Core/KeyBindingCapture.lua` (Quick
+(Class Training, Cooldown Profits), `Shared/Kit/KeyBindingCapture.lua` (Quick
 Actions) and the GPL-3.0 license (Map Labels Classic data).
 `tests/quick_actions.py` covers the cleanup; native confirmation is pending.
 
 v2 styling reset (branch `t3/v2-styling-clear`, 2026-11-24): the user approved
 one exception to "never reset SavedVariables": each display's old per-display
-styling is reset once per profile, with a one-time notice. `Core/StyleReset.lua`
-(new TOC entry before `Core\ProfileValidation.lua`) holds one explicit list
+styling is reset once per profile, with a one-time notice. `Shared/Profiles/StyleReset.lua`
+(new TOC entry before `Shared\Profiles\Validation.lua`) holds one explicit list
 per display (`R.lists`): fonts, sizes, colors, textures, borders, backgrounds,
 icon sizes and outline for Combat Timer (`appearance`), the Profession Bar and
 Food Bar (`foreverQuickAccess`, `.food`), the Experience Bar, the three Rogue
@@ -218,7 +218,7 @@ marker is never exported, so an import re-runs the (idempotent) clear: an old
 export string is reset, a v2 one is not. The notice state lives outside every
 profile in `PTGToolsDB.styleResetNotice[profileName]` (`announced`,
 `dismissed`), so dismissing one profile's notice leaves a later reset of another
-profile visible: one chat line at login (`R:Announce` from `Core/Init.lua`) and a
+profile visible: one chat line at login (`R:Announce` from `Shared/Runtime/Boot.lua`) and a
 banner under the reload banner (`window.styleNotice`, **Dismiss** =
 `R:Dismiss()`) while the active profile's marker says `cleared` and nothing was
 dismissed. A new or never-customised profile shows neither. Dead code removed
@@ -228,7 +228,7 @@ Customize panels (`poisonStyles`, `iconGroups`, `launcherLabelInput`), the
 Campfire routes/pairing (`campfireSliders`, `campfireColors`), the XP bar's
 `GetTextureChoices` (its "Use Global Setting" label went with it),
 `Config/FontDropdown.lua` (`addon:CloseFontDropdown` now lives in
-`Config/Widgets.lua`), `W.ModuleHeader`, `W.StateColor`, `page.ModeRowVisible`
+`Shared/Kit/Widgets.lua`), `W.ModuleHeader`, `W.StateColor`, `page.ModeRowVisible`
 and the search exclusions. Plans in `Config/ModePlans.lua` now route a
 feature only (`row.modeRoute={feature=...}`). Search skips entries without a
 label (the "Rogue Tools > Display >" empty results came from unlabelled Rogue
@@ -260,7 +260,7 @@ The sidebar is the search box, one flat A–Z list of module pages
 (`addon:ListedConfigPages()`, each row with an on/off dot) and **Settings**
 pinned at the bottom (the `globalSettings` page, titled "Settings"). No
 Dashboard, no category headings: categories stay registered as module data
-(`Core/Categories.lua`) but nothing shows them. A module with a stock
+(`Shared/Runtime/Categories.lua`) but nothing shows them. A module with a stock
 `classIcon` (`ClassIcon_<Class>`) is listed and searchable only for that class
 (`addon:IsConfigPageListed`). Developer Mode is not listed; `/ptg dev` opens it
 (`addon:OpenDeveloperPage`). The window opens on the last page used this
@@ -280,7 +280,7 @@ panel headers and the left checkbox gutter; `W.SectionTabs` and the section stri
 the Campfire element pills/panels/summary column (`campfirePilot`,
 `SelectCampfirePanel`); module-page Collapse buttons (only `Section(..., true)`
 folds, used by Developer Mode); the `underline` button style. `page:Layout`
-(Config/Pages.lua) hides a section or `Group` heading while nothing under it
+(Shared/Kit/Pages.lua) hides a section or `Group` heading while nothing under it
 shows, so a section holding only Layout styling (Combat Timer's Display) has no
 heading. `page:ShowSection(section|index|title)` replaces `SelectSectionTab`: it
 scrolls to the heading (section 1 = top) and sets `selectedSection`; the window
@@ -295,7 +295,7 @@ Shortcut Icon & Menu while the module is on (the old tab gating). Guild Roster
 and Loot Sparkles drop their tab strips; Campfire preview now stops when the
 page hides, not on a section change (since the split, when leaving the Campfire
 Monitor page). Kept: the browser windows' own pills (`W.LayoutModePills`
-in Config/SectionTabs.lua); `W.SetupModeBrowser` is gone. No TOC, SavedVariables or frame-name changes;
+in Shared/Kit/SectionTabs.lua); `W.SetupModeBrowser` is gone. No TOC, SavedVariables or frame-name changes;
 `tests/mode_module_layouts.py` and `tests/campfire_mode_layout.py` guard it.
 Native confirmation is pending; `/reload` OOC.
 
@@ -305,7 +305,7 @@ Guild Recruitment merged into one module. **ID choice:** the Guild module keeps
 worth keeping: `history` (invite times and never-invite list), `records`
 (statistics), `message`, `minLevel`/`maxLevel`/`chunkSize`, `classes` and
 `reinviteDays`. The roster stored only `enabled`, so `foreverGuildRoster` is
-retired as a module (`Modules/ForeverGuildRoster.lua` is now
+retired as a module (`Modules/Guild/Roster.lua` is now
 `addon.ForeverGuildRoster`, driven by Guild's `OnInitialize`/`SetActive`). Its
 table is never written or removed. Adoption is one-time and non-destructive:
 `M:AdoptRoster` runs in `OnInitialize` (before the saved switch is applied) and,
@@ -350,7 +350,7 @@ Style card; nothing is selected on entry, and a selection is the open card.
 in each display's position record as `style = {scale, opacity, text,
 background}` (whole percents 50-200 / 10-100 / 50-200, boolean); defaults leave
 no record, so profiles, export and import carry styles with positions.
-Display API (Core/PositionManager.lua): Scale/Opacity are generic (the manager
+Display API (Shared/Placement/PositionManager.lua): Scale/Opacity are generic (the manager
 multiplies the frame's own SetScale/SetAlpha; GetScale/GetAlpha return the
 display's own value; restored on unregister). Displays implement Text size and
 Background with `onStyleChanged(element, style)` (re-render) and read values via
@@ -368,7 +368,7 @@ two sidebar entries, each with its own switch. Decision, for compatibility:
   ownership record (`lootSparkleCVars`); turning it off still restores the
   client settings it changed (unchanged `Configure`/`Restore` path).
 - **Campfire Monitor** is the new module `campfireMonitor`
-  (`Modules/CampfireMonitor.lua`, `addon.CampfireMonitor.module`). Its own saved
+  (`Modules/CampfireMonitor/Driver.lua`, `addon.CampfireMonitor.module`). Its own saved
   table holds only `enabled` and `adoptedSplit`. Every Campfire and Camp
   Contributions setting is read in place from `modules.lootSparkles.campfire`;
   nothing is moved or erased, and `LootSparkles.Initialize` still validates it.
@@ -394,7 +394,7 @@ two sidebar entries, each with its own switch. Decision, for compatibility:
   scroll of Sparkle On / Options / Appearance / Availability groups.
   `Config/ModePlans.lua` routes Loot Sparkles as one feature (`sparkles`) and
   points the Campfire `EditAppearance` entries at page `campfireMonitor`.
-Chips (`Config/Chips.lua`, new TOC entry after `Config/Widgets.lua`, 124 Lua
+Chips (`Config/Chips.lua`, new TOC entry after `Shared/Kit/Widgets.lua`, 124 Lua
 chunks): `W.Chips(page, items)` is one wrapping row of toggle chips, one per
 saved boolean key, each its own search entry. Used for Loot Sparkles "Sparkle
 On" (questSparkles, ore, herbs, questObjects, corpses) and Map Labels
@@ -407,7 +407,7 @@ full notice stays word for word in Settings → About and in the notice files.
 Settings suites cover the pages. Native confirmation pending; new TOC file:
 restart the client once.
 
-Browser windows (branch `t3/v2w2-browsers`, v2 wave 2): `Config/BrowserWindow.lua`
+Browser windows (branch `t3/v2w2-browsers`, v2 wave 2): `Shared/Kit/BrowserWindow.lua`
 (new TOC entry after `Config\EditMode.lua`, 124 Lua chunks) provides
 `W.BrowserWindow(spec)`: an unprotected, movable, clamped DIALOG frame drawn
 with `W.Texture(f,"Window")` (theme surface, as the Recruiter), Close and
@@ -461,7 +461,7 @@ BAG_UPDATE_DELAYED (ContainerDocumentation) / ITEM_DATA_LOAD_RESULT
 Not in scope and kept: Campfire's Refresh Status and Rogue Tools' Refresh
 Poisons. Native confirmation is pending; `/reload` OOC.
 
-Dialogs (`Core/Dialogs.lua`, one new TOC entry, 122 Lua chunks): every addon
+Dialogs (`Shared/Kit/Dialogs.lua`, one new TOC entry, 122 Lua chunks): every addon
 window, dialog and dropdown registers with `addon.Dialogs:Register(frame,
 {kind, group, close})`. A `window` closes open windows/notices of other groups
 when shown; `notice` (reload prompt, level-up popup) never closes anything;
@@ -474,7 +474,7 @@ something is open and closes the newest entry per press. Register after any
 menus and Camp Contributions are not registered. `tests/dialogs.py` guards it.
 Native confirmation is pending; `/reload` OOC (new TOC file: restart client).
 
-Points of Interest Labels (Quality of Life, thirteenth module): Modules/CityLabelsData.lua and
+Points of Interest Labels (Quality of Life, thirteenth module): Modules/CityLabels/Data.lua and
 CityLabelsClassicData.lua (generated), CityLabels.lua, CityLabelsMap.lua +
 CityLabelsMapPins.xml and Config/CityLabels.lua (123 Lua chunks). One native map data provider on
 WorldMapFrame, attached after the map addon loads and outside combat; never
@@ -505,7 +505,7 @@ screen offsets, one next-frame retry); the others keep their existing
 position/lock rows; the layout panels are Options / Text / Appearance only.
 `Config/Window.lua` uses one layout for all themes (`art` only gates mode
 textures); `Config/Categories.lua` was removed and `Config/PositionControls.lua`
-became `Config/Select.lua` (117 Lua chunks). Lock flags stay in SavedVariables
+became `Shared/Kit/Select.lua` (117 Lua chunks). Lock flags stay in SavedVariables
 but are unused. `tests/edit_mode_standard.py` guards the standard. Run
 `tests/smoke.py`, the full `tests/` suite and
 `tools/build_release.py`. Native confirmation is pending; `/reload` OOC.
@@ -970,7 +970,7 @@ remain unconfirmed; no SavedVariables edits or release publication.
 
 ## Quick Actions launcher
 
-Modules/QuickActions.lua owns one Edit Mode button and the ring of module icons
+Modules/QuickActions/Driver.lua owns one Edit Mode button and the ring of module icons
 around it; see [QUICK_ACTIONS.md](QUICK_ACTIONS.md). It is not a registered module,
 so it adds no page, switch or module count. New TOC file: restart the client once. Run tests/quick_actions.py with the icon owners'
 suites, edit_mode.py, smoke.py and the builder. Native confirmation pending.

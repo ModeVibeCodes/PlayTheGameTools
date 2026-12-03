@@ -74,7 +74,7 @@ All checked in Blizzard's published Forever source (Gethe/wow-ui-source,
   Forever `Blizzard_ActionBar.toc` loads that `[Family]` template for the
   Camelot game type. Each atlas is checked with `C_Texture.GetAtlasInfo`
   first; the mask is a `CreateMaskTexture` added with `AddMaskTexture`.
-- **Click layer** (`Modules/TrinketSwapDisplay.lua`): two
+- **Click layer** (`Modules/TrinketSwap/Display.lua`): two
   `SecureActionButtonTemplate` buttons on a separate layer on UIParent, laid
   over the slot icons out of combat (the Position Manager refuses protected
   frames, as in Buff Reminders). Each button has `type1="item"` and

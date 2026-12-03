@@ -1,0 +1,45 @@
+local addonName, addon = ...
+-- Package failure must stop before ADDON_LOADED can initialize/migrate settings.
+if addon.Edition and not addon.Edition:CheckClient() then return end
+-- developmentPhase comes from Shared/Runtime/ReleaseMetadata.lua, which loads after this file.
+function addon:BuildIdentification()
+    local ok,version=false,nil
+    if C_AddOns and type(C_AddOns.GetAddOnMetadata)=="function" then
+        ok,version=pcall(C_AddOns.GetAddOnMetadata,addonName,"Version")
+    end
+    if not ok or (issecretvalue and issecretvalue(version)) or type(version)~="string" or version=="" then version="unknown" end
+    self.buildVersion=version:sub(1,48)
+    return "v"..self.buildVersion.." | "..self.developmentPhase
+end
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("ADDON_LOADED")
+events:SetScript("OnEvent", function(self, _, loadedName)
+    if loadedName ~= addonName or addon.initialized then
+        return
+    end
+    self:UnregisterEvent("ADDON_LOADED")
+    if addon.Edition and not addon.Edition:CheckClient() then return end
+    addon.Media:AttachLibrary()
+    addon:InitializeDatabase()
+    addon.Media:EnsureSharedMedia()
+    addon.Media:DiscoverMedia()
+    -- Before modules or settings build frames; a theme change applies on the next reload.
+    addon:ApplyInterfaceTheme(addon.db.window.theme)
+    local ok,reason=pcall(addon.InitializeModules,addon)
+    if not ok then addon.ProfileManager:InitializationFailed(reason);error(reason) end
+    addon.ProfileManager:CommitInitialization()
+    addon.initialized = true
+    addon:InitializeDisplayModes()
+    addon.Media:Initialize()
+    addon.GlobalSettings:Start()
+    addon.ProfileManager:Start()
+    addon.ReloadManager:Start()
+    addon:PrintAction(addon:BuildIdentification(), "welcome")
+    -- One chat line if v2 just reset this profile's old display styling.
+    addon.StyleReset:Announce()
+
+    SLASH_PLAYTHEGAMETOOLS1 = "/ptg"
+    -- The addon's only slash command (resetwindow and dev: Shared/Runtime/Settings.lua).
+    SlashCmdList.PLAYTHEGAMETOOLS = function(text) addon:SettingsCommand(text) end
+end)

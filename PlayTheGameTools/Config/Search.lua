@@ -86,7 +86,7 @@ end
 -- The search field sits in the window header, above the page. While it
 -- holds text, a results list unfolds below it over the page; choosing one
 -- opens the page, scrolls its one scroll to the setting and flashes it
--- (page:Reveal in Config/Pages.lua). The sidebar is never replaced.
+-- (page:Reveal in Shared/Kit/Pages.lua). The sidebar is never replaced.
 function addon:CreateSettingsSearch(header, x, y, width)
     local input = CreateFrame("EditBox", nil, header)
     input:SetPoint("TOPLEFT", x, y)

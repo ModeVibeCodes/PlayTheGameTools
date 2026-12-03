@@ -12,8 +12,8 @@ files, order, _ = payload()
 media = {name: data for name, data in files.items() if name.startswith('Media/')}
 lua = {name: files[name].decode('utf-8-sig') for name in order if name.endswith('.lua')}
 
-# Core/Media.lua M.Textures: key -> file under Media/Textures/.
-catalog = dict(re.findall(r'^\s+(\w+) = \{ file = "([^"]+)"', lua['Core/Media.lua'], re.M))
+# Shared/Media/Media.lua M.Textures: key -> file under Media/Textures/.
+catalog = dict(re.findall(r'^\s+(\w+) = \{ file = "([^"]+)"', lua['Shared/Media/Media.lua'], re.M))
 assert catalog, 'texture catalogue found'
 for key, file in catalog.items():
     assert 'Media/Textures/' + file in media, f'{key} names a file that does not ship: {file}'
