@@ -12,7 +12,7 @@ local _, addon = ...
 
 local OPTIONS = "PlayTheGameTools_Options"
 
-local function InCombat() return InCombatLockdown() or UnitAffectingCombat("player") end
+local InCombat=addon.Core.InCombat
 
 -- The options addon gets this addon's table through LibStub, by its own name
 -- only (PlayTheGameTools_Options/Framework/Bootstrap.lua).

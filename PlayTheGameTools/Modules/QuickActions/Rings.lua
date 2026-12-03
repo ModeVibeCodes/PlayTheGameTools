@@ -19,7 +19,7 @@ local QUESTION="Interface\\Icons\\INV_Misc_QuestionMark"
 local RING_ICON="Interface\\Icons\\INV_Misc_Bag_10"
 local PROFESSION="profession:"
 
-local function Public(v) return not (issecretvalue and issecretvalue(v)) end
+local Public=addon.Core.IsPublic
 local function PosInt(v) return Public(v) and type(v)=="number" and v>0 and v<2^31 and v==math.floor(v) end
 local function ValidKey(v) return type(v)=="string" and v~="" and #v<=64 end
 local function Call(fn,...)

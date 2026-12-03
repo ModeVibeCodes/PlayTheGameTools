@@ -12,6 +12,7 @@
     <Script file="Catalogs\Druid.lua"/>
     <Script file="Reader.lua"/>
     <Script file="Resolver.lua"/>
+    <Script file="Init.lua"/>
     <Script file="Driver.lua"/>
     <Script file="Display.lua"/>
     <Script file="Flyout.lua"/>

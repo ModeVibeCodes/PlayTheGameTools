@@ -1,4 +1,5 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script file="Init.lua"/>
     <Script file="Driver.lua"/>
     <Script file="Display.lua"/>
     <Script file="Visibility.lua"/>

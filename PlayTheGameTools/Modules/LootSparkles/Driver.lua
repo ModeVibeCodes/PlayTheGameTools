@@ -1,14 +1,7 @@
 local _, addon = ...
 if not addon.Edition or addon.Edition.name ~= "Forever" then return end
 
--- v2 split: Loot Sparkles keeps the "lootSparkles" ID and saved table that the
--- old Gameplay Enhancements module used. Campfire Monitor is its own module
--- (CampfireMonitor.lua) whose settings still live in this table's "campfire".
-local M = {title="Loot Sparkles", category="questingLeveling", defaultEnabled=false,
-    searchAliases={"gameplay enhancements"},
-    configDescription="Sparkles over things you can loot or gather in the world."}
-addon.LootSparkles = M
-addon:RegisterModule("lootSparkles", M)
+local M=addon.LootSparkles
 
 M.defaults = {questSparkles=true, ore=true, herbs=true, questObjects=true, corpses=true,
     showNames=true, size=36, opacity=85, fontSize=14, offsetY=-45}
@@ -18,7 +11,7 @@ local softCVars = {SoftTargetInteract="3", SoftTargetIconGameObject="1",
 local questCVar = "outlineModeShowLootEffectWhenDisabled"
 local gateCVar = "SoftTargetNameplateInteract"
 
-function M.Public(v) return not (issecretvalue and issecretvalue(v)) end
+M.Public=addon.Core.IsPublic
 function M.Read(fn, ...)
     if type(fn) ~= "function" then return end
     local ok, value = pcall(fn, ...)

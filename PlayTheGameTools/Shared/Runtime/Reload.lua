@@ -1,7 +1,7 @@
 local _,addon=...
 local R={requests={},drafts={},listeners={}}
 addon.ReloadManager=R
-local function Combat() return InCombatLockdown() or UnitAffectingCombat("player") end
+local Combat=addon.Core.InCombat
 function R:IsPending() return next(self.requests)~=nil end
 function R:GetReason()
     local keys,reasons={},{}

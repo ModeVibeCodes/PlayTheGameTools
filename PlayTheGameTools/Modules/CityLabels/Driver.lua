@@ -1,16 +1,7 @@
 local _,addon=...
 if not addon.Edition or addon.Edition.name~="Forever" then return end
 
--- World map labels for trainers and town services. Locations come from the
--- bundled Efficient Games data (CityLabelsData.lua), with Classic spawn
--- positions (CityLabelsClassicData.lua) where Efficient Games has none yet.
--- Nothing is recorded or saved besides these display preferences. Drawing
--- lives in CityLabelsMap.lua.
-local M={title="Map Labels",category="utility",defaultEnabled=false,
-    searchAliases={"points of interest labels","city labels"},
-    configDescription="Trainers, banks, inns, flight masters and other services labeled on your world map."}
-addon.CityLabels=M
-addon:RegisterModule("cityLabels",M)
+local M=addon.CityLabels
 
 -- Trainers follow your character by default: Mine, All or Off.
 M.MODES={
@@ -61,7 +52,7 @@ M.SKILL_LINES={[171]="Alchemy",[164]="Blacksmithing",[333]="Enchanting",[202]="E
 -- Kinds whose map text would only repeat the icon's meaning everywhere.
 M.ICON_ONLY={mailbox=true}
 
-local function Public(v) return not (issecretvalue and issecretvalue(v)) end
+local Public=addon.Core.IsPublic
 local MODE_VALUES={mine=true,all=true,off=true}
 
 -- Pure defaults and validation; profile validation runs this on detached copies.

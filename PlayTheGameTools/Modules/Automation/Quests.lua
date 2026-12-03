@@ -3,7 +3,7 @@ local M = addon.ForeverAutomation
 -- Independent implementation from inspected Forever contracts; no frame clicks,
 -- popup manipulation, secure wrappers, timers or alternate action routes.
 local modifiers = { shift = "IsShiftKeyDown", ctrl = "IsControlKeyDown", alt = "IsAltKeyDown" }
-local function Plain(v) return not (issecretvalue and issecretvalue(v)) end
+local Plain=addon.Core.IsPublic
 local function Read(fn, ...)
     if type(fn) ~= "function" then return end
     local ok, a, b, c, d, e = pcall(fn, ...)

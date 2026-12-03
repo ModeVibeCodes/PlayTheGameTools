@@ -1,17 +1,7 @@
 local _,addon=...
 if not addon.Edition or addon.Edition.name~="Forever" then return end
 
--- Your two trinkets on screen. A click uses whatever is worn in that slot
--- (secure button, works in combat); pointing at a slot opens a menu of the
--- trinkets in your carried bags, and picking one puts it in that slot. The
--- game doesn't change trinkets in combat, so a pick made then waits on the
--- slot and goes on when combat ends. Nothing is swapped without a pick.
--- Display, click layer and menu: Modules/TrinketSwap/Display.lua.
-local M={title="Trinket Swap",category="combat",defaultEnabled=false,
-    configDescription="Your two trinkets on screen. Click one to use it; point at it to swap in another from your bags.",
-    searchAliases={"trinket","trinkets","swap trinkets","equip trinket","trinket menu"}}
-addon.TrinketSwap=M
-addon:RegisterModule("trinketSwap",M)
+local M=addon.TrinketSwap
 
 M.ID="trinketSwap"
 M.SLOTS={13,14} -- INVSLOT_TRINKET1, INVSLOT_TRINKET2
@@ -22,8 +12,8 @@ M.GCD=1.5
 M.DEFAULTS={showTime=true,tooltips=true,hideOutOfCombat=false,menuDirection="up",useOnly=false,queue=true,x=-300,y=-200}
 local BOOLEANS={"showTime","tooltips","hideOutOfCombat","useOnly","queue"}
 
-local function Public(v) return not (issecretvalue and issecretvalue(v)) end
-local function Number(v,low,high) return Public(v) and type(v)=="number" and v==v and v>=(low or -math.huge) and v<=(high or math.huge) end
+local Public=addon.Core.IsPublic
+local Number=addon.Core.Number
 local function Call(fn,...)
     if type(fn)~="function" then return end
     local ok,a,b,c,d,e,f,g=pcall(fn,...)
@@ -35,7 +25,7 @@ local function Field(t,k)
         if ok then return v end
     end
 end
-local function Truthy(fn,...) local v=Call(fn,...);return Public(v) and v==true end
+local Truthy=addon.Core.Truthy
 local function Text(v) return Public(v) and type(v)=="string" and v~="" and v or nil end
 local function Icon(v) if Number(v,1) or Text(v) then return v end end
 M.Public,M.Number,M.Call,M.Field=Public,Number,Call,Field

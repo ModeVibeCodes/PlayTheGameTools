@@ -1,17 +1,6 @@
 local _,addon=...
 if not addon.Edition or addon.Edition.name~="Forever" then return end
--- Quick Actions: one launcher opens every module's shortcut in a ring (or a
--- storage drawer) around it. Owning modules supply art and behaviour through
--- AddAction; this file owns placement, look, motion, the keybind and the
--- player's choices (Quick Actions page). Every ring frame is unprotected:
--- profession icons use InsecureActionButtonTemplate, which Forever does not
--- make secure (its click only runs out of combat), so the ring may move and
--- animate at any time. Frames are still only created outside combat.
-local Q={title="Quick Action Keyring",category="utility",defaultEnabled=true,
-    configDescription="One button opens your shortcuts in a ring, with keyrings of their own. Arrange the keyring, set the keybind, the look and the motion.",
-    openLabel="Preview Keyring",actions={},count=0,visible={}}
-addon.QuickActions=Q
-addon:RegisterModule("quickActions",Q)
+local Q=addon.QuickActions
 
 local ELEMENT="quickActionsLauncher"
 local DEFAULT_X,DEFAULT_Y=-180,-140
@@ -97,7 +86,7 @@ Q.KNOWN={
     {key="professions",title="Professions",module="foreverQuickAccess",order=41,group=true},
 }
 
-local function Public(v) return not (issecretvalue and issecretvalue(v)) end
+local Public=addon.Core.IsPublic
 local function Number(v)
     return Public(v) and type(v)=="number" and v==v and math.abs(v)<=100000
 end

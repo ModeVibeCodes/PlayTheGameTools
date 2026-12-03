@@ -2,7 +2,7 @@ local _, addon = ...
 local M = addon.ForeverAutomation
 -- Per-stack native requests in a verified merchant context. No bulk sell,
 -- pickup/click fallback, cursor mutation, timer, guild funding or bag rescan loop.
-local function Plain(v) return not (issecretvalue and issecretvalue(v)) end
+local Plain=addon.Core.IsPublic
 local function Read(fn, ...)
     if type(fn) ~= "function" then return end
     local ok, a, b, c, d, e, f, g = pcall(fn, ...)

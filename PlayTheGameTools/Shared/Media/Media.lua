@@ -164,9 +164,7 @@ function M:GetInterfaceFont(fallbackPath, scope, weight)
     return self:ThemeFont(theme and theme.id, weight) or fallbackPath or GameFontHighlight:GetFont()
 end
 
-local function InCombat()
-    return InCombatLockdown() or UnitAffectingCombat("player")
-end
+local InCombat=addon.Core.InCombat
 
 function M:AttachLibrary()
     local library = LibStub and LibStub("LibSharedMedia-3.0", true)

@@ -10,6 +10,7 @@
 ## X-Curse-Project-ID: 1790980
 
 Shared\Runtime\Edition.lua
+Shared\Runtime\Core.lua
 Libs\LibStub.lua
 Libs\CallbackHandler-1.0.lua
 Libs\LibSharedMedia-3.0.lua

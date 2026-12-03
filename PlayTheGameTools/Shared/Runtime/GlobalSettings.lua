@@ -4,9 +4,9 @@ addon.GlobalSettings=G
 G.classes={"WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST","SHAMAN","MAGE","WARLOCK","DRUID"}
 local classDefaults={WARRIOR={.78,.61,.43},PALADIN={.96,.55,.73},HUNTER={.67,.83,.45},ROGUE={1,.96,.41},
     PRIEST={1,1,1},SHAMAN={0,.44,.87},MAGE={.25,.78,.92},WARLOCK={.53,.53,.93},DRUID={1,.49,.04}}
-local function Public(v) return not (issecretvalue and issecretvalue(v)) end
-local function Number(v,low,high) return Public(v) and type(v)=="number" and v==v and v>=low and v<=high end
-local function Combat() return InCombatLockdown() or UnitAffectingCombat("player") end
+local Public=addon.Core.IsPublic
+local Number=addon.Core.Number
+local Combat=addon.Core.InCombat
 local function Read(fn,...)
     if type(fn)~="function" then return end
     local ok,a,b,c,d,e,f,g=pcall(fn,...)

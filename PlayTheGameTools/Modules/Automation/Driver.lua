@@ -1,12 +1,7 @@
 local _, addon = ...
--- Deliberately separate settings: dormant Retail Automation opt-ins stay dormant.
-local M = { title = "Automation", category = "utility", defaultEnabled = false }
-addon.ForeverAutomation = M
-addon:RegisterModule("foreverAutomation", M)
+local M=addon.ForeverAutomation
 
-local function Plain(value)
-    return not (issecretvalue and issecretvalue(value))
-end
+local Plain=addon.Core.IsPublic
 local function Read(fn, ...)
     if type(fn) ~= "function" then return end
     local ok, a, b, c, d, e, f, g = pcall(fn, ...)

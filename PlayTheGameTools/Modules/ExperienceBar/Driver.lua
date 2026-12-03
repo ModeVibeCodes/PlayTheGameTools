@@ -1,12 +1,8 @@
 local _, addon = ...
 if not addon.Edition or addon.Edition.name ~= "Forever" then return end
-local M = { title = "Experience Bar", category = "questingLeveling", defaultEnabled = false,
-    searchAliases = {"enhanced experience bar", "xp bar"},
-    description = "Experience, rested pool, total quest log rewards and session progress.", supportsAnchoring = true }
-addon.EnhancedExperienceBar = M
-addon:RegisterModule("enhancedExperienceBar", M)
+local M=addon.EnhancedExperienceBar
 
-function M.Public(v) return not (issecretvalue and issecretvalue(v)) end
+M.Public=addon.Core.IsPublic
 function M.Number(v, low, high)
     return M.Public(v) and type(v) == "number" and v == v and v >= low and v <= high
 end

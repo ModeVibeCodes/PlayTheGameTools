@@ -2,7 +2,7 @@ local _,addon=...
 local M=addon.Media
 local kinds={font=true,statusbar=true,background=true,border=true}
 local limit=4096
-local function Public(value) return not (issecretvalue and issecretvalue(value)) end
+local Public=addon.Core.IsPublic
 -- Explicit SharedMedia activation requested by the owner. Other media providers
 -- remain passive. Adopt each installed service once; later manual disables win.
 function M:EnsureSharedMedia()
