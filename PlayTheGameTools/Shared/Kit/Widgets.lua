@@ -17,7 +17,10 @@ function W.Popup(button,width,height)
     local menu=CreateFrame("Frame",nil,UIParent)
     menu.ptgMediaScope=addon.Media:FrameScope(button)
     menu:Hide();menu:SetSize(width,height);menu:SetFrameStrata("TOOLTIP")
-    menu:SetFrameLevel(200);menu:SetClampedToScreen(true);menu:EnableMouse(true)
+    -- Above its owner: a dropdown inside another popup (both TOOLTIP) must
+    -- draw over that popup's other controls, not between them.
+    local owner=button.GetFrameLevel and button:GetFrameLevel() or 0
+    menu:SetFrameLevel(math.min(9000,math.max(200,owner+20)));menu:SetClampedToScreen(true);menu:EnableMouse(true)
     W.PlacePopup(menu,button)
     addon.Dialogs:Register(menu,{kind="layer"})
     return menu
