@@ -168,10 +168,12 @@ special prerequisites require specific evidence; report uncertainty honestly.
    visibility is kept after reload.
 3. Appearance: run checks CT1–CT7 in [Combat Timer](docs/COMBAT_TIMER.md#manual-checks)
    (`python tests/combat_timer_appearance.py` covers the mock side).
-4. Threat Meter appearance and warnings: run checks TM1–TM9 in
+4. Threat Meter appearance and warnings: run checks TM1–TM15 in
    [Threat Meter](docs/THREAT_METER.md#manual-checks)
-   (`python tests/threat_meter_appearance.py`). New files
-   (`Modules/ThreatMeter/Data.lua`, `Display.lua`, `Alerts.lua`,
+   (`python tests/threat_meter_appearance.py` and
+   `python tests/threat_meter_warning.py`). New files
+   (`Modules/ThreatMeter/Data.lua`, `Display.lua`, `WarningText.lua`,
+   `Alerts.lua`, `Media/Textures/ThreatMeter/EdgeGlow.tga`,
    `PlayTheGameTools_Options/Framework/StyleRows.lua`): restart the client once.
 
 ## D. Automation (opt-in actions)

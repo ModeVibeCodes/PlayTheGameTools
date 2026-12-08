@@ -38,7 +38,8 @@ python tools/build_release.py       # dist/PlayTheGameTools-<version>-forever.zi
 Data and art generators (each documents its sources): `tools/build_city_labels.py`
 (Map Labels data), `tools/index_installed_media.py` (`Shared/Media/MediaCatalog.lua`),
 `tools/build_nav_textures.py` (sidebar icons), `tools/build_global_media.py`
-(SharedMedia textures), `tools/build_mode_textures.py` (settings header logo).
+(SharedMedia textures), `tools/build_mode_textures.py` (settings header logo),
+`tools/build_threat_textures.py` (Threat Meter screen-edge glow).
 
 ## Testing in game
 
