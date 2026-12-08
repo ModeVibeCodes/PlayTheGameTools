@@ -189,12 +189,15 @@ D.TOTEM_DURATION=300
   resource  mana | reagent | item  (what applying it costs)
   items     bagitem reminders: the D.items list that counts as carried
   hand      weapon reminders: 1 main hand, 2 off hand
+  oil       weapon oils and sharpening stones (D.items.weaponOil), one reminder per hand
   solo      setting that also shows a group-only reminder when solo
 ]]
 D.buffs={
     {key="food",class="ALL",kind="food",name="Food Buff",short="Food",icon=133971,default=true,resource="item",duration=900,detect=D.foodAuras},
     {key="elixir",class="ALL",kind="aura",name="Elixirs and Flasks",short="Elixir",icon=134743,default=false,duration=3600,detect=D.elixirAuras,noClick=true},
-    {key="weaponOil",class="ALL",kind="weapon",enchant="Temporary",hand=1,name="Weapon Oils and Stones",short="Oil",icon=134877,default=false,resource="item",duration=1800,items="weaponOil"},
+    -- Oils and stones per hand (oil): the same item list, each hand read and applied on its own.
+    {key="weaponOil",class="ALL",kind="weapon",enchant="Temporary",hand=1,oil=true,name="Main-Hand Oil or Stone",short="Oil",icon=134877,default=false,resource="item",duration=1800,items="weaponOil"},
+    {key="weaponOilOff",class="ALL",kind="weapon",enchant="Temporary",hand=2,oil=true,name="Off-Hand Oil or Stone",short="Oil",icon=134877,default=false,resource="item",duration=1800,items="weaponOil"},
     -- Not a buff: equip it when mounted, take it off when not. Only for players who own one.
     {key="carrot",class="ALL",kind="carrot",name="Carrot on a Stick",short="Carrot",default=true},
 
@@ -348,7 +351,7 @@ D.CLASS_LIST={"WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST","SHAMAN","MAGE","WAR
 -- reminder is in two presets. A preset with a class is offered only to that
 -- class; one with none is offered to every class. show: the bar's When to Show.
 D.PRESETS={
-    {id="all",name="All",keys={"food","weaponOil"}},
+    {id="all",name="All",keys={"food","weaponOil","weaponOilOff"}},
     {id="paladin",name="Paladin",class="PALADIN",keys={"blessing","paladinAura","righteousFury"}},
     {id="priestGroup",name="Priest Group Buffs",class="PRIEST",keys={"fortitude","divineSpirit","shadowProtection"}},
     {id="priestSelf",name="Priest Self",class="PRIEST",keys={"innerFire","shadowform","fearWard"}},
@@ -443,6 +446,10 @@ function D.Initialize(db)
 
     if db.buffs==nil then db.buffs={} end
     assert(type(db.buffs)=="table","Invalid Buff Reminders buffs")
+    -- Off-Hand Oil or Stone, once: it starts as the main-hand switch was, and is
+    -- placed right after it (D.PlaceOffHandOil, after the bars are checked).
+    local adoptOffOil=db.buffs.weaponOilOff==nil
+    if adoptOffOil and type(db.buffs.weaponOil)=="boolean" then db.buffs.weaponOilOff=db.buffs.weaponOil end
     for _,b in ipairs(D.buffs) do
         if b.kind~="totem" then
             if db.buffs[b.key]==nil then db.buffs[b.key]=b.default end
@@ -505,6 +512,7 @@ function D.Initialize(db)
     for key,range in pairs(D.watchRanges) do Whole(db.watchLook[key],range,"watchLook."..key) end
 
     D.InitializeCustom(db)
+    if adoptOffOil then D.PlaceOffHandOil(db) end
 end
 
 -- Custom bars -------------------------------------------------------------------
@@ -657,6 +665,32 @@ function D.InitializeSlots(db)
     for _,key in ipairs(db.mainOrder) do
         assert(type(key)=="string" and key~="" and #key<=40 and not seen[key],"Invalid Buff Reminders main order")
         seen[key]=true
+    end
+end
+
+-- Off-Hand Oil or Stone goes right after Main-Hand Oil or Stone, once: on the
+-- custom bar that holds it while the bar has room, else after it in the main
+-- display's order. Runs on checked data only.
+function D.PlaceOffHandOil(db)
+    for _,bar in ipairs(db.custom.bars) do
+        for _,e in ipairs(bar.entries) do
+            if e.kind=="builtin" and e.key=="weaponOilOff" then return end
+        end
+    end
+    for _,bar in ipairs(db.custom.bars) do
+        for i,e in ipairs(bar.entries) do
+            if e.kind=="builtin" and e.key=="weaponOil" then
+                if #bar.entries<D.MAX_ENTRIES then table.insert(bar.entries,i+1,{kind="builtin",key="weaponOilOff"});return end
+            end
+        end
+    end
+    local order=db.mainOrder
+    for _,key in ipairs(order) do if key=="weaponOilOff" then return end end
+    for i,key in ipairs(order) do
+        if key=="weaponOil" then
+            if #order<100 then table.insert(order,i+1,"weaponOilOff") end
+            return
+        end
     end
 end
 

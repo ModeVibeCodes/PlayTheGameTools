@@ -31,7 +31,7 @@ local function Try(object,method,...)
     local ok,result=pcall(fn,object,...)
     return ok and result~=false
 end
-local ITEM_KEYS={poisonMain=true,poisonOff=true,food=true,weaponOil=true,weaponStone=true,imbueMain=true,imbueOff=true}
+local ITEM_KEYS={poisonMain=true,poisonOff=true,food=true,weaponOil=true,weaponOilOff=true,weaponStone=true,imbueMain=true,imbueOff=true}
 
 function M:HasMenu(b)
     if not b then return false end
@@ -91,6 +91,8 @@ function M:LastFood(carriedOnly)
 end
 function M:LastItem(b)
     local v=self:GetLastUsed(b.key)
+    -- Off-Hand Oil or Stone uses the main hand's item until one is picked for the off hand.
+    if not Number(v,1,2147483647) and b.key=="weaponOilOff" then v=self:GetLastUsed("weaponOil") end
     if Number(v,1,2147483647) then return v end
 end
 function M:ItemName(id)
@@ -157,7 +159,7 @@ function M:MenuOptions(b)
             end
         end
         for _,opt in ipairs(make) do out[#out+1]=opt end
-    elseif b.key=="weaponOil" then
+    elseif b.oil then
         local current=self:LastItem(b)
         local make={}
         for _,id in ipairs(D.items.weaponOil) do
@@ -204,7 +206,7 @@ end
 -- A menu pick becomes the default click for that reminder.
 function M:PickOption(b,opt)
     if not b or not opt then return end
-    if b.poison or b.key=="weaponStone" or b.key=="weaponOil" or b.kind=="food" or b.key=="imbueMain" or b.key=="imbueOff" then
+    if b.poison or b.key=="weaponStone" or b.oil or b.kind=="food" or b.key=="imbueMain" or b.key=="imbueOff" then
         self:SetLastUsed(b.key,opt.id)
         if b.kind=="food" then self:SetLastUsed("foodPick",opt.id) end
         addon:RefreshSettings()

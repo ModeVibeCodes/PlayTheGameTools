@@ -91,13 +91,13 @@ local tile=PoolButton('bar1g') or (B.securePool.bar1g and B.securePool.bar1g[1])
 assert(tile and tile:IsShown() and tile:GetAttribute('unit1')=='party1','a tile casts on that member')
 
 -- All: food and weapon enhancements for this class; switched-off built-ins switch on.
-assert(B.db.buffs.weaponOil==false)
+assert(B.db.buffs.weaponOil==false and B.db.buffs.weaponOilOff==false)
 local ok2,allId,skipped=B:NewBarFromPreset('all')
 local all=B:FindBar(allId)
-assert(ok2 and all.name=='All' and #all.entries==2 and all.entries[1].key=='food' and all.entries[2].key=='weaponOil' and #skipped==0,'All: food and oils for a Paladin')
-assert(B.db.buffs.food and B.db.buffs.weaponOil,'placed reminders switch on')
+assert(ok2 and all.name=='All' and #all.entries==3 and all.entries[1].key=='food' and all.entries[2].key=='weaponOil' and all.entries[3].key=='weaponOilOff' and #skipped==0,'All: food and oils for both hands for a Paladin')
+assert(B.db.buffs.food and B.db.buffs.weaponOil and B.db.buffs.weaponOilOff,'placed reminders switch on')
 local ok3,why,again=B:NewBarFromPreset('all')
-assert(not ok3 and why=='empty' and #again==2 and again[1]:find('All') and #B.db.custom.bars==2,'a second All makes no empty bar')
+assert(not ok3 and why=='empty' and #again==3 and again[1]:find('All') and #B.db.custom.bars==2,'a second All makes no empty bar')
 local ok4,emptyId=B:NewBar()
 assert(ok4 and B:DeleteBar(emptyId) and not Rec(emptyId) and not PM.elements['buffRemindersCustom:'..emptyId],'delete removes the bar and its element')
 local placedOk,reason,where=B:AddEntry(blessId,{kind='builtin',key='food'})
@@ -105,8 +105,8 @@ assert(not placedOk and reason=='placed' and where.id==allId,'already placed in 
 
 -- Custom buff on you: any rank by name, alternatives, own Warn before expiry.
 local okK,index=B:AddEntry(allId,{kind='buff',spell=20217,check='self'})
-assert(okK and index==3)
-local kings=B:FindBar(allId).entries[3]
+assert(okK and index==4,"after food and both oils")
+local kings=B:FindBar(allId).entries[4]
 local key='custom:'..kings.uid
 local ra=Rec(allId)
 assert(Shown(ra)[key] and Shown(ra)[key].status=='missing','custom buff missing')
@@ -114,15 +114,15 @@ local kb=PoolButton(ra.pool,key)
 assert(kb and kb:GetAttribute('type1')=='spell' and kb:GetAttribute('spell1')==20217 and kb:GetAttribute('unit1')=='player','click casts it on you')
 Aura('player',25898,1800);FireEvent('UNIT_AURA','player')
 assert(Shown(ra)[key],'Greater Blessing of Kings does not count yet')
-assert(B:SetEntryOption(allId,3,'also',{25898}))
+assert(B:SetEntryOption(allId,4,'also',{25898}))
 FireEvent('UNIT_AURA','player')
 assert(not Shown(ra)[key],'Also counts: the greater version counts')
 auras.player={};Aura('player',20217,200);FireEvent('UNIT_AURA','player')
 assert(Shown(ra)[key] and Shown(ra)[key].status=='expiring','automatic warning at 25% of the read duration')
-assert(B:SetEntryOption(allId,3,'warn',2))
+assert(B:SetEntryOption(allId,4,'warn',2))
 FireEvent('UNIT_AURA','player')
 assert(not Shown(ra)[key],'its own Warn before expiry: 2 min')
-assert(B:SetEntryOption(allId,3,'warn',0))
+assert(B:SetEntryOption(allId,4,'warn',0))
 -- Combat: estimates count down with the plain number; slots frozen per bar.
 FireEvent('UNIT_AURA','player')
 local slotIndex
@@ -163,7 +163,7 @@ assert(not Shown(ra)[ikey],'enchant found')
 -- Custom group buff: each member, only the classes chosen.
 local okM,mIndex=B:AddEntry(blessId,{kind='buff',spell=20217,check='members'})
 assert(okM==false,'one spell lives on one bar')
-assert(B:RemoveEntry(allId,3))
+assert(B:RemoveEntry(allId,4))
 okM,mIndex=B:AddEntry(blessId,{kind='buff',spell=20217,check='members',mine=true,classes={WARRIOR=true}})
 FireEvent('GROUP_ROSTER_UPDATE')
 local rows=B:GroupEntries(rb)
@@ -326,7 +326,7 @@ assert(#bar.entries==1 and bar.entries[1].key=='paladinAura' and B:Home('paladin
 assert(bd.status:GetText()=='Added Paladin Aura to New Bar 3.','status line says so')
 bd:CloseAll();assert(not bd.picker:IsShown())
 -- Same look, same preview size: a bar without hand labels reserves their room
--- like one with them (Consumables holds Weapon Oils and Stones, with MH).
+-- like one with them (Consumables holds the oil reminders, with MH and OH).
 local h1=bd.host:GetHeight()
 bd:Select(consumables.id);local h2=bd.host:GetHeight()
 bd:Select(barId)

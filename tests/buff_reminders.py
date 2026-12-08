@@ -1003,4 +1003,84 @@ local page=B:CreateConfigPage(UIParent)
 assert(page.buffControls['Soulstone When Solo'],'Warlock page has the solo switch')
 """)
 
-print('PASS Buff Reminders: classes, read-and-count timing, combat estimates/frozen slots, own casts, deaths, resources, dismissal, icons/text/single, totems and Totems Missing, imbues/charges, group watcher with names and clicks, Soulstone target-or-self, secure layer never touched in combat, Layout card groups and Reset, page, search, validation, group watcher look, retired Rogue Tools adoption and import, bag food and bag re-reads, Carrot on a Stick, making one (poison and oil crafts, Warlock stones, solo Soulstone)')
+# Oils and stones per hand: Off-Hand Oil or Stone, its one-time adoption and placement,
+# its own pick (falling back to the main hand's), shields and two-handers, text merge.
+lua, _ = load(before=SETUP + BR + REV + "testClass='WARRIOR'")
+lua.execute(r"""
+local B,D=addon.BuffReminders,addon.BuffRemindersData
+assert(D.byKey.weaponOil.name=='Main-Hand Oil or Stone' and D.byKey.weaponOilOff.name=='Off-Hand Oil or Stone','names per hand')
+assert(D.byKey.weaponOilOff.hand==2 and D.byKey.weaponOilOff.enchant=='Temporary' and D.byKey.weaponOilOff.oil,'off hand, temporary enchant')
+-- Adoption: the off-hand switch starts as the main-hand one, once.
+local fresh={};D.Initialize(fresh)
+assert(fresh.buffs.weaponOil==false and fresh.buffs.weaponOilOff==false,'new players: both off')
+local on={buffs={weaponOil=true}};D.Initialize(on)
+assert(on.buffs.weaponOilOff==true,'main hand on: off hand on')
+local kept={buffs={weaponOil=true,weaponOilOff=false}};D.Initialize(kept)
+assert(kept.buffs.weaponOilOff==false,'a saved off-hand switch is kept')
+-- Placement: right after the main hand on its bar; a full bar leaves it to the main display order.
+local barred={buffs={weaponOil=true},custom={nextId=2,bars={{id=1,entries={{kind='builtin',key='weaponOil'},{kind='builtin',key='food'}}}}}}
+D.Initialize(barred)
+local entries=barred.custom.bars[1].entries
+assert(#entries==3 and entries[2].key=='weaponOilOff' and entries[3].key=='food','placed after the main hand on its bar')
+D.Initialize(barred)
+assert(#barred.custom.bars[1].entries==3,'only once')
+local full={}
+for i=1,D.MAX_ENTRIES-1 do full[i]={kind='builtin',key='filler'..i} end
+table.insert(full,1,{kind='builtin',key='weaponOil'})
+local fullDb={buffs={weaponOil=true},mainOrder={'food','weaponOil','elixir'},custom={nextId=2,bars={{id=1,entries=full}}}}
+D.Initialize(fullDb)
+assert(#fullDb.custom.bars[1].entries==D.MAX_ENTRIES and fullDb.mainOrder[3]=='weaponOilOff' and fullDb.mainOrder[4]=='elixir','full bar: after it in the main order')
+local ordered={buffs={weaponOil=false},mainOrder={'weaponOil','food'}};D.Initialize(ordered)
+assert(ordered.mainOrder[2]=='weaponOilOff' and #ordered.mainOrder==3,'main display order')
+
+-- Live: two one-hand weapons, a sharpening stone and a weightstone in bags.
+items[2862]={name='Rough Sharpening Stone',icon=230,effect=2828};items[3239]={name='Rough Weightstone',icon=231,effect=3112}
+spells[2828]={name='Sharpen Blade',iconID=320};spells[3112]={name='Enhance Blunt Weapon',iconID=321}
+counts[2862]=5;counts[3239]=2
+local instant=C_Item.GetItemInfoInstant
+function C_Item.GetItemInfoInstant(id)
+ if id==102 then return id,'Armor','Shields','INVTYPE_SHIELD',124,4,6 end
+ if id==103 then return id,'Weapon','Two-Handed Swords','INVTYPE_2HWEAPON',125,2,8 end
+ return instant(id)
+end
+assert(addon:LoadSettings())
+NoFood()
+assert(B:SetBuff('weaponOil',true) and B:SetBuff('weaponOilOff',true))
+B:SetLastUsed('weaponOil',2862)
+addon:SetModuleEnabled('buffReminders',true)
+local shown=Keys(B.shown)
+assert(shown.weaponOil and shown.weaponOil.status=='missing' and shown.weaponOilOff and shown.weaponOilOff.status=='missing','both hands missing')
+assert(Icon('weaponOil').label:GetText()=='MH' and Icon('weaponOilOff').label:GetText()=='OH','hand labels')
+assert(Button('weaponOil'):GetAttribute('target-slot1')==16 and Button('weaponOil'):GetAttribute('item1')=='item:2862','main hand click')
+assert(Button('weaponOilOff'):GetAttribute('target-slot1')==17 and Button('weaponOilOff'):GetAttribute('item1')=='item:2862','off hand: the main hand item until picked')
+-- Each hand reads its own temporary enchant; an imbue never counts.
+enchants[1]={{hasEnchant=true,enchantType=3,timeLeft=1800*1000,enchantIconID=301,enchantID=700}};B:Update()
+assert(Keys(B.shown).weaponOilOff,'a poison on the off hand is not a stone')
+enchants[1]={{hasEnchant=true,enchantType=2,timeLeft=1700*1000,enchantIconID=320,enchantID=1001}};B:Update()
+assert(not Keys(B.shown).weaponOilOff and Keys(B.shown).weaponOil,'stone on the off hand only')
+enchants[1]={{hasEnchant=true,enchantType=2,timeLeft=120*1000,enchantIconID=320,enchantID=1001}};B:Update()
+local off=Keys(B.shown).weaponOilOff
+assert(off and off.status=='expiring' and Icon('weaponOilOff').timer:GetText()=='2m','off hand expiring with its time')
+enchants[1]={};B:Update()
+-- The off hand's own pick; the main hand keeps its item.
+Tab('weaponOilOff').scripts.OnClick(Tab('weaponOilOff'))
+local row=Row('Rough Weightstone')
+assert(B.menu:IsShown() and row and row.option.count==2 and row.option.action.slot==17 and Row('Rough Sharpening Stone').option.last,'off-hand menu, main hand item checked')
+Pick(row)
+assert(B:GetLastUsed('weaponOilOff')==3239 and B:GetLastUsed('weaponOil')==2862,'pick saved for the off hand only')
+B:Update()
+assert(Button('weaponOilOff'):GetAttribute('item1')=='item:3239' and Button('weaponOil'):GetAttribute('item1')=='item:2862','each hand clicks its own item')
+-- Text: both hands missing read as one line.
+assert(B:SetOption('mode','text') and B.frame.rows[1].label:GetText()=='Oil Missing (MH/OH)','one line for both hands')
+assert(B:SetOption('mode','icons'))
+-- A shield, a two-hander or an empty off hand: no off-hand reminder.
+weaponIDs[17]=102;B:Update()
+assert(not Keys(B.shown).weaponOilOff and Keys(B.shown).weaponOil,'shield: no off-hand reminder')
+weaponIDs[16]=103;weaponIDs[17]=nil;B:Update()
+assert(not Keys(B.shown).weaponOilOff and Keys(B.shown).weaponOil,'two-hander: main hand only')
+-- No oil or stone left and none to make: neither hand reminds.
+weaponIDs[16]=100;weaponIDs[17]=101;counts[2862]=0;counts[3239]=0;B:Update()
+assert(not Keys(B.shown).weaponOil and not Keys(B.shown).weaponOilOff,'nothing carried: no reminders')
+""")
+
+print('PASS Buff Reminders: classes, read-and-count timing, combat estimates/frozen slots, own casts, deaths, resources, dismissal, icons/text/single, totems and Totems Missing, imbues/charges, group watcher with names and clicks, Soulstone target-or-self, secure layer never touched in combat, Layout card groups and Reset, page, search, validation, group watcher look, retired Rogue Tools adoption and import, bag food and bag re-reads, Carrot on a Stick, making one (poison and oil crafts, Warlock stones, solo Soulstone), oils and stones per hand')
