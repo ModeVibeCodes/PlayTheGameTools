@@ -163,9 +163,18 @@ special prerequisites require specific evidence; report uncertainty honestly.
 2. **Navigation:** `/ptg` → sidebar **Combat Timer** → **Behavior** section → **Combat visibility**.
    **Action:** Scroll the page; click **Only in Combat**, then **Always Visible**; reload OOC and revisit.
    **Required state:** OOC; restore your preferred choice afterward.
-   **Confirmation:** Below the preview the page shows only the **Behavior** section;
-   the **Display** section (font, size, colors) does not appear because the timer
-   is styled in **Layout**. The chosen visibility is kept after reload.
+   **Confirmation:** Below the preview the **General** tab opens on the **Behavior**
+   section; **Text** and **Frame** tabs hold the appearance rows. The chosen
+   visibility is kept after reload.
+3. Appearance: run checks CT1–CT7 in [Combat Timer](docs/COMBAT_TIMER.md#manual-checks)
+   (`python tests/combat_timer_appearance.py` covers the mock side).
+4. Threat Meter appearance and warnings: run checks TM1–TM15 in
+   [Threat Meter](docs/THREAT_METER.md#manual-checks)
+   (`python tests/threat_meter_appearance.py` and
+   `python tests/threat_meter_warning.py`). New files
+   (`Modules/ThreatMeter/Data.lua`, `Display.lua`, `WarningText.lua`,
+   `Alerts.lua`, `Media/Textures/ThreatMeter/EdgeGlow.tga`,
+   `PlayTheGameTools_Options/Framework/StyleRows.lua`): restart the client once.
 
 ## D. Automation (opt-in actions)
 

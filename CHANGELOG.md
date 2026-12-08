@@ -4,6 +4,32 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
+- **Combat Timer appearance.** The Combat Timer page has its own look again,
+  in **General**, **Text** and **Frame** tabs under the preview: time format
+  (with tenths, hours or plain seconds), brackets and a label, font, size,
+  outline, alignment, text and shadow colors, an out-of-combat color and text,
+  keeping the last time on screen after a fight, background texture and color,
+  border style and color, a fixed size and the frame layer. **Out of Combat
+  Sample** previews the out-of-combat look; **Reset Appearance** returns to the
+  original. The Edit Mode Style card works as before, on top.
+- **Threat Meter appearance and warnings.** The Threat Meter page now has a
+  preview with sample situations and **General**, **Meter**, **Meter Text**,
+  **Frame**, **Warning** and **Warning Text** tabs: rows and order, header,
+  width, bar texture, height, spacing and colors (class, by threat or one
+  color), fonts and sizes, what the value shows, theme or custom colors,
+  background and border, and the warning threshold and color. New: an optional
+  warning sound and a soft glow from the screen's edges with a cooldown, or
+  **Threat Windows** (up to four, each flashing its own color as your threat
+  climbs into it); **Hide When Solo** and **Hide Without Threat**. Two new
+  displays, each with its own place in Edit Mode: **Warning Text** ("You pull
+  at 130%", or how much threat is left) and **Threat Rank** ("Rank 2 of 5"),
+  red close to pulling, yellow in the top ranks and green (or hidden)
+  otherwise. **General** → **Displays** turns the meter, Warning Text, Threat
+  Rank and the screen flash on or off one by one; Edit Mode shows all of them
+  to place, even while off, with a sample at their real size. The page's
+  preview is compact (three bars at most) and shows the two texts on the
+  **Warning Text** tab.
+
 - **Chat messages for automation.** Automation now says what it did, in one
   teal line starting "PTG -": **Auto Repaired** with the cost, **Auto Sold**
   junk items with what they sold for, **Picked up (quest)** and **Turned in

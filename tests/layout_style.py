@@ -27,7 +27,9 @@ local removed={['Font']=true,['Font Size']=true,['Text outline']=true,['Text Col
  ['Background opacity']=true,['Frame scale']=true,['Bar Texture']=true,['Bar Width']=true,['Bar Font']=true,
  ['Name Font']=true,['Icon Size']=true,['Food Font']=true,['Status Text Size']=true,['Contribution Font']=true,
  ['Title Color']=true,['Normal XP Fill Color']=true,['Session Font']=true,['Food Icon Size']=true}
-for _,id in ipairs({'combatTimer','enhancedExperienceBar','foreverQuickAccess','campfireMonitor'}) do
+-- Combat Timer and Threat Meter have their own appearance rows again
+-- (tests/combat_timer_appearance.py, tests/threat_meter_appearance.py).
+for _,id in ipairs({'enhancedExperienceBar','foreverQuickAccess','campfireMonitor'}) do
  local page=addon:EnsureConfigPage(id)
  for _,row in ipairs(page.rows) do
   assert(row.editAppearance==nil and not removed[row.settingsTitle or ''],'styling row left on '..id..': '..tostring(row.settingsTitle))

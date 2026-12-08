@@ -2,22 +2,16 @@ local _,addon=...
 if not addon.Edition or addon.Edition.name~="Forever" then return end
 
 local M=addon.ThreatMeter
+local Data=addon.ThreatMeterData
 
-M.MAX_ROWS=10
+-- The most rows the meter can show (the Max Rows setting's upper bound).
+M.MAX_ROWS=Data.RANGES.maxRows[2]
 M.UPDATE_INTERVAL=0.5
--- Same graphite surfaces and hairlines as the settings window. The theme accent
--- marks one state only, your own row, with a stripe in its own gutter left of
--- the bar so it sits on the panel, never on a class color. Close to pulling,
--- the stripe turns red and a red frame surrounds your bar.
-local WIDTH,HEADER,ROW,GAP,PAD=220,22,18,2,4
-local MARK=2
-local BAR_LEFT,BAR_WIDTH=PAD+MARK+GAP,WIDTH-PAD*2-MARK-GAP
-local FLAT="Interface\\Buttons\\WHITE8X8"
 -- Red, unlike every theme accent (mint, gold, cyan), so a warning never
--- reads as the ordinary marker.
-local WARN={240/255,86/255,72/255}
+-- reads as the ordinary marker. The default warning color.
+local WARN=Data.APPEARANCE.warnColor
 M.WARN_COLOR=WARN
-local PET_COLOR={0.5,0.53,0.58}
+local PET_COLOR=Data.APPEARANCE.petColor
 local DEFAULT_COLOR={0.6,0.6,0.6}
 local MESSAGES={unavailable="Threat data isn't available on this client.",
     noTarget="Target an enemy to see threat.",noThreat="No threat on this target yet."}
@@ -33,24 +27,56 @@ end
 local Truthy=addon.Core.Truthy
 
 -- Pure defaults and validation; profile validation runs this on detached copies.
+local SWITCHES={showPets=false,locked=false,hideOutOfCombat=false,hideSolo=false,hideNoTarget=false}
 function M.Initialize(db)
-    for k,v in pairs({showPets=false,locked=false,hideOutOfCombat=false,x=320,y=-120}) do
+    for k,v in pairs(SWITCHES) do
         if db[k]==nil then db[k]=v end
-    end
-    for _,k in ipairs({"showPets","locked","hideOutOfCombat"}) do
         assert(type(db[k])=="boolean","Invalid Threat Meter setting: "..k)
     end
+    if db.x==nil then db.x=320 end
+    if db.y==nil then db.y=-120 end
     assert(Number(db.x,-4000,4000) and Number(db.y,-4000,4000),"Invalid Threat Meter position")
+    Data.Initialize(db)
 end
 
 function M:Available() return type(UnitDetailedThreatSituation)=="function" end
 
+function M:CanConfigure()
+    if self:InCombat() then
+        print("Play The Game Tools: change Threat Meter settings outside combat.")
+        return false
+    end
+    return true
+end
+
 -- Placement belongs to Edit Mode; the saved lock flag is kept but no longer read.
+local OPTIONS={showPets=true,hideOutOfCombat=true,hideSolo=true,hideNoTarget=true}
 function M:SetOption(key,value)
-    if key~="showPets" and key~="hideOutOfCombat" then return false end
+    if not OPTIONS[key] then return false end
     if type(value)~="boolean" then return false end
     self.db[key]=value
     self:Update()
+    addon:RefreshSettings()
+    return true
+end
+
+-- One appearance setting, validated; refused in combat.
+function M:SetAppearance(key,value)
+    if Data.APPEARANCE[key]==nil then return false end
+    local checked=Data.Check(key,value)
+    if checked==nil or not self:CanConfigure() then return false end
+    self.db.appearance[key]=checked
+    self:ApplyStyle()
+    addon:RefreshSettings()
+    return true
+end
+
+-- Reset Appearance: every appearance setting returns to its default. The
+-- position, the switches and the Layout Style card are kept.
+function M:ResetAppearance()
+    if not self:CanConfigure() then return false end
+    for key,value in pairs(Data.APPEARANCE) do self.db.appearance[key]=Data.Copy(value) end
+    self:ApplyStyle()
     addon:RefreshSettings()
     return true
 end
@@ -64,87 +90,41 @@ function M:ApplyPosition()
 end
 
 function M:RegisterPosition()
-    local ok,element=addon.PositionManager:RegisterModuleDisplay("threatMeter",self.frame,self,{
-        label="Threat Meter",defaultX=320,defaultY=-120,canDrag=function() return self.active==true end,
-        onStyleChanged=function() self:ApplyStyle() end,
-        onRegistered=function(registered) registered.editMode=self.active==true;self:Update();addon.PositionManager:RefreshSelection() end})
-    if ok then element.editMode=self.active==true end
+    if not addon.PositionManager.elements.threatMeter then
+        local ok,element=addon.PositionManager:RegisterModuleDisplay("threatMeter",self.frame,self,{
+            label="Threat Meter",defaultX=320,defaultY=-120,canDrag=function() return self.active==true end,
+            onStyleChanged=function() self:ApplyStyle() end,
+            onRegistered=function(registered) registered.editMode=self.active==true;self:Update();addon.PositionManager:RefreshSelection() end})
+        if ok then element.editMode=self.active==true end
+    end
+    self:RegisterTextPositions()
+end
+-- Every display: is it registered with Layout? Edit Mode places all three
+-- while the module is on, including displays that are turned off, at full
+-- strength (only their own opacity settings change that).
+local DISPLAYS={meter="threatMeter",text="threatWarningText",rank="threatRank"}
+function M:PositionsRegistered()
+    for _,id in pairs(DISPLAYS) do if not addon.PositionManager.elements[id] then return false end end
+    return true
+end
+function M:RefreshEditFlags()
+    for kind,id in pairs(DISPLAYS) do
+        local element=addon.PositionManager.elements[id]
+        if element then element.editMode=self.active==true end
+    end
 end
 
 function M:StopDrag()
     if addon.PositionManager.elements.threatMeter then addon.PositionManager:StopDragging("threatMeter") end
 end
 
-local function Paint(texture,color,alpha) texture:SetColorTexture(color[1],color[2],color[3],alpha or 1) end
-
-local function Text(parent,size,color,justify)
-    local text=parent:CreateFontString(nil,"OVERLAY","GameFontHighlight")
-    addon.Media:BindInterfaceFont(text,GameFontHighlight,size,"threatMeter")
-    text.baseSize=size
-    text:SetTextColor(color[1],color[2],color[3],1)
-    text:SetJustifyH(justify or "LEFT");text:SetWordWrap(false)
-    return text
-end
-
--- Four 1px edges; the vertical ones stop short so corners never double up.
-local function Outline(frame)
-    local edges={}
-    for _,p in ipairs({{"TOPLEFT",0,0,"TOPRIGHT",0,0,true},{"BOTTOMLEFT",0,0,"BOTTOMRIGHT",0,0,true},
-        {"TOPLEFT",0,-1,"BOTTOMLEFT",0,1},{"TOPRIGHT",0,-1,"BOTTOMRIGHT",0,1}}) do
-        local edge=frame:CreateTexture(nil,"BORDER")
-        edge:SetPoint(p[1],p[2],p[3]);edge:SetPoint(p[4],p[5],p[6])
-        if p[7] then edge:SetHeight(1) else edge:SetWidth(1) end
-        edges[#edges+1]=edge
-    end
-    return {edges=edges,SetColor=function(o,color) for _,e in ipairs(o.edges) do Paint(e,color) end end}
-end
-
 function M:CreateFrame()
     if self.frame then return end
-    local T=addon.InterfaceTheme
-    local f=CreateFrame("Frame","PlayTheGameToolsThreatMeterFrame",UIParent)
+    local f=addon.ThreatMeterDisplay.Create(UIParent,"PlayTheGameToolsThreatMeterFrame")
     self.frame=f
-    f:Hide();f:SetSize(WIDTH,HEADER+1+PAD*2+ROW);f:SetFrameStrata("MEDIUM");f:SetClampedToScreen(true)
+    f:Hide();f:SetFrameStrata("MEDIUM");f:SetClampedToScreen(true)
     -- Position Manager owns dragging; the meter itself never takes the mouse.
     f:EnableMouse(false)
-
-    local bg=f:CreateTexture(nil,"BACKGROUND");bg:SetAllPoints();addon.Media:PaintSurface(bg,T.panel,0.94,"threatMeter");f.background=bg
-    f.border=addon.ConfigWidgets.Outline(f,T.lineStrong,nil,nil,nil,"threatMeter");f.border:SetColor(T.lineStrong)
-    local header=f:CreateTexture(nil,"BORDER")
-    header:SetPoint("TOPLEFT",1,-1);header:SetPoint("TOPRIGHT",-1,-1);header:SetHeight(HEADER);addon.Media:PaintSurface(header,T.surface,1,"threatMeter")
-    local rule=f:CreateTexture(nil,"BORDER");f.header,f.rule=header,rule
-    rule:SetPoint("TOPLEFT",1,-1-HEADER);rule:SetPoint("TOPRIGHT",-1,-1-HEADER);rule:SetHeight(1);Paint(rule,T.line)
-    f.title=Text(f,12,T.text)
-    f.title:SetPoint("TOPLEFT",PAD+5,-1);f.title:SetSize(WIDTH-PAD*2-10,HEADER)
-    f.empty=Text(f,11,T.muted)
-    f.empty:SetPoint("TOPLEFT",PAD+5,-(HEADER+1+PAD));f.empty:SetSize(WIDTH-PAD*2-10,ROW)
-
-    f.rows={}
-    for i=1,self.MAX_ROWS do
-        local bar=CreateFrame("StatusBar",nil,f)
-        bar:SetSize(BAR_WIDTH,ROW)
-        bar:SetPoint("TOPLEFT",BAR_LEFT,-(HEADER+1+PAD+(i-1)*(ROW+GAP)))
-        bar:SetStatusBarTexture(addon.Media:GetSurfaceTexture("threatMeter"));bar:SetMinMaxValues(0,100)
-        local track=bar:CreateTexture(nil,"BACKGROUND");track:SetAllPoints();addon.Media:PaintSurface(track,T.field,1,"threatMeter")
-        -- Gutter stripe, one row-gap left of the bar.
-        bar.edge=bar:CreateTexture(nil,"OVERLAY")
-        bar.edge:SetPoint("TOPRIGHT",bar,"TOPLEFT",-GAP,0);bar.edge:SetPoint("BOTTOMRIGHT",bar,"BOTTOMLEFT",-GAP,0)
-        bar.edge:SetWidth(MARK)
-        -- 1px warning frame just outside the bar, over the panel and row gaps.
-        bar.warnFrame=CreateFrame("Frame",nil,bar)
-        bar.warnFrame:SetPoint("TOPLEFT",-1,1);bar.warnFrame:SetPoint("BOTTOMRIGHT",1,-1)
-        Outline(bar.warnFrame):SetColor(WARN)
-        bar.warnFrame:Hide()
-        bar.nameText=Text(bar,11,T.text)
-        bar.nameText:SetPoint("LEFT",7,0);bar.nameText:SetWidth(BAR_WIDTH-56)
-        bar.percentText=Text(bar,11,T.text,"RIGHT")
-        bar.percentText:SetPoint("RIGHT",-6,0);bar.percentText:SetWidth(44)
-        for _,text in ipairs({bar.nameText,bar.percentText}) do
-            text:SetShadowColor(0,0,0,0.9);text:SetShadowOffset(1,-1)
-        end
-        bar:Hide()
-        f.rows[i]=bar
-    end
     self.elapsed=0
     -- Threat events fire in bursts and miss some group members, so the list is
     -- refreshed on a fixed interval, but only while a target is being shown.
@@ -155,23 +135,26 @@ function M:CreateFrame()
         if self.elapsed>=self.UPDATE_INTERVAL then self.elapsed=0;self:Update() end
     end
     f:SetScript("OnEvent",function() self:Update() end)
-    self:ApplyStyle()
+    -- Drawn and placed before Position Manager registration (OnEnable).
+    self:CreateTextFrames()
+    self:ApplyStyle(true)
     self:ApplyPosition()
+    addon.Media:RegisterFontListener(self,function(module) module:ApplyStyle() end)
 end
 
--- Layout's Style card: Text size rescales every label, Background hides the
--- panel, header and outline (the threat bars stay).
-function M:ApplyStyle()
+-- The page's appearance, scaled by Layout's Style card: Text size rescales
+-- every label, Background hides the panel, header and outline (the bars stay).
+function M:ApplyStyle(skipUpdate)
     local f=self.frame
     if not f then return end
     local PM=addon.PositionManager
-    local texts={f.title,f.empty}
-    for _,bar in ipairs(f.rows) do texts[#texts+1]=bar.nameText;texts[#texts+1]=bar.percentText end
-    for _,text in ipairs(texts) do
-        addon.Media:BindInterfaceFont(text,GameFontHighlight,PM:StyleFontSize("threatMeter",text.baseSize),"threatMeter")
-    end
-    local background=PM:StyleBackground("threatMeter")
-    f.background:SetShown(background);f.header:SetShown(background);f.rule:SetShown(background);f.border:SetShown(background)
+    local a=self.db.appearance
+    addon.ThreatMeterDisplay.Layout(f,a,function(size) return PM:StyleFontSize("threatMeter",size) end,PM:StyleBackground("threatMeter"))
+    if not self:InCombat() then f:SetFrameStrata(a.strata) end
+    self:LayoutTexts()
+    self:RefreshEditFlags()
+    if addon.editMode then PM:RefreshSelection() end
+    if not skipUpdate then self:Update() end
 end
 
 function M:SetPolling(enabled)
@@ -188,6 +171,12 @@ function M:HasTarget()
     if not Truthy(UnitExists,"target") or Truthy(UnitIsDeadOrGhost,"target") then return false end
     local hostile=Call(UnitCanAttack,"player","target")
     return not Public(hostile) or hostile==true
+end
+
+function M:InGroup()
+    if Truthy(IsInRaid) then return true end
+    local party=Call(GetNumSubgroupMembers)
+    return Number(party,1,4) and true or false
 end
 
 -- Units in the player's group (and their pets, if enabled), without duplicates.
@@ -234,10 +223,15 @@ local function Connected(unit)
     return not Public(connected) or connected~=false
 end
 
+local function ClassColor(classFile)
+    local c=Public(classFile) and type(classFile)=="string" and addon.GlobalSettings:GetClassColor(classFile)
+    return c and {c.r,c.g,c.b} or DEFAULT_COLOR
+end
+
 -- One threat row, or nil when the client reports nothing for this unit.
 function M:Entry(u)
     if Truthy(UnitIsDeadOrGhost,u.unit) or not Connected(u.unit) then return end
-    local tanking,status,scaled,_,raw=Call(UnitDetailedThreatSituation,u.unit,"target")
+    local tanking,status,scaled,rawPercent,raw=Call(UnitDetailedThreatSituation,u.unit,"target")
     local hidden=not Public(tanking) or not Public(status) or not Public(scaled) or not Public(raw)
     if not Number(status,0,3) then
         status=Call(UnitThreatSituation,u.unit,"target")
@@ -246,17 +240,19 @@ function M:Entry(u)
     local e={tanking=Public(tanking) and tanking==true,
         status=Number(status,0,3) and status or nil,
         percent=Number(scaled,0,1000) and math.min(100,scaled) or nil,
-        raw=Number(raw,0,1e15) and raw or nil}
+        raw=Number(raw,0,1e15) and raw or nil,
+        -- Threat as a share of the tank's, for the Warning Text. Hidden values are
+        -- left out; 255 is the client's cap, not a real share.
+        rawPercent=Public(rawPercent) and Number(rawPercent,0,254.9) and rawPercent or nil}
     if not (e.percent or e.status or e.tanking or hidden) then return end
     e.hidden=hidden and not e.percent and not e.status
     e.name=Name(u.unit)
     if u.owner then
         e.name=e.name.." ("..Name(u.owner)..")"
-        e.color=PET_COLOR
+        e.color,e.pet=PET_COLOR,true
     else
         local _,classFile=Call(UnitClass,u.unit)
-        local c=Public(classFile) and type(classFile)=="string" and addon.GlobalSettings:GetClassColor(classFile)
-        e.color=c and {c.r,c.g,c.b} or DEFAULT_COLOR
+        e.color=ClassColor(classFile)
     end
     e.unit,e.player=u.unit,u.player
     return e
@@ -269,15 +265,7 @@ local function Rank(e)
     return 0
 end
 
-function M:Collect()
-    local entries={}
-    for _,u in ipairs(self:Units()) do entries[#entries+1]=self:Entry(u) end
-    -- The mob's own target holds aggro, when the client exposes it.
-    if Truthy(UnitExists,"targettarget") then
-        for _,e in ipairs(entries) do
-            if Truthy(UnitIsUnit,"targettarget",e.unit) then e.aggro=true;break end
-        end
-    end
+local function Sort(entries)
     -- Raw threat orders melee and ranged correctly; percent is the fallback.
     table.sort(entries,function(a,b)
         local ra,rb=Rank(a),Rank(b)
@@ -291,17 +279,60 @@ function M:Collect()
     return entries
 end
 
+function M:Collect()
+    local entries={}
+    for _,u in ipairs(self:Units()) do entries[#entries+1]=self:Entry(u) end
+    -- The mob's own target holds aggro, when the client exposes it.
+    if Truthy(UnitExists,"targettarget") then
+        for _,e in ipairs(entries) do
+            if Truthy(UnitIsUnit,"targettarget",e.unit) then e.aggro=true;break end
+        end
+    end
+    return Sort(entries)
+end
+
 -- Bar fill and label; without a percentage, the threat status is shown instead.
-function M.Display(e)
-    if e.percent then return e.percent,string.format("%d%%",math.floor(e.percent+0.5)) end
-    if e.aggro or e.tanking or (e.status or 0)>=2 then return 100,"Aggro" end
-    if e.status==1 then return 90,"High" end
-    if e.hidden then return 0,"Hidden" end
-    return 25,"Low"
+function M.Display(e) return addon.ThreatMeterDisplay.Fill(e) end
+
+-- Sample rows for the preview, Test on Screen and Layout. state comes from
+-- PreviewStates (nil: the group sample). Returns entries, title, message.
+function M:SampleData(state)
+    state=state or {kind="group"}
+    if state.kind=="noTarget" then return {},"Threat",MESSAGES.noTarget end
+    local me=Call(UnitName,"player")
+    me=Public(me) and type(me)=="string" and me~="" and me or "You"
+    local _,myClass=Call(UnitClass,"player")
+    local function You(percent,raw,holding)
+        return {name=me,color=ClassColor(myClass),player=true,percent=percent,raw=raw,aggro=holding,status=holding and 3 or 0,
+            rawPercent=percent*Data.SAMPLE_PULL_AT/100}
+    end
+    local title=self.db.appearance.title=="fixed" and "Threat" or Data.TARGET_NAME
+    if state.kind=="solo" then return {You(100,250000,true)},title end
+    local entries={}
+    local tankRaw=Data.SAMPLE_GROUP[1].raw
+    local mine=math.max(0,state.self or 78)
+    for _,s in ipairs(Data.SAMPLE_GROUP) do
+        local e
+        if s.player then e=You(math.min(100,mine),math.floor(tankRaw*mine/100),mine>=100)
+        else
+            e={name=s.owner and (s.name.." ("..s.owner..")") or s.name,percent=s.percent,raw=s.raw,aggro=s.aggro,status=s.status,
+                pet=s.owner~=nil,color=s.owner and PET_COLOR or ClassColor(s.class)}
+            -- Once you pull, the tank falls just behind you.
+            if s.aggro and mine>=100 then e.aggro,e.status,e.percent=false,1,91 end
+        end
+        entries[#entries+1]=e
+    end
+    return Sort(entries),title
 end
 
 function M:InCombat()
     return Truthy(UnitAffectingCombat,"player") or Truthy(InCombatLockdown)
+end
+
+-- Displays that need threat data: the meter, the two texts and the alerts.
+function M:WantsData()
+    local a=self.db.appearance
+    return a.showMeter or a.showText or a.showThreatRank or a.warnFlash or a.warnSound
 end
 
 function M:Update()
@@ -309,47 +340,71 @@ function M:Update()
     if not f then return end
     local hasTarget=self:HasTarget()
     -- Registration needs out-of-combat geometry; retry after a combat start.
-    if self.active and not addon.PositionManager.elements.threatMeter and not self:InCombat() then self:RegisterPosition() end
-    -- Edit Mode and Preview reveal the meter so it can be placed.
-    local placing=self.editing or self.previewing
-    local show=self.active and (placing or not self.db.hideOutOfCombat or self:InCombat())
-    self:SetPolling(show and hasTarget and self:Available())
-    if not show then self.entries={};f:Hide();return end
-    local entries,message={},nil
-    if not self:Available() then
+    if self.active and not self:PositionsRegistered() and not self:InCombat() then self:RegisterPosition() end
+    -- Edit Mode, Preview and Test on Screen reveal the displays so they can be placed.
+    local placing=self.editing or self.previewing or self.testing
+    local available=self:Available()
+    local entries=available and hasTarget and self:Collect() or {}
+    -- The visibility switches apply to every display and to the alerts.
+    local show=self.active and (placing or not self.db.hideOutOfCombat or self:InCombat()) and (self.editing or self:WantsData()) and true or false
+    if show and not placing then
+        if self.db.hideSolo and not self:InGroup() then show=false end
+        if self.db.hideNoTarget and #entries==0 then show=false end
+    end
+    self:SetPolling(show and hasTarget and available)
+    if not show then
+        self.entries={};self.sampleShown=false;self:ResetAlerts();f:Hide();self:UpdateTexts({},false)
+        return
+    end
+    local message,title
+    -- Placing with no live threat shows samples at the displays' real size.
+    local sample=placing and available and #entries==0
+    local drawn=entries
+    if sample then
+        drawn,title,message=self:SampleData(addon.PreviewStates:Sample(self.id))
+    elseif not available then
         message=MESSAGES.unavailable
     elseif hasTarget then
-        entries=self:Collect()
         if #entries==0 then message=MESSAGES.noThreat end
     else
         message=MESSAGES.noTarget
     end
-    self.entries=entries
-    f.title:SetText(hasTarget and self:Available() and Name("target") or "Threat")
-    f.empty:SetText(message or "");f.empty:SetShown(message~=nil)
-    local T=addon.InterfaceTheme
-    local shown=math.min(#entries,self.MAX_ROWS)
-    for i,bar in ipairs(f.rows) do
-        local e=entries[i]
-        if e then
-            local fill,label=M.Display(e)
-            bar:SetValue(fill)
-            bar:SetStatusBarColor(e.color[1],e.color[2],e.color[3],e.player and 0.9 or 0.7)
-            bar.nameText:SetText(e.name)
-            bar.percentText:SetText(label)
-            local holding=e.aggro or e.tanking or (e.status or 0)>=2
-            bar.warn=e.player and not holding and fill>=90 or false
-            if e.player then Paint(bar.edge,bar.warn and WARN or T.primary) end
-            bar.edge:SetShown(e.player==true)
-            bar.warnFrame:SetShown(bar.warn)
-            bar:Show()
-        else
-            bar:Hide()
-        end
+    if not title then
+        title=hasTarget and available and self.db.appearance.title~="fixed" and Name("target") or "Threat"
     end
-    local body=shown>0 and shown*ROW+(shown-1)*GAP or ROW
-    f:SetHeight(HEADER+1+PAD*2+body)
-    f:Show()
+    self.entries,self.sampleShown=entries,sample
+    -- Edit Mode also shows a display that is turned off, so it can be placed.
+    local meterOn=self.db.appearance.showMeter
+    if meterOn or self.editing then
+        addon.ThreatMeterDisplay.Render(f,{title=title,message=message,entries=drawn})
+        f:Show()
+    else
+        f:Hide()
+    end
+    self:UpdateTexts(drawn,true,placing,self.editing)
+    if sample then self:ResetAlerts() else self:CheckAlerts(entries) end
+end
+-- PreviewStates redraws an on-screen sample through Render.
+function M:Render() self:Update() end
+function M:IsSimulationVisible()
+    if not (self.frame and self.sampleShown and (self.testing or self.editing or self.previewing)) then return false end
+    if self.frame:IsShown() then return true end
+    for _,text in pairs(self.texts or {}) do if text:IsShown() then return true end end
+    return false
+end
+
+-- Test on Screen: the sample meter at its saved place, from the settings preview.
+function M:SetTestDisplay(enabled)
+    if enabled and (not self.active or self:InCombat() or addon.editMode or addon:SettingsPage()~=self.id) then return false end
+    self.testing=enabled and true or false
+    self:Update()
+    addon:RefreshSettings()
+    return true
+end
+
+function M:OnConfigClosed()
+    addon.PreviewStates:Stop(self.id)
+    if self.testing then self:SetTestDisplay(false) end
 end
 
 local EVENTS={"PLAYER_TARGET_CHANGED","GROUP_ROSTER_UPDATE","UNIT_PET",
@@ -371,19 +426,18 @@ function M:OnEnable()
 end
 
 function M:SetEditMode(enabled)
+    if enabled then self.testing=false end
     self.editing=enabled and self.active or false
-    local element=addon.PositionManager.elements.threatMeter
-    if element then element.editMode=self.active==true end
+    self:RefreshEditFlags()
     self:Update()
 end
 function M:SetPreviewMode(enabled) self.previewing=enabled and self.active or false;self:Update() end
 
 function M:OnDisable()
-    self.active,self.editing,self.previewing=false,false,false
+    self.active,self.editing,self.previewing,self.testing=false,false,false,false
     if not self.frame then return end
     self:StopDrag()
     self.frame:UnregisterAllEvents()
-    local element=addon.PositionManager.elements.threatMeter
-    if element then element.editMode=false end
+    self:RefreshEditFlags()
     self:Update()
 end

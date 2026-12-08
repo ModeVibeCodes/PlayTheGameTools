@@ -88,7 +88,7 @@ assert(timer.text.font[1]==M.gameFont and timer.globalBorder.borderKind~='shared
 -- Profile strings carry the saved choices as they are.
 addon.db.globalMedia.font,addon.db.globalMedia.texture='media:PTG JetBrains Mono','media:PTG Satin'
 addon:SelectConfigPage('combatTimer')
-assert(not w.pages.combatTimer.fontDropdown,'no per-display font picker on the page (v2: Layout styles displays)')
+assert(w.pages.combatTimer.styleControls['Font:Font'],'the timer page offers its own font again (appearance rows)')
 assert(timer:SetAppearance('fontMedia','PTG JetBrains Mono') and timer.text.font[1]==M:GetFont('PTG JetBrains Mono'),'a saved per-display font still renders')
 assert(timer:SetAppearance('font','game') and timer.db.appearance.fontMedia=='' and timer.text.font[1]==M:DefaultDisplayFont() and M:DefaultDisplayFont()==M:GetFont('PTG JetBrains Mono'),'no own font: the Settings default font')
 -- Class colors: nine swatches, the existing picker, one Reset.

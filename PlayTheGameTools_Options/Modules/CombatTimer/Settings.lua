@@ -109,7 +109,11 @@ function addon:CreateTimerOptions(parent, timer, options)
         return button
     end
     widgets.Preview(page, timer)
-    -- Font, size, colors and scale are styled in Layout (the Style card).
+    page.sectionGap = 18
+    -- Three tabs under the preview: General (when and what it shows), Text and
+    -- Frame. The Layout Style card still scales these on top (Scale, Opacity,
+    -- Text size, Background).
+    page.activeTab = "general"
     page:Section("Behavior")
     if options.behavior then options.behavior(page, Action)
     else
@@ -120,9 +124,107 @@ function addon:CreateTimerOptions(parent, timer, options)
     page.visibilityButtons = visibility
     page.refreshers[#page.refreshers + 1] = refreshVisibility
     end
+    if timer.APPEARANCE then self:AddTimerAppearanceRows(page, timer) end
     page:SetScript("OnHide",function() if timer.OnConfigClosed then timer:OnConfigClosed() end end)
     page:Finish()
+    if page.tabStrip then page:SelectTab(timer.configTab or "general") end
     return page
+end
+
+-- The timer's appearance rows (General's Time section, Text and Frame tabs).
+function addon:AddTimerAppearanceRows(page, timer)
+    local D = self.CombatTimerDisplay
+    local function Can() return not (InCombatLockdown() or UnitAffectingCombat("player")) end
+    local R = widgets.StyleRows(page, Can)
+    local function A() return timer.db.appearance end
+    local function Get(key) return function() return A()[key] end end
+    local function Set(key) return function(value) timer:SetAppearance(key, value) end end
+    local function Range(key) return timer.RANGES[key] end
+    local function Slider(label, key, unit, keywords, scale)
+        local r = Range(key)
+        scale = scale or 1
+        return R:Slider(label, r[1] * scale, r[2] * scale, math.max(1, r[3] * scale), Get(key), Set(key), unit, keywords, scale)
+    end
+    local function Color(label, key, swatch) return R:Colors(label, { { label = swatch, get = Get(key), set = Set(key) } }) end
+    local function Toggle(label, key) return { label = label, get = Get(key), set = Set(key) } end
+
+    page:Section("Out of Combat")
+    R:Select("Out of Combat Shows", D.IDLE_TEXT, Get("idleText"), Set("idleText"), { "idle", "last fight", "zero" })
+    Slider("Keep After Combat", "holdAfterCombat", "s", { "hold", "linger", "after combat", "fade" })
+    page:Section("Time")
+    R:Select("Time Format", D.FORMATS, Get("timeFormat"), Set("timeFormat"), { "format", "tenths", "seconds", "hours", "minutes" }, 300)
+    R:Select("Brackets", D.BRACKETS, Get("brackets"), Set("brackets"), { "parentheses", "square" })
+    R:Select("Label", D.LABELS, Get("label"), Set("label"), { "prefix", "suffix", "caption", "title" })
+    R:Text("Label Text", Get("labelText"), Set("labelText"), timer.LABEL_LIMIT, { "custom label" })
+    R:Visible(function() return A().label == "custom" end)
+    R:Select("Label Position", D.LABEL_POSITIONS, Get("labelPosition"), Set("labelPosition"), { "before", "after" })
+    R:Visible(function() return A().label ~= "none" end)
+
+    page.activeTab = "text"
+    page:Section("Font")
+    R:Select("Font", function() return widgets.DisplayFontChoices() end, function() return timer:FontChoice() end,
+        function(value) timer:SetFontChoice(value) end, { "typeface", "font selection", "sharedmedia" })
+    Slider("Size", "fontSize", "px", { "font size", "text size" })
+    R:Select("Outline", widgets.OutlineChoices, function() return D.Outline(A()) end, Set("outlineStyle"), { "text outline", "monochrome", "thick" })
+    R:Select("Alignment", D.JUSTIFY, Get("justify"), Set("justify"), { "justify", "left", "right", "center" })
+    page:Section("Text Color")
+    Color("Text Color", "textColor", "In Combat")
+    Slider("Text Opacity", "textOpacity", "%", { "text alpha", "transparency" }, 100)
+    R:Toggles({ Toggle("Use Out of Combat Color", "idleColorEnabled") })
+    Color("Out of Combat Color", "idleColor", "Out of Combat")
+    R:Visible(function() return A().idleColorEnabled end)
+    page:Section("Shadow")
+    R:Toggles({ Toggle("Text Shadow", "shadow") })
+    Color("Shadow Color", "shadowColor", "Shadow")
+    R:Visible(function() return A().shadow end)
+    Slider("Shadow Opacity", "shadowOpacity", "%", { "shadow alpha" }, 100)
+    R:Visible(function() return A().shadow end)
+    Slider("Shadow Distance", "shadowOffset", "px", { "shadow offset" })
+    R:Visible(function() return A().shadow end)
+
+    page.activeTab = "frame"
+    page:Section("Background")
+    Color("Background Color", "backgroundColor", "Background")
+    Slider("Background Opacity", "backgroundOpacity", "%", { "background alpha", "transparency" }, 100)
+    R:Select("Background Texture", widgets.DisplayTextureChoices, Get("backgroundTexture"), Set("backgroundTexture"), { "texture", "sharedmedia", "statusbar" })
+    page:Section("Border")
+    R:Select("Border Style", function() return widgets.DisplayBorderChoices() end, Get("borderStyle"), Set("borderStyle"), { "edge", "sharedmedia" })
+    Color("Border Color", "borderColor", "Border")
+    Slider("Border Opacity", "borderOpacity", "%", { "border alpha" }, 100)
+    Slider("Border Size", "borderSize", "px", { "edge size", "thickness" })
+    local note = widgets.Label(page:Row("", 24), "Border Size 0 uses the border's own thickness.", nil, 0, -4, 400, addon.InterfaceTheme.muted)
+    note:GetParent().rowLabel:Hide()
+    table.remove(page.searchEntries)
+    page:Section("Size and Layer")
+    R:Select("Frame Size", D.SIZE_MODES, Get("sizeMode"), Set("sizeMode"), { "width", "height", "dimensions" })
+    Slider("Width", "width", "px", { "frame width" })
+    R:Visible(function() return A().sizeMode == "fixed" end)
+    Slider("Height", "height", "px", { "frame height" })
+    R:Visible(function() return A().sizeMode == "fixed" end)
+    Slider("Scale", "scale", "%", { "frame scale", "zoom" }, 100)
+    R:Select("Frame Strata", D.STRATA, Get("strata"), Set("strata"), { "layer", "level", "above", "below" })
+    page:Section("Reset")
+    R:Button("Reset Appearance", "Reset Appearance", function() timer:ResetAppearance() end, { "defaults", "restore" })
+
+    widgets.PageTabs(page, { { "general", "General" }, { "text", "Text" }, { "frame", "Frame" } },
+        function(id) timer.configTab = id end)
+    -- Preview the out-of-combat look (Out of Combat Shows, idle color).
+    if page.AddPreviewContext then
+        local idle = widgets.Button(page.previewArea, "Out of Combat Sample", 150, 24, "choice")
+        idle:SetScript("OnClick", function()
+            local S = addon.PreviewStates
+            S:Set(timer.id, S:Mode(timer.id) == "idle" and "default" or "idle")
+            page:Refresh()
+        end)
+        page.idlePreviewButton = idle
+        page:AddPreviewContext(idle)
+        page.refreshers[#page.refreshers + 1] = function()
+            idle:SetSelected(addon.PreviewStates:Mode(timer.id) == "idle")
+            idle:SetEnabled(Can())
+        end
+    end
+    -- Rows that show for one choice depend on the saved values: lay out again on refresh.
+    page.refreshers[#page.refreshers + 1] = function() page:Layout() end
 end
 
 function addon:CreateCombatTimerOptions(parent)
@@ -142,10 +244,16 @@ function addon:CreateTimerConfigPreview(timer, parent, renderer)
     view.background:SetAllPoints()
     view.text = view.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
     view.text:SetPoint("CENTER")
+    -- The sample reads as idle in the Out of Combat state, with its idle color.
+    local function Idle() return addon.PreviewStates:Mode(timer.id) == "idle" end
+    local function Text(seconds)
+        if renderer.Text then return renderer.Text(seconds, timer.db.appearance) end
+        return renderer.Format(seconds)
+    end
     function view:Refresh()
         -- Existing combat-safe color updates still refresh the sample.
         local layout = not (InCombatLockdown() or UnitAffectingCombat("player")) or not self.ready
-        renderer.Apply(self, timer.db.appearance, layout)
+        renderer.Apply(self, timer.db.appearance, layout, Idle())
         if layout then
             local scale = math.min(timer.db.appearance.scale,
                 math.max(1, parent:GetWidth()) / self.frame:GetWidth(),
@@ -153,10 +261,10 @@ function addon:CreateTimerConfigPreview(timer, parent, renderer)
             self.frame:SetScale(scale)
         end
         local seconds=addon.PreviewStates:Sample(timer.id)
-        self.text:SetText(seconds and renderer.Format(seconds) or (renderer.Sample and renderer.Sample(timer.db) or renderer.Format(84)))
+        self.text:SetText(seconds and Text(seconds) or (renderer.Sample and renderer.Sample(timer.db) or Text(84)))
         self.ready = true
     end
-    function view:RenderSimulation() local seconds=addon.PreviewStates:Sample(timer.id);self.text:SetText(renderer.Format(seconds or 84)) end
+    function view:RenderSimulation() local seconds=addon.PreviewStates:Sample(timer.id);self.text:SetText(Text(seconds or 84)) end
     return view
 end
 
