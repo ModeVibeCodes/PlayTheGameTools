@@ -103,11 +103,8 @@ function W.StyleRows(page, can)
 
     -- unit: shown after the number ("px", "%", "s"). scale: the saved value is
     -- value/scale (percent sliders over 0-1 settings use scale 100).
-    function rows:Slider(label, minimum, maximum, step, get, set, unit, keywords, scale)
+    local function SliderIn(host, minimum, maximum, step, get, set, unit, scale)
         scale = scale or 1
-        local controls = Row(label, SLIDER_ROW, keywords)
-        local host = CreateFrame("Frame", nil, controls)
-        host:SetPoint("TOPLEFT", 0, -2); host:SetPoint("BOTTOMRIGHT", 0, 2)
         local refresh = W.Slider(host, minimum, maximum, step,
             function() return math.floor(get() * scale + 0.5) end,
             function(value) if can() then set(value / scale) end; page:Refresh() end,
@@ -126,7 +123,32 @@ function W.StyleRows(page, can)
             host.slider:SetEnabled(enabled)
             if input then input:SetEnabled(enabled) end
         end
-        return Remember(Key(label), host)
+        return host
+    end
+    function rows:Slider(label, minimum, maximum, step, get, set, unit, keywords, scale)
+        local controls = Row(label, SLIDER_ROW, keywords)
+        local host = CreateFrame("Frame", nil, controls)
+        host:SetPoint("TOPLEFT", 0, -2); host:SetPoint("BOTTOMRIGHT", 0, 2)
+        return Remember(Key(label), SliderIn(host, minimum, maximum, step, get, set, unit, scale))
+    end
+
+    -- One row with a slider, a color swatch and a Test button: a Threat Meter
+    -- flash window. spec = {minimum, maximum, step, get, set, unit, getColor,
+    -- setColor, test}. Returns {slider=host, swatch=, test=}.
+    function rows:Window(label, spec, keywords)
+        local controls = Row(label, SLIDER_ROW, keywords)
+        local test = W.Button(controls, "Test", 64, 24)
+        test:SetPoint("RIGHT", 0, 0)
+        test:SetScript("OnClick", function() if can() then spec.test() end end)
+        local swatch = W.ColorSwatch(controls, spec.getColor, function(value) if can() then spec.setColor(value) end; page:Refresh() end, can)
+        swatch:SetPoint("RIGHT", test, "LEFT", -10, 0)
+        local host = CreateFrame("Frame", nil, controls)
+        host:SetPoint("TOPLEFT", 0, -2); host:SetPoint("BOTTOMRIGHT", -124, 2)
+        SliderIn(host, spec.minimum, spec.maximum, spec.step, spec.get, spec.set, spec.unit)
+        page.refreshers[#page.refreshers + 1] = function()
+            test:SetEnabled(can()); swatch:SetEnabled(can()); swatch:Refresh()
+        end
+        return Remember(Key(label), { slider = host, swatch = swatch, test = test })
     end
 
     -- A row of color swatches: list = {{label=, get=, set=}, ...}.
@@ -231,6 +253,14 @@ function W.PageTabs(page, tabs, onSelect)
         end)
         strip.buttons[i] = button
     end
+    -- Tabs narrow to fit the strip when the page is too narrow for all of them.
+    strip:SetScript("OnSizeChanged", function()
+        local width, each = strip:GetWidth(), 92
+        if type(width) == "number" and width > 0 then each = math.max(60, math.min(92, math.floor((width + 4) / #tabs) - 4)) end
+        for i, button in ipairs(strip.buttons) do
+            button:SetWidth(each); button:ClearAllPoints(); button:SetPoint("BOTTOMLEFT", (i - 1) * (each + 4), 1)
+        end
+    end)
     page.tabStrip = strip
     page.onTabChanged = function(id) for _, button in ipairs(strip.buttons) do button:SetSelected(button.id == id) end end
     if page.UpdatePreviewLayout then page:UpdatePreviewLayout()

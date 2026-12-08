@@ -73,6 +73,8 @@ M.Textures = {
     RaisedPanel = { file = "Panel_Raised.tga" },
     InsetPanel = { file = "Panel_Inset.tga" },
     RoundMarker = { file = "Round_Marker.tga", rounded = true },
+    -- Threat Meter screen flash (tools/build_threat_textures.py): white, tinted.
+    ThreatEdgeGlow = { file = "ThreatMeter/EdgeGlow.tga", transparent = true },
 }
 
 -- Return path and read-only rendering metadata; unknown names return nil.
