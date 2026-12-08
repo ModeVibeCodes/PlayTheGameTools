@@ -43,6 +43,11 @@ Per-display choices on module pages (a display's own font, the XP bar texture,
 icon borders) are gone since the v2 styling reset (see DEVELOPMENT.md): each
 display uses the built-in defaults above, scaled by its Layout Style card. Saved
 per-display styling was reset once per profile, with a one-time notice.
+Since then, Combat Timer and Threat Meter have their own appearance rows again
+(new settings added after v2, not a reversal of the reset): see
+[Combat Timer](COMBAT_TIMER.md) and [Threat Meter](THREAT_METER.md). Their
+**Settings Font** and **Settings Texture** choices follow the display defaults
+on this page.
 
 **Class colors** is one row of nine class swatches. Clicking a swatch opens the
 native color picker (blocked in combat); cancelling restores the previous color.

@@ -154,12 +154,14 @@ Register a module or a sidebar group | `addon:RegisterModule(id, M)`, `addon:Reg
 Turn a module on or off | `addon:SetModuleEnabled(id, on)` | `Shared/Runtime/Lifecycle.lua`
 Validate saved settings | `M.ValidateProfile`, `M.CheckProfile`; `addon.ProfileValidation.Bounds/Choice` | `Shared/Profiles/Validation.lua`
 Settings shared by every module (fonts, textures, borders) | `addon.Media:GetDisplayFont(appearance)`, `:PaintSurface(texture, color, opacity, scope)`, `:GlobalStyle(kind, scope)`, `:BindInterfaceFont(fontString, fontObject)` | `Shared/Media/Media.lua`
+A display's own font, outline, texture, border or sound choice | `addon.Media:ResolveFontKey(key)`, `.OUTLINES` / `:OutlineFlags(id)`, `:DisplayTexture(key, scope)`, `:IsFontKey/IsTextureKey/IsBorderKey/IsSoundKey(key)`, `:PlaySoundKey(key)` | `Shared/Media/Media.lua`
 Bundled textures by key | `addon.Media:GetTexture(key)`, `:ApplyTexture(texture, key)` | `Shared/Media/Media.lua`
 Borders on a display | `addon.Border.Create/Apply/Render` | `Shared/Kit/Border.lua`
 Icons and glows on reminder bars | `addon.IconKit.Snap/Glow/Paint/Stop` | `Shared/Kit/IconKit.lua`
 Put a display on screen, movable and stylable in Edit Mode | `addon.PositionManager:RegisterElement(id, frame, options)` or `:RegisterModuleDisplay(id, frame, module, options)`; `:StyleView`, `:StyleFontSize`, `:StyleBackground` | `Shared/Placement/PositionManager.lua`
 Show sample data in Edit Mode or a preview | `M:SetEditMode(on)`, `M:SetPreviewMode(on)`; `addon.PreviewStates:Register(id, spec)` | `Shared/Placement/DisplayModes.lua`, `PreviewStates.lua`
 Build a window, button, label or list | `addon.ConfigWidgets` (`W.BrowserWindow`, `W.Button`, `W.Label`, `W.Heading`, `W.Texture`, `W.Fill`, `W.Outline`, `W.Page`, `W.Select`, `W.Slider`, `W.Exclusive`, `W.Popup`) | `Shared/Kit/`
+Appearance rows on a display's settings page (choosers, sliders, color swatches, switches, text field, button), page tabs under the preview | `W.StyleRows(page, can)`, `W.PageTabs(page, tabs)`, `W.ColorSwatch`, `W.DisplayFontChoices/DisplayTextureChoices/DisplayBorderChoices/OutlineChoices/SoundChoices` | `PlayTheGameTools_Options/Framework/StyleRows.lua`
 Colours of the interface theme | `addon.InterfaceTheme` (settings surfaces), `addon.Theme` (displays) | `Shared/Style/Theme.lua`
 Close with Escape, one window at a time | `addon.Dialogs:Register(frame, {kind, group})` | `Shared/Kit/Dialogs.lua`
 Animate settings UI | `addon.Motion:Start(key, spec)` | `Shared/Kit/Motion.lua`

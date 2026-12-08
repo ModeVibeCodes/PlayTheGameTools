@@ -4,6 +4,23 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
 
 ## Unreleased
 
+- **Combat Timer appearance.** The Combat Timer page has its own look again,
+  in **General**, **Text** and **Frame** tabs under the preview: time format
+  (with tenths, hours or plain seconds), brackets and a label, font, size,
+  outline, alignment, text and shadow colors, an out-of-combat color and text,
+  keeping the last time on screen after a fight, background texture and color,
+  border style and color, a fixed size and the frame layer. **Out of Combat
+  Sample** previews the out-of-combat look; **Reset Appearance** returns to the
+  original. The Edit Mode Style card works as before, on top.
+- **Threat Meter appearance and warnings.** The Threat Meter page now has a
+  preview with sample situations and **General**, **Bars**, **Text**, **Frame**
+  and **Warning** tabs: rows and order, header, width, bar texture, height,
+  spacing and colors (class, by threat or one color), fonts and sizes, what the
+  value shows, theme or custom colors, background and border, and the warning
+  threshold and color. New: an optional warning sound and screen-edge flash
+  with a cooldown, **Hide When Solo** and **Hide Without Threat**. In Edit Mode
+  the meter shows a sample group at its real size.
+
 - **Chat messages for automation.** Automation now says what it did, in one
   teal line starting "PTG -": **Auto Repaired** with the cost, **Auto Sold**
   junk items with what they sold for, **Picked up (quest)** and **Turned in

@@ -8,8 +8,8 @@ are covered by mock tests and wait for native confirmation in game.
 
 | Module | Sidebar | Saved ID | Folder | Doc |
 | --- | --- | --- | --- | --- |
-| Combat Timer | Combat | `combatTimer` | `CombatTimer` | [README](../README.md) |
-| Threat Meter | Combat | `threatMeter` | `ThreatMeter` | [README](../README.md) |
+| Combat Timer | Combat | `combatTimer` | `CombatTimer` | [Combat Timer](COMBAT_TIMER.md) |
+| Threat Meter | Combat | `threatMeter` | `ThreatMeter` | [Threat Meter](THREAT_METER.md) |
 | Trinket Swap | Combat | `trinketSwap` | `TrinketSwap` | [Trinket Swap](TRINKET_SWAP.md) |
 | Buff Reminders | Buffs & Reminders | `buffReminders` | `BuffReminders` | [Buff Reminders](BUFF_REMINDERS.md) |
 | Campfire Monitor (with Camp Contributions) | Buffs & Reminders | `campfireMonitor` | `CampfireMonitor` | [Campfire Monitor](CAMPFIRE_MONITOR.md), [Camp Contributions](CAMP_CONTRIBUTIONS.md) |

@@ -29,6 +29,19 @@ bounded discovery, with native rendering still pending. See [Global Settings](GL
 
 Global Settings now includes standard Blizzard FontObject face changes (OOC), bundled LSM, account-wide profile selection, native CVar writes with accepted-value readback, UIParent scaling, UIErrorsFrame event ownership and generation-cancelled OOC loot-slot requests. Current Forever UI source, Naowh behavior/licensing, client range uncertainties and native gates are recorded in [Global Settings](GLOBAL_SETTINGS.md). Earlier addon-only/optional-library/no-game-font statements were superseded by the requested expansion.
 
+## Combat Timer and Threat Meter appearance
+
+`StatusBar:SetReverseFill` (`SimpleStatusBarAPIDocumentation.lua`) and
+`Texture:SetGradient(orientation, minColor, maxColor)`
+(`SimpleTextureBaseAPIDocumentation.lua`) are in Gethe/wow-ui-source
+`forever`; the first is called only when present, the second under `pcall`.
+Forever documents `C_Sound.PlaySound(soundKitID, uiSoundSubType, ...)`
+(`SoundDocumentation.lua`), not Retail's channel name, and its own
+`Blizzard_RaidWarning` calls `PlaySound(SOUNDKIT.RAID_WARNING)` without one, so
+the Threat Meter's warning sound asks for "Master" first and falls back to the
+plain call; there is no channel setting. Native sound, flash and fill
+direction need in-game confirmation. See [Threat Meter](THREAT_METER.md).
+
 ## Enhanced Experience Bar
 
 Uses public player XP/rest state, quest log metadata and reward XP APIs behind
