@@ -52,18 +52,20 @@ end
 
 -- A text in the chosen font. The interface font follows the theme (and the
 -- settings window's font redraws) unless an outline is chosen.
-local function Font(text,a,size,barText)
-    local flags=addon.Media:OutlineFlags(a.outline) or ""
-    if a.font=="interface" and flags=="" then
+-- Shared with the Warning Text and Threat Rank displays (WarningText.lua).
+function V.Font(text,font,outline,shadow,size,shadowAlpha)
+    local flags=addon.Media:OutlineFlags(outline) or ""
+    if font=="interface" and flags=="" then
         addon.Media:BindInterfaceFont(text,GameFontHighlight,size,SCOPE)
     else
         addon.Media:UnbindInterfaceFont(text)
-        local path=a.font=="interface" and addon.Media:GetInterfaceFont(nil,SCOPE) or addon.Media:ResolveFontKey(a.font)
+        local path=font=="interface" and addon.Media:GetInterfaceFont(nil,SCOPE) or addon.Media:ResolveFontKey(font)
         if not text:SetFont(path,size,flags) then text:SetFont(GameFontHighlight:GetFont(),size,flags) end
     end
-    if not a.shadow then text:SetShadowOffset(0,0)
-    else text:SetShadowColor(0,0,0,barText and 0.9 or 1);text:SetShadowOffset(1,-1) end
+    if not shadow then text:SetShadowOffset(0,0)
+    else text:SetShadowColor(0,0,0,shadowAlpha or 1);text:SetShadowOffset(1,-1) end
 end
+local function Font(text,a,size,barText) V.Font(text,a.font,a.outline,a.shadow,size,barText and 0.9 or 1) end
 
 function V.Create(parent,name)
     local f=CreateFrame("Frame",name,parent)
@@ -184,6 +186,7 @@ function V.ValueText(e,a,label)
 end
 
 local function Holding(e) return e.aggro or e.tanking or (e.status or 0)>=2 end
+V.Holding=Holding
 
 -- Fill and label for one row; without a percentage, the threat status.
 function V.Fill(e)

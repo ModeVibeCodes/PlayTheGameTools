@@ -3,5 +3,6 @@
     <Script file="Init.lua"/>
     <Script file="Driver.lua"/>
     <Script file="Display.lua"/>
+    <Script file="WarningText.lua"/>
     <Script file="Alerts.lua"/>
 </Ui>

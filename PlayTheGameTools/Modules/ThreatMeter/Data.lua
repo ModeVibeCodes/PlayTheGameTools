@@ -29,12 +29,32 @@ D.APPEARANCE={
     warnThreshold=90,warnColor=RGB(240,86,72),warnFrame=true,warnStripe=true,warnOnAggro=false,
     warnSound=false,warnSoundName="default",warnCooldown=5,
     warnFlash=false,flashColor=RGB(240,86,72),flashOpacity=0.5,
+    -- Which displays show. Flash the Screen is warnFlash above.
+    showMeter=true,showText=false,showThreatRank=false,
+    -- Screen flash: a soft glow from the screen's edges.
+    flashSize=140,flashDuration=800,flashPulses=1,flashMode="single",flashRepeat=false,flashAggroColor=RGB(196,92,255),
+    -- Threat Windows: each window flashes its color when your threat reaches it.
+    flashWindow1On=true,flashWindow1From=70,flashWindow1Color=RGB(255,209,64),
+    flashWindow2On=true,flashWindow2From=85,flashWindow2Color=RGB(255,140,40),
+    flashWindow3On=true,flashWindow3From=95,flashWindow3Color=RGB(240,86,72),
+    flashWindow4On=false,flashWindow4From=60,flashWindow4Color=RGB(80,160,255),
+    -- Warning Text and Threat Rank (each its own Layout display).
+    textShows="pullAt",textHideOnAggro=true,rankFormat="of",rankHideOnAggro=false,
+    -- Reactive colors: red from Red From, yellow within the top ranks, green (or hidden) otherwise.
+    textColorMode="reactive",textRedFrom=90,textYellowRank=5,textBelow="green",
+    textRed=RGB(240,86,72),textYellow=RGB(255,209,64),textGreen=RGB(102,204,102),textColor=RGB(255,255,255),
+    textFont="interface",textOutline="outline",textShadow=true,textSize=20,rankSize=16,textJustify="CENTER",
+    textOpacity=1,textPulse=true,
 }
+D.WINDOWS=4
 -- Number settings: {minimum, maximum, step}.
 D.RANGES={
     width={140,480,1},barHeight={10,40,1},barSpacing={0,10,1},padding={0,12,1},maxRows={1,25,1},headerHeight={14,40,1},
     barAlpha={0.1,1,0.01},selfAlpha={0.1,1,0.01},titleSize={6,24,1},nameSize={6,24,1},valueSize={6,24,1},
     backgroundOpacity={0,1,0.01},stripeWidth={1,6,1},warnThreshold={50,100,1},warnCooldown={1,30,1},flashOpacity={0.1,1,0.01},
+    flashSize={40,400,1},flashDuration={300,3000,50},flashPulses={1,3,1},
+    flashWindow1From={1,99,1},flashWindow2From={1,99,1},flashWindow3From={1,99,1},flashWindow4From={1,99,1},
+    textRedFrom={50,100,1},textYellowRank={1,25,1},textSize={8,48,1},rankSize={8,48,1},textOpacity={0.1,1,0.01},
 }
 D.CHOICES={
     order={top=true,bottom=true},title={target=true,fixed=true},
@@ -43,11 +63,20 @@ D.CHOICES={
     outline={none=true,outline=true,thick=true,monochrome=true,monoOutline=true},
     nameColorMode={theme=true,class=true},valueFormat={percent=true,threat=true,both=true,none=true},
     palette={theme=true,custom=true},
+    flashMode={single=true,windows=true},
+    textShows={pullAt=true,threatLeft=true,percentLeft=true,pullAtLeft=true},rankFormat={of=true,slash=true,hash=true,ordinal=true},
+    textColorMode={reactive=true,single=true},textBelow={green=true,hide=true},
+    textOutline={none=true,outline=true,thick=true,monochrome=true,monoOutline=true},textJustify={LEFT=true,CENTER=true,RIGHT=true},
 }
 D.BOOLEANS={alwaysShowSelf=true,fixedHeight=true,showHeader=true,shadow=true,showRank=true,showStripe=true,
-    warnFrame=true,warnStripe=true,warnOnAggro=true,warnSound=true,warnFlash=true}
+    warnFrame=true,warnStripe=true,warnOnAggro=true,warnSound=true,warnFlash=true,
+    showMeter=true,showText=true,showThreatRank=true,flashRepeat=true,
+    flashWindow1On=true,flashWindow2On=true,flashWindow3On=true,flashWindow4On=true,
+    textHideOnAggro=true,rankHideOnAggro=true,textShadow=true,textPulse=true}
 D.COLORS={barColor=true,petColor=true,backgroundColor=true,headerColor=true,borderColor=true,textColor=true,
-    trackColor=true,accentColor=true,warnColor=true,flashColor=true}
+    trackColor=true,accentColor=true,warnColor=true,flashColor=true,flashAggroColor=true,
+    flashWindow1Color=true,flashWindow2Color=true,flashWindow3Color=true,flashWindow4Color=true,
+    textRed=true,textYellow=true,textGreen=true,textColor=true}
 
 -- Labels for the settings page, in order.
 D.LISTS={
@@ -59,6 +88,13 @@ D.LISTS={
     nameColorMode={{id="theme",label="Text Color"},{id="class",label="Class Colors"}},
     valueFormat={{id="percent",label="Percent (80%)"},{id="threat",label="Threat Amount (12.3k)"},{id="both",label="Both (12.3k  80%)"},{id="none",label="None"}},
     palette={{id="theme",label="Interface Theme"},{id="custom",label="Custom Colors"}},
+    flashMode={{id="single",label="One Color at the Warning Threshold"},{id="windows",label="Threat Windows"}},
+    textShows={{id="pullAt",label="Pull Point (You pull at 130%)"},{id="threatLeft",label="Threat Left (12.3k until you pull)"},
+        {id="percentLeft",label="Percent Left (22% until you pull)"},{id="pullAtLeft",label="Pull Point and Threat Left"}},
+    rankFormat={{id="of",label="Rank 2 of 5"},{id="slash",label="2 / 5"},{id="hash",label="#2"},{id="ordinal",label="2nd"}},
+    textColorMode={{id="reactive",label="Reactive (Red, Yellow, Green)"},{id="single",label="One Color"}},
+    textBelow={{id="green",label="Show in Green"},{id="hide",label="Hide"}},
+    textJustify={{id="LEFT",label="Left"},{id="CENTER",label="Center"},{id="RIGHT",label="Right"}},
 }
 
 local function Copy(value) return type(value)=="table" and {value[1],value[2],value[3]} or value end
@@ -89,7 +125,7 @@ function D.Check(key,value)
     end
     if D.CHOICES[key] then return D.CHOICES[key][value] and value or nil end
     local M=addon.Media
-    if key=="font" then return (value=="interface" or M:IsFontKey(value)) and value or nil end
+    if key=="font" or key=="textFont" then return (value=="interface" or M:IsFontKey(value)) and value or nil end
     if key=="barTexture" or key=="backgroundTexture" then return M:IsTextureKey(value) and value or nil end
     if key=="borderStyle" then return M:IsBorderKey(value) and value or nil end
     if key=="warnSoundName" then return M:IsSoundKey(value) and value or nil end
@@ -115,9 +151,11 @@ end
 -- percent is threat relative to the tank; raw is the client's scaled threat.
 D.SAMPLE_GROUP={
     {name="Thornwall",class="WARRIOR",percent=100,raw=1850000,aggro=true,status=3},
-    {name="You",class=nil,percent=78,raw=1443000,player=true,status=0},
+    {name="You",class=nil,percent=78,raw=1443000,player=true,status=0,rawPercent=101.4},
     {name="Brightleaf",class="DRUID",percent=71,raw=1313500,status=0},
     {name="Emberly",class="MAGE",percent=64,raw=1184000,status=0},
     {name="Wolf",owner="Hunter",percent=38,raw=703000,status=0},
 }
 D.TARGET_NAME="Training Dummy"
+-- The sample has you at range: you pull at 130% of the tank's threat.
+D.SAMPLE_PULL_AT=130

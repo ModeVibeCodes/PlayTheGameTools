@@ -90,11 +90,28 @@ function M:ApplyPosition()
 end
 
 function M:RegisterPosition()
-    local ok,element=addon.PositionManager:RegisterModuleDisplay("threatMeter",self.frame,self,{
-        label="Threat Meter",defaultX=320,defaultY=-120,canDrag=function() return self.active==true end,
-        onStyleChanged=function() self:ApplyStyle() end,
-        onRegistered=function(registered) registered.editMode=self.active==true;self:Update();addon.PositionManager:RefreshSelection() end})
-    if ok then element.editMode=self.active==true end
+    if not addon.PositionManager.elements.threatMeter then
+        local ok,element=addon.PositionManager:RegisterModuleDisplay("threatMeter",self.frame,self,{
+            label="Threat Meter",defaultX=320,defaultY=-120,canDrag=function() return self.active==true end,
+            onStyleChanged=function() self:ApplyStyle() end,
+            onRegistered=function(registered) registered.editMode=self.active==true;self:Update();addon.PositionManager:RefreshSelection() end})
+        if ok then element.editMode=self.active==true end
+    end
+    self:RegisterTextPositions()
+end
+-- Every display: is it registered with Layout? Edit Mode places all three
+-- while the module is on, including displays that are turned off, at full
+-- strength (only their own opacity settings change that).
+local DISPLAYS={meter="threatMeter",text="threatWarningText",rank="threatRank"}
+function M:PositionsRegistered()
+    for _,id in pairs(DISPLAYS) do if not addon.PositionManager.elements[id] then return false end end
+    return true
+end
+function M:RefreshEditFlags()
+    for kind,id in pairs(DISPLAYS) do
+        local element=addon.PositionManager.elements[id]
+        if element then element.editMode=self.active==true end
+    end
 end
 
 function M:StopDrag()
@@ -119,6 +136,7 @@ function M:CreateFrame()
     end
     f:SetScript("OnEvent",function() self:Update() end)
     -- Drawn and placed before Position Manager registration (OnEnable).
+    self:CreateTextFrames()
     self:ApplyStyle(true)
     self:ApplyPosition()
     addon.Media:RegisterFontListener(self,function(module) module:ApplyStyle() end)
@@ -133,6 +151,9 @@ function M:ApplyStyle(skipUpdate)
     local a=self.db.appearance
     addon.ThreatMeterDisplay.Layout(f,a,function(size) return PM:StyleFontSize("threatMeter",size) end,PM:StyleBackground("threatMeter"))
     if not self:InCombat() then f:SetFrameStrata(a.strata) end
+    self:LayoutTexts()
+    self:RefreshEditFlags()
+    if addon.editMode then PM:RefreshSelection() end
     if not skipUpdate then self:Update() end
 end
 
@@ -210,7 +231,7 @@ end
 -- One threat row, or nil when the client reports nothing for this unit.
 function M:Entry(u)
     if Truthy(UnitIsDeadOrGhost,u.unit) or not Connected(u.unit) then return end
-    local tanking,status,scaled,_,raw=Call(UnitDetailedThreatSituation,u.unit,"target")
+    local tanking,status,scaled,rawPercent,raw=Call(UnitDetailedThreatSituation,u.unit,"target")
     local hidden=not Public(tanking) or not Public(status) or not Public(scaled) or not Public(raw)
     if not Number(status,0,3) then
         status=Call(UnitThreatSituation,u.unit,"target")
@@ -219,7 +240,10 @@ function M:Entry(u)
     local e={tanking=Public(tanking) and tanking==true,
         status=Number(status,0,3) and status or nil,
         percent=Number(scaled,0,1000) and math.min(100,scaled) or nil,
-        raw=Number(raw,0,1e15) and raw or nil}
+        raw=Number(raw,0,1e15) and raw or nil,
+        -- Threat as a share of the tank's, for the Warning Text. Hidden values are
+        -- left out; 255 is the client's cap, not a real share.
+        rawPercent=Public(rawPercent) and Number(rawPercent,0,254.9) and rawPercent or nil}
     if not (e.percent or e.status or e.tanking or hidden) then return end
     e.hidden=hidden and not e.percent and not e.status
     e.name=Name(u.unit)
@@ -279,7 +303,8 @@ function M:SampleData(state)
     me=Public(me) and type(me)=="string" and me~="" and me or "You"
     local _,myClass=Call(UnitClass,"player")
     local function You(percent,raw,holding)
-        return {name=me,color=ClassColor(myClass),player=true,percent=percent,raw=raw,aggro=holding,status=holding and 3 or 0}
+        return {name=me,color=ClassColor(myClass),player=true,percent=percent,raw=raw,aggro=holding,status=holding and 3 or 0,
+            rawPercent=percent*Data.SAMPLE_PULL_AT/100}
     end
     local title=self.db.appearance.title=="fixed" and "Threat" or Data.TARGET_NAME
     if state.kind=="solo" then return {You(100,250000,true)},title end
@@ -304,25 +329,35 @@ function M:InCombat()
     return Truthy(UnitAffectingCombat,"player") or Truthy(InCombatLockdown)
 end
 
+-- Displays that need threat data: the meter, the two texts and the alerts.
+function M:WantsData()
+    local a=self.db.appearance
+    return a.showMeter or a.showText or a.showThreatRank or a.warnFlash or a.warnSound
+end
+
 function M:Update()
     local f=self.frame
     if not f then return end
     local hasTarget=self:HasTarget()
     -- Registration needs out-of-combat geometry; retry after a combat start.
-    if self.active and not addon.PositionManager.elements.threatMeter and not self:InCombat() then self:RegisterPosition() end
-    -- Edit Mode, Preview and Test on Screen reveal the meter so it can be placed.
+    if self.active and not self:PositionsRegistered() and not self:InCombat() then self:RegisterPosition() end
+    -- Edit Mode, Preview and Test on Screen reveal the displays so they can be placed.
     local placing=self.editing or self.previewing or self.testing
     local available=self:Available()
     local entries=available and hasTarget and self:Collect() or {}
-    local show=self.active and (placing or not self.db.hideOutOfCombat or self:InCombat())
+    -- The visibility switches apply to every display and to the alerts.
+    local show=self.active and (placing or not self.db.hideOutOfCombat or self:InCombat()) and (self.editing or self:WantsData()) and true or false
     if show and not placing then
         if self.db.hideSolo and not self:InGroup() then show=false end
         if self.db.hideNoTarget and #entries==0 then show=false end
     end
     self:SetPolling(show and hasTarget and available)
-    if not show then self.entries={};self.sampleShown=false;self:ResetAlerts();f:Hide();return end
+    if not show then
+        self.entries={};self.sampleShown=false;self:ResetAlerts();f:Hide();self:UpdateTexts({},false)
+        return
+    end
     local message,title
-    -- Placing with no live threat shows samples at the meter's real size.
+    -- Placing with no live threat shows samples at the displays' real size.
     local sample=placing and available and #entries==0
     local drawn=entries
     if sample then
@@ -338,14 +373,24 @@ function M:Update()
         title=hasTarget and available and self.db.appearance.title~="fixed" and Name("target") or "Threat"
     end
     self.entries,self.sampleShown=entries,sample
-    addon.ThreatMeterDisplay.Render(f,{title=title,message=message,entries=drawn})
+    -- Edit Mode also shows a display that is turned off, so it can be placed.
+    local meterOn=self.db.appearance.showMeter
+    if meterOn or self.editing then
+        addon.ThreatMeterDisplay.Render(f,{title=title,message=message,entries=drawn})
+        f:Show()
+    else
+        f:Hide()
+    end
+    self:UpdateTexts(drawn,true,placing,self.editing)
     if sample then self:ResetAlerts() else self:CheckAlerts(entries) end
-    f:Show()
 end
 -- PreviewStates redraws an on-screen sample through Render.
 function M:Render() self:Update() end
 function M:IsSimulationVisible()
-    return self.frame and self.frame:IsShown() and self.sampleShown and (self.testing or self.editing or self.previewing) or false
+    if not (self.frame and self.sampleShown and (self.testing or self.editing or self.previewing)) then return false end
+    if self.frame:IsShown() then return true end
+    for _,text in pairs(self.texts or {}) do if text:IsShown() then return true end end
+    return false
 end
 
 -- Test on Screen: the sample meter at its saved place, from the settings preview.
@@ -383,8 +428,7 @@ end
 function M:SetEditMode(enabled)
     if enabled then self.testing=false end
     self.editing=enabled and self.active or false
-    local element=addon.PositionManager.elements.threatMeter
-    if element then element.editMode=self.active==true end
+    self:RefreshEditFlags()
     self:Update()
 end
 function M:SetPreviewMode(enabled) self.previewing=enabled and self.active or false;self:Update() end
@@ -394,7 +438,6 @@ function M:OnDisable()
     if not self.frame then return end
     self:StopDrag()
     self.frame:UnregisterAllEvents()
-    local element=addon.PositionManager.elements.threatMeter
-    if element then element.editMode=false end
+    self:RefreshEditFlags()
     self:Update()
 end

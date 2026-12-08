@@ -146,11 +146,11 @@ assert(addon.ProfileValidation:Validate(profile)==nil,'unknown palette refused')
 -- In combat the page's settings wait.
 testCombat=true;assert(not M:SetAppearance('width',250) and not M:ResetAppearance());testCombat=false
 
--- The settings page: five tabs, rows, preview and its sample buttons.
+-- The settings page: six tabs, rows, preview and its sample buttons.
 units.target={'Boar'}
 addon:ToggleConfig();addon:SelectConfigPage('threatMeter')
 local page=M.page
-assert(page.tabStrip and #page.tabStrip.buttons==5 and page.selectedTab=='general')
+assert(page.tabStrip and #page.tabStrip.buttons==6 and page.selectedTab=='general')
 assert(page.threatControls.showPets and page.threatControls.hideSolo)
 local c=page.styleControls
 for _,key in ipairs({'Rows:Max Rows','Bars:Bar Texture','Bar Colors:Bar Colors','Font:Font','Text Content:Value Shows',
@@ -158,8 +158,8 @@ for _,key in ipairs({'Rows:Max Rows','Bars:Bar Texture','Bar Colors:Bar Colors',
  'Screen Flash:Flash Strength','Repeat:Warning Cooldown','Reset:Reset Appearance'}) do assert(c[key],'control '..key) end
 local view=page.configPreview
 view:Refresh()
-assert(view.meter.title:GetText()==Data.TARGET_NAME and view.meter.rows[5]:IsShown(),'preview shows the group sample')
-local w,h=M:GetPreviewSize(view);assert(w>=200 and h>=100)
+assert(view.meter.title:GetText()==Data.TARGET_NAME and view.meter.rows[3]:IsShown() and #view.meter.rows==3,'preview shows the group sample, three bars at most')
+local w,h=M:GetPreviewSize(view);assert(w>=200 and h<=108,'a small preview')
 assert(M:SetAppearance('barHeight',30));view:Refresh();assert(view.meter.rows[1].height==30,'preview follows the page')
 local solo=page.previewStateButtons.solo
 solo:GetScript('OnClick')(solo)
