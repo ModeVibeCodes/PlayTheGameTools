@@ -160,9 +160,14 @@ F:SetShown(true);for _,event in ipairs({'BAG_UPDATE_DELAYED','ITEM_DATA_LOAD_RES
 F:SetShown(false)
 local timer=addon:EnsureConfigPage('combatTimer')
 timer.scroll:SetWidth(1000);timer:Layout()
-assert(#timer.sections==1 and timer.sections[1].title=='Behavior' and timer.sections[1].header:IsShown(),'the Display section left with its styling rows; Behavior stays')
+-- Appearance rows sit in General / Text / Frame tabs under the preview.
+-- The reachability pass above revealed rows on every tab; start from General.
+timer:SelectTab('general')
+assert(timer.sections[1].title=='Behavior' and timer.sections[1].header:IsShown(),'Behavior opens the General tab')
 assert(timer.sections[1].header.offset==0,'the first shown group starts the scroll')
-assert(not timer.fontSizeSlider and not timer.fontDropdown and (not timer.settingsColors or #timer.settingsColors==0),'no Combat Timer styling rows')
+assert(timer.tabStrip and #timer.tabStrip.buttons==3,'General, Text and Frame tabs')
+for _,section in ipairs(timer.sections) do assert(section.tab=='general' or not section.header:IsShown(),'only the selected tab shows: '..section.title) end
+assert(not timer.fontSizeSlider and not timer.fontDropdown and (not timer.settingsColors or #timer.settingsColors==0),'the old v1 styling widgets stay retired')
 for _,result in ipairs(addon:SearchSettings('Display')) do assert(not (result.module.id=='combatTimer' and result.kind=='section' and result.title=='Display'),'no search hit for the removed Display heading') end
 local clear=timer.scroll.ClearAllPoints
 function timer.scroll:ClearAllPoints() self.modeResizeCalls=(self.modeResizeCalls or 0)+1;timer:Layout();clear(self) end

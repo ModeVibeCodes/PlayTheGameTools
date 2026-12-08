@@ -20,35 +20,95 @@ function timer:GetFonts()
     return addon.Media:GetFonts()
 end
 
-function timer:SetAppearance(key, value)
-    local layout = key == "font" or key == "fontMedia" or key == "fontSize" or key == "outline" or key == "scale"
-    if layout and not self:CanConfigure() then return false end
-    if key == "font" then
-        if value ~= "game" and value ~= "chat" then return false end
-        self.db.appearance.fontMedia = ""
-    elseif key == "fontMedia" then
-        if type(value) ~= "string" or not addon.Media:GetFont(value) then return false end
-    elseif key == "outline" then
-        if type(value) ~= "boolean" then return false end
-    elseif key == "textColor" or key == "backgroundColor" then
-        if type(value) ~= "table" then return false end
+-- Settings that change the frame's size, font or anchors; refused in combat.
+local LAYOUT_KEYS = { font = true, fontMedia = true, fontSize = true, outline = true, outlineStyle = true, scale = true,
+    justify = true, sizeMode = true, width = true, height = true, label = true, labelText = true, labelPosition = true,
+    timeFormat = true, brackets = true, strata = true }
+
+local function RoundTo(value, step) return math.floor(value / step + 0.5) * step end
+
+-- Validates one appearance value; returns the value to save, or nil.
+function timer:CheckAppearance(key, value)
+    local range = self.RANGES[key]
+    if range then
+        if type(value) ~= "number" or value ~= value then return nil end
+        value = RoundTo(Clamp(value, range[1], range[2]), range[3])
+        if range[3] < 1 then value = math.floor(value * 100 + 0.5) / 100 end
+        return value
+    end
+    if self.COLORS[key] then
+        if type(value) ~= "table" then return nil end
         local rgb = {}
         for i = 1, 3 do
-            if type(value[i]) ~= "number" or value[i] ~= value[i] then return false end
+            if type(value[i]) ~= "number" or value[i] ~= value[i] then return nil end
             rgb[i] = Clamp(value[i], 0, 1)
         end
-        value = rgb
-    elseif key == "backgroundOpacity" or key == "fontSize" or key == "scale" then
-        if type(value) ~= "number" or value ~= value then return false end
-        if key == "backgroundOpacity" then value = math.floor(Clamp(value, 0, 1) * 100 + 0.5) / 100
-        elseif key == "fontSize" then value = math.floor(Clamp(value, 10, 48) + 0.5)
-        else value = math.floor(Clamp(value, 0.5, 2) * 100 + 0.5) / 100 end
-    else
-        return false
+        return rgb
     end
+    if self.BOOLEANS[key] then
+        if type(value) ~= "boolean" then return nil end
+        return value
+    end
+    if self.CHOICES[key] then return self.CHOICES[key][value] and value or nil end
+    if key == "fontMedia" then return type(value) == "string" and addon.Media:GetFont(value) and value or nil end
+    if key == "labelText" then
+        if type(value) ~= "string" then return nil end
+        value = addon.CombatTimerDisplay.CleanLabel(value)
+        if #value > 96 then return nil end
+        return value
+    end
+    if key == "backgroundTexture" then return addon.Media:IsTextureKey(value) and value or nil end
+    if key == "borderStyle" then return addon.Media:IsBorderKey(value) and value or nil end
+end
+
+function timer:SetAppearance(key, value)
+    local layout = LAYOUT_KEYS[key] == true
+    if layout and not self:CanConfigure() then return false end
+    local checked = self:CheckAppearance(key, value)
+    if checked == nil then return false end
+    if key == "font" then self.db.appearance.fontMedia = "" end
+    -- The older outline switch follows a picked style, so it stays meaningful.
+    if key == "outlineStyle" and checked ~= "auto" then self.db.appearance.outline = checked ~= "none" end
     if layout then self:StopDragging() end
-    self.db.appearance[key] = value
+    self.db.appearance[key] = checked
     self:ApplyAppearance(layout)
+    addon:RefreshSettings()
+    return true
+end
+
+-- Picks a font from the settings page: "default" follows Settings >
+-- Appearance > Font; "game", "chat" and "media:<name>" are fixed choices.
+function timer:SetFontChoice(choice)
+    if not self:CanConfigure() then return false end
+    local a = self.db.appearance
+    if choice == "default" then a.font, a.fontMedia = "game", ""
+    elseif choice == "chat" then a.font, a.fontMedia = "chat", ""
+    elseif choice == "game" then a.font, a.fontMedia = "game", "builtin:game"
+    else
+        local name = type(choice) == "string" and choice:match("^media:(.+)$")
+        if not name or not addon.Media:GetFont(name) then return false end
+        a.fontMedia = name
+    end
+    self:StopDragging()
+    self:ApplyAppearance(true)
+    addon:RefreshSettings()
+    return true
+end
+
+function timer:FontChoice()
+    local a = self.db.appearance
+    if a.fontMedia == "builtin:game" then return "game" end
+    if a.fontMedia ~= "" then return "media:" .. a.fontMedia end
+    return a.font == "chat" and "chat" or "default"
+end
+
+-- Reset Appearance: every appearance setting returns to its default.
+-- Position, visibility and the Layout Style card are kept.
+function timer:ResetAppearance()
+    if not self:CanConfigure() then return false end
+    self:StopDragging()
+    for key, value in pairs(self.APPEARANCE) do self.db.appearance[key] = self.CopyValue(value) end
+    self:ApplyAppearance(true)
     addon:RefreshSettings()
     return true
 end
@@ -56,11 +116,21 @@ end
 -- Layout's Style card: Text size scales the timer text, Background hides its fill and border.
 local STYLE_KEYS = { text = { "fontSize" }, background = { "backgroundOpacity" } }
 
+-- Idle: not counting a fight (out of combat, the after-combat hold, or a sample of either).
+function timer:IsIdle()
+    if self.running then return false end
+    if self.holding then return true end
+    if self.preview or self.editing or self.testing then return addon.PreviewStates:Mode(self.id) == "idle" end
+    return true
+end
+
 function timer:ApplyAppearance(layout)
     local a = addon.PositionManager:StyleView(self.positionElementId, self.db.appearance, STYLE_KEYS)
-    addon.CombatTimerDisplay.Apply(self, a, layout)
+    addon.CombatTimerDisplay.Apply(self, a, layout, self:IsIdle())
+    self.paintedIdle = self:IsIdle()
     if layout ~= false then
         addon.PositionManager:ApplyPosition(self.positionElementId)
+        self:UpdatePresentationLayer()
     end
     self.lastSecond = nil
     self:UpdateText()
@@ -69,7 +139,7 @@ end
 function timer:UpdatePresentationLayer()
     if InCombat() then self.layerPending = true; return end
     local elevated = self.preview or self.editing
-    self.frame:SetFrameStrata(elevated and "DIALOG" or "MEDIUM")
+    self.frame:SetFrameStrata(elevated and "DIALOG" or self.db.appearance.strata)
     local window = addon:SettingsWindow()
     local level = window and window:GetFrameLevel() or self.normalFrameLevel
     self.frame:SetFrameLevel(elevated and level + 20 or self.normalFrameLevel)
@@ -133,7 +203,7 @@ function timer:UpdateVisibility()
     self.placement = self.active and self.editing and not self.running or false
     self.frame:EnableMouse(self.placement == true)
     self:SetEditHighlight(addon.EditMode.selected == self.id, addon.EditMode.highlights)
-    self.frame:SetShown(self.active and (self.running or self.preview or self.editing or self.db.showOutOfCombat) or false)
+    self.frame:SetShown(self.active and (self.running or self.holding or self.preview or self.editing or self.db.showOutOfCombat) or false)
     addon:RefreshSettings()
 end
 
@@ -143,13 +213,41 @@ function timer:OnConfigClosed()
     if addon.CloseTimerColorPicker then addon:CloseTimerColorPicker() end
 end
 
+-- Whole seconds, or tenths when the chosen format shows them.
+local function Quantize(seconds, tenths)
+    if tenths then return math.floor(seconds * 10 + 1e-6) / 10 end
+    return math.floor(seconds)
+end
+
 function timer:UpdateText()
-    local seconds = self.running and math.floor(math.max(0, GetTime() - self.startedAt)) or ((self.preview or self.editing) and 83 or 0)
-    if (self.preview or self.editing or self.testing) and not self.running then seconds=addon.PreviewStates:Sample(self.id) or seconds end
+    local a = self.db.appearance
+    local D = addon.CombatTimerDisplay
+    local seconds
+    if self.running then seconds = math.max(0, GetTime() - self.startedAt)
+    elseif self.preview or self.editing or self.testing then seconds = addon.PreviewStates:Sample(self.id) or 83
+    elseif self.holding or a.idleText == "last" then seconds = self.lastElapsed or 0
+    else seconds = 0 end
+    seconds = Quantize(seconds, D.UsesTenths(a))
+    -- The idle color follows the state without a full layout pass.
+    if self.paintedIdle ~= self:IsIdle() then
+        self.paintedIdle = self:IsIdle()
+        local view = addon.PositionManager:StyleView(self.positionElementId, a, STYLE_KEYS)
+        D.Apply(self, view, false, self.paintedIdle)
+    end
     if seconds ~= self.lastSecond then
-        self.text:SetText(addon.CombatTimerDisplay.Format(seconds))
+        self.text:SetText(D.Text(seconds, a))
         self.lastSecond = seconds
     end
+end
+
+-- After Combat: keep the last fight's time on screen for a few seconds.
+function timer:EndHold(token)
+    if token and token ~= self.holdToken then return end
+    self.holding = false
+    self.holdToken = nil
+    self.lastSecond = nil
+    self:UpdateText()
+    self:UpdateVisibility()
 end
 
 function timer:StartCombat(partial)
@@ -159,6 +257,7 @@ function timer:StartCombat(partial)
     self.preview, self.editing, self.testing = false, false, false
     if addon.CloseTimerColorPicker then addon:CloseTimerColorPicker() end
     self.running = true
+    self.holding, self.holdToken = false, nil
     self.partial = partial
     self.startedAt = GetTime()
     self.lastSecond = nil
@@ -169,8 +268,16 @@ function timer:StartCombat(partial)
 end
 
 function timer:StopCombat()
+    if self.running and self.startedAt then self.lastElapsed = math.max(0, GetTime() - self.startedAt) end
+    local hold = self.running and self.active and self.db.appearance.holdAfterCombat or 0
     self.running = false
     self.startedAt = nil
+    self.holding, self.holdToken = false, nil
+    if hold > 0 then
+        local token = {}
+        self.holding, self.holdToken = true, token
+        C_Timer.After(hold, function() self:EndHold(token) end)
+    end
     self.partial = false
     self.frame:SetScript("OnUpdate", nil)
     self:UpdatePresentationLayer()
@@ -190,12 +297,13 @@ end
 
 function timer:OnInitialize()
     if self.frame then return end
+    self.FillAppearance(self.db)
     local a = self.db.appearance
-    for key, bounds in pairs({ backgroundOpacity = { 0, 1, 100 }, fontSize = { 10, 48, 1 }, scale = { 0.5, 2, 100 } }) do
-        assert(a[key] == a[key], "Play The Game Tools: invalid Combat Timer appearance number.")
-        a[key] = math.floor(Clamp(a[key], bounds[1], bounds[2]) * bounds[3] + 0.5) / bounds[3]
+    for key in pairs(self.RANGES) do
+        assert(type(a[key]) == "number" and a[key] == a[key], "Play The Game Tools: invalid Combat Timer appearance number.")
+        a[key] = self:CheckAppearance(key, a[key])
     end
-    for _, key in ipairs({ "textColor", "backgroundColor" }) do
+    for key in pairs(self.COLORS) do
         for i = 1, 3 do
             assert(a[key][i] == a[key][i], "Play The Game Tools: invalid Combat Timer RGB value.")
             a[key][i] = Clamp(a[key][i], 0, 1)
@@ -253,8 +361,10 @@ function timer:OnInitialize()
 
     self.updateHandler = function(_, elapsed)
         self.refreshElapsed = self.refreshElapsed + elapsed
-        if self.refreshElapsed >= 0.2 then
-            self.refreshElapsed = self.refreshElapsed % 0.2
+        -- Tenths formats refresh twice as often as whole seconds.
+        local interval = addon.CombatTimerDisplay.UsesTenths(self.db.appearance) and 0.1 or 0.2
+        if self.refreshElapsed >= interval then
+            self.refreshElapsed = self.refreshElapsed % interval
             self:UpdateText()
         end
     end
