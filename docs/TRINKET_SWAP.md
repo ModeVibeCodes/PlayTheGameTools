@@ -15,6 +15,13 @@ like any other trinket while Buff Reminders keeps its own carrot reminder.
   seconds below). The 30-second wait after equipping a trinket shows the same
   way. An empty slot shows the character sheet's empty trinket slot art,
   greyed. Cooldowns of 1.5 s or less (the global cooldown) are not shown.
+- **Look** (user choice, 2026-11-29, from the style options canvas): no panel
+  and no outline behind the bar, 6 px between the icons. In the **Blizzard**
+  theme each icon wears Forever's own action-button frame and is rounded off
+  by its mask, and the swap menu sits on the tooltip backdrop. In the
+  **Modern** and **mode** themes the icons stand bare with a thin black edge
+  and a soft shadow, the swap menu too. If the client lacks the frame art,
+  the Blizzard theme falls back to the bare look. Themes apply after a reload.
 - **Click to use**: a left-click uses whatever is worn in that slot, in combat
   too. Nothing happens for an empty slot.
 - **Swap menu**: pointing at a slot opens that slot's menu: just the icons of
@@ -49,7 +56,9 @@ like any other trinket while Buff Reminders keeps its own carrot reminder.
   only in combat, so nothing invisible is clickable out of combat.
 - **Layout**: always shows the bar and removes the click buttons so it can be
   dragged. The Style card's Scale, Opacity, Text size (slot numbers and times)
-  and Background (the panel; the bar has no outline) apply.
+  and Background apply. Background is the icons' backing: the action-button
+  frame (Blizzard theme) or the soft shadow (other themes). Off leaves each
+  icon with its thin black edge alone; the swap menu is unaffected.
 
 Not included (user decision): automatic swapping and key bindings.
 
@@ -58,7 +67,14 @@ Not included (user decision): automatic swapping and key bindings.
 All checked in Blizzard's published Forever source (Gethe/wow-ui-source,
 `forever` branch) before use.
 
-- **Click layer** (`Modules/TrinketSwapDisplay.lua`): two
+- **Icon frame** (Blizzard theme): the atlases `UI-HUD-ActionBar-IconFrame`
+  (46x45 over a 45x45 icon, anchored top left), `UI-HUD-ActionBar-IconFrame-Mask`
+  and `UI-HUD-ActionBar-IconFrame-Mouseover` (the menu icons' highlight), as
+  `Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml` uses them; the
+  Forever `Blizzard_ActionBar.toc` loads that `[Family]` template for the
+  Camelot game type. Each atlas is checked with `C_Texture.GetAtlasInfo`
+  first; the mask is a `CreateMaskTexture` added with `AddMaskTexture`.
+- **Click layer** (`Modules/TrinketSwap/Display.lua`): two
   `SecureActionButtonTemplate` buttons on a separate layer on UIParent, laid
   over the slot icons out of combat (the Position Manager refuses protected
   frames, as in Buff Reminders). Each button has `type1="item"` and
@@ -156,3 +172,6 @@ New files: restart the client once after updating.
 | T9 Hide out of combat | Sidebar **Trinket Swap** → **Bar** | Tick **Hide out of combat**; enter combat; click a slot | Out of combat at first | The bar disappears; it appears in combat and a click there uses the trinket |
 | T10 Layout | Sidebar **Trinket Swap** → **Position and style** | Click **Edit in Layout**; drag the bar; change Scale on the Style card; click **Done** | Out of combat | The bar moves and resizes; after Done, clicking and pointing at the slots still work at the new place and size |
 | T11 Carrot | Buff Reminders on | Mount with Carrot on a Stick in your bags | Out of combat | Buff Reminders still offers **Equip**; Trinket Swap's menu lists the carrot like any trinket |
+| T12 Look, Blizzard | `/ptg` → Settings → Appearance → Theme | Pick **Blizzard**, click **Reload now**, then point at Trinket 1 | Trinket Swap on; another trinket in your bags | No dark panel behind the bar. Each trinket icon has the same frame and rounded corners as your action bar buttons; the swap menu has the tooltip border and its icons have that frame too |
+| T13 Look, Modern | `/ptg` → Settings → Appearance → Theme | Pick **Modern**, click **Reload now**, then point at Trinket 1 | As T12 | No panel and no frame: each icon has a thin black edge and a soft shadow, and the swap menu is just the icons with no backing |
+| T14 Background | Sidebar **Trinket Swap** → **Position and style** | Click **Edit in Layout**, turn **Background** off on the Style card, then on | Out of combat | Off: the frames (Blizzard) or shadows (Modern) go away, leaving thin black edges. On: they come back |

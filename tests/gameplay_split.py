@@ -79,6 +79,7 @@ addon:SetModuleEnabled('campfireMonitor',not wantCamp)
 fresh, _ = load(before=FIXTURE + EXTRA)
 fresh.globals().savedProfile = saved
 fresh.execute(r'''
+assert(addon:LoadSettings())
 -- An old exported profile records the old master during validation, on a copy.
 local old=addon.ProfileCodec.Decode(savedProfile).profiles.Default
 old.modules.campfireMonitor=nil;old.modules.lootSparkles.splitMasterEnabled=nil

@@ -72,16 +72,12 @@ jobs:
       - name: Validate package inventory
         run: python tools/build_release.py
 
+      # Every test file in its own process; prints the full output of any
+      # failure. Shared helpers (harness.py, *_fixture.py) are not tests.
       - name: Run tests
         run: |
           python -m pip install --quiet "lupa==2.8"
-          failed=0
-          for test in tests/*.py; do
-            echo "::group::${test}"
-            python "$test" || { echo "::error file=${test}::${test} failed"; failed=1; }
-            echo "::endgroup::"
-          done
-          exit $failed
+          python tools/run_tests.py
 
       - name: Package and publish
         uses: BigWigsMods/packager@v2

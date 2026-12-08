@@ -14,6 +14,22 @@ Global Settings now groups Appearance, account-wide Profiles, Optimizations and 
   button). "Please Update Addon for New Updates" appears when another Play The
   Game Tools user in your guild or group has a newer version (heard in the last
   14 days); addons cannot check CurseForge themselves.
+
+## 0.5.0
+
+- **Settings load only when you open them.** The settings window is now its own
+  addon, **PTG Options**, in the same download: install both
+  folders (`PlayTheGameTools` and `PlayTheGameTools_Options`). It loads the first
+  time you type `/ptg`, use the Game Menu button or enter Edit Mode, so it no
+  longer takes memory or load time during play. Your settings are unchanged.
+- **Settings and combat.** `/ptg` during combat opens settings when combat
+  ends, and settings close when combat starts.
+- **`/ptg` is the only command.** `/ptgr` is gone; open the Guild window with
+  **Open Guild** on its settings page or from the Quick Action Keyring.
+- **Addon icon.** Play The Game Tools and PTG Options show the guild logo in
+  the AddOns list instead of a question mark.
+- **Smaller download.** Unused textures, fonts and code were removed (the
+  package is about half its former size).
 - **Buff Reminders: reminder bar builder.** The Buff Reminders page opens
   with **Reminders Preview**: a live preview of the bar you pick, pinned above the
   settings. Pick a bar or make one (**New Empty Bar**, **From Preset**) in

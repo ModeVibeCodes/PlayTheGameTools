@@ -56,6 +56,6 @@ if __name__=='__main__':
     args=parser.parse_args()
     if not args.addons.is_dir(): parser.error('AddOns directory does not exist')
     records=collect(args.addons)
-    target=ROOT/'PlayTheGameTools/Core/MediaCatalog.lua'
+    target=ROOT/'PlayTheGameTools/Shared/Media/MediaCatalog.lua'
     target.write_text(render(records),encoding='utf-8')
     print('Indexed '+str(len(records))+' installed media paths; no assets copied.')

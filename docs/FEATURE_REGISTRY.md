@@ -1,39 +1,41 @@
 # Feature registry
 
-Mode module layouts: Campfire's flow is owner-accepted and now applied across
-module settings in Mode only. Every setting and callback is retained, with
-feature-specific catalogs/browsers intact. Modern/Blizzard retain their layouts;
-the owner accepted the final layout and authorized PR #26's merge, retaining
-Mode-only scope. Gameplay validation is unchanged. [Coverage and checks](MODE_MODULE_LAYOUTS.md).
+Every module, where players find it, its saved ID and where its code lives.
+Module code is `PlayTheGameTools/Modules/<Folder>/`; its settings page is
+`PlayTheGameTools_Options/Modules/<Folder>/Settings.lua`
+(see [Architecture](ARCHITECTURE.md)). Unless a doc says otherwise, features
+are covered by mock tests and wait for native confirmation in game.
 
-Mode explanatory blocks use full-width page footers. Category subheadings,
-short summaries and minor labels retain their approved positions. Live status
-and active rejection warnings remain inline. All settings remain, with natural
-scrolling/search and existing-theme layout isolation.
+| Module | Sidebar | Saved ID | Folder | Doc |
+| --- | --- | --- | --- | --- |
+| Combat Timer | Combat | `combatTimer` | `CombatTimer` | [README](../README.md) |
+| Threat Meter | Combat | `threatMeter` | `ThreatMeter` | [README](../README.md) |
+| Trinket Swap | Combat | `trinketSwap` | `TrinketSwap` | [Trinket Swap](TRINKET_SWAP.md) |
+| Buff Reminders | Buffs & Reminders | `buffReminders` | `BuffReminders` | [Buff Reminders](BUFF_REMINDERS.md) |
+| Campfire Monitor (with Camp Contributions) | Buffs & Reminders | `campfireMonitor` | `CampfireMonitor` | [Campfire Monitor](CAMPFIRE_MONITOR.md), [Camp Contributions](CAMP_CONTRIBUTIONS.md) |
+| Class Training | Questing & Leveling | `foreverClassTraining` | `ClassTraining` | [README](../README.md) |
+| Experience Bar | Questing & Leveling | `enhancedExperienceBar` | `ExperienceBar` | [Experience Bar](ENHANCED_EXPERIENCE_BAR.md) |
+| Loot Sparkles | Questing & Leveling | `lootSparkles` | `LootSparkles` | [Loot Sparkles](LOOT_SPARKLES.md) |
+| Cooldown Profits | Professions | `cooldownProfits` | `CooldownProfits` | [Cooldown Profits](COOLDOWN_PROFITS.md) |
+| Profession & Food Bars | Professions | `foreverQuickAccess` | `QuickAccess` | [README](../README.md) |
+| Automation | Utility | `foreverAutomation` | `Automation` | [README](../README.md) |
+| Guild (Roster and Recruit) | Utility | `foreverRecruitment` | `Guild` | [README](../README.md) |
+| Map Labels | Utility | `cityLabels` | `CityLabels` | [Map Labels](CITY_LABELS.md) |
+| Optimizations | Utility | `optimizations` | `Optimizations` | [Settings sidebar](SETTINGS_SIDEBAR.md) |
+| Quick Action Keyring | Utility | `quickActions` | `QuickActions` | [Quick Actions](QUICK_ACTIONS.md) |
+| Developer Mode | `/ptg dev` | `foundation` | `Developer` | this registry |
 
-Settings window regroup: grouped sidebar (Combat, Buffs & Reminders, Questing & Leveling, Professions, Utility) with drawn icons, faint branches, gem sockets, a lit path and fold rules; Home; header search; Edit Mode button; remembered page; Optimizations; Animations switch; mode theme retired. Mock-tested; native confirmation pending. Group paths in the table below are now Sidebar → group → module. See [Settings sidebar](SETTINGS_SIDEBAR.md).
+Settings pages that are not modules: **Home** and **Settings** (theme, class
+colours, animations, profiles, credits); see [Settings](GLOBAL_SETTINGS.md) and
+[Settings sidebar](SETTINGS_SIDEBAR.md).
 
-Settings (v2, formerly Global Settings; superseded by the regroup above): one scroll of Appearance (Theme, Class colors) / Game (Fast loot, Hide red error text, Camera distance) / Profile (Active profile, Manage) / About. No Global Font, Global Texture or Global Border pickers: displays use the built-in defaults and are styled in Layout. Earlier pages were user-reviewed; the v2 page is static/mock validated, native review pending. See [Settings](GLOBAL_SETTINGS.md).
+## Retired module IDs
 
-| Feature | Configuration | Scope | Native status |
-| --- | --- | --- | --- |
-| mode interface theme | Settings → Appearance → Theme → mode | Opt-in graphite/cyan materials, rounded controls with contained fills, Lato, fading selection, cyan PTG branding, one-line navigation, borderless pages, title-aligned search, centered numeric values and fitted Profile beside rightmost Close; existing themes/module behavior retained | PR #24 baseline owner-accepted and merged; November 10 darker-page/Figma-detail prototype awaits native review; gameplay validation unchanged; [checklist](MODE_INTERFACE_THEME.md) |
-| Settings | Sidebar → Settings (gear) → Appearance / Profiles / Credits | Blizzard and Modern theme cards, display Font and Texture defaults, nine-class color grid, Animations, account-wide profiles | Mock-tested; native confirmation pending; [checklist](GLOBAL_SETTINGS.md), [sidebar](SETTINGS_SIDEBAR.md) |
-| Home | Sidebar → Home | What's new, your modules as chips, guild name/rank/online/message of the day, active profile, About; opens after an update, otherwise the last page | Mock-tested; native confirmation pending; [details](SETTINGS_SIDEBAR.md) |
-| Optimizations | Sidebar → Utility → Optimizations (module `optimizations`, on by default) | Fast loot, Hide red error text, Camera distance (moved from Settings > Game, same saved values); Chat shortcuts `/rl` (reload) and `/kb` (Quick Keybind Mode), each off by default; off pauses all of them | Mock-tested; native confirmation pending; [details](SETTINGS_SIDEBAR.md) |
-| Guild (Roster tab) | Sidebar → Utility → Guild → Open Guild → Roster (module `foreverRecruitment`, merged with Recruitment) | Opt-in, read-only: every guild member listed by class from native `C_Club` data; search by name/class/race/zone/rank/notes/level with Class and Status filters and member tooltips; Class Summary, Online Now and level/rank/race/last-online/zone breakdowns; session-only, no saved roster or search | Static fixtures only; native validation pending |
-| Rogue Poisons | Retired: Rogue Tools (`foreverRogue`) folded into Buff Reminders | Per-hand poison reminders, time and charge thresholds, right-click dismissal and poison choice now live in Buff Reminders; the old saved table is kept, unread, and old exports still import | User approved the retirement 2026-11-27 on `feature/buff-reminder`; [history](FOREVER_ROGUE_POISONS.md) |
-| Experience Bar | Sidebar → Questing & Leveling → Experience Bar | Opt-in XP/rested/full-log XP, priority tints, texture choices, independent text, shared Edit Mode and native/Ellesmere provider choice | Owner accepted current feature and authorized PR #13 merge; broader native coverage remains bounded; [details](ENHANCED_EXPERIENCE_BAR.md) |
-| Campfire Monitor | Sidebar → Buffs & Reminders → Campfire Monitor | Independent opt-in under parent master; native proximity, colored joined/detached Camp Buffs with native tooltip duration only, centered status icon, guide and shared Edit Mode | Prior UI owner-accepted; PR #26 Campfire flow owner-accepted; Mode-only module rollout awaits broader native review; all settings retained; [details](CAMPFIRE_MONITOR.md) |
-| Camp Contributions | Sidebar → Buffs & Reminders → Campfire Monitor → Camp Contributions | Ready carried profession kits at a native fire; movable popup with full independent appearance controls, inert preview/shared Edit Mode, quick jumps and detected kits, user-click native OOC placement, dismiss/reopen | Detection/window generation confirmed; latest UI accepted; native item dispatch/placement remains pending; [details](CAMP_CONTRIBUTIONS.md) |
-| Loot Sparkles | Sidebar → Questing & Leveling → Loot Sparkles | Default-off native quest effect plus one-target herb/ore/quest/corpse glints and names; appearance controls; owned CVar restoration | Static fixtures only; native validation and screenshots pending; [details](LOOT_SPARKLES.md) |
-| Dungeon Loot | Removed (`dungeonLoot`) | The module, its window, catalog, map pins, ring icon and Open Dungeon Loot binding are gone. Each profile drops its saved table and old icon position when next validated, keyrings drop its slot, old profile strings still import, and a key still bound to it is unbound once at login | User decided the removal 2026-11-29; mock-tested; native confirmation pending ([checks](../TESTING.md#dungeon-loot-removal)) |
-| Map Labels | Sidebar → Utility → Map Labels | Opt-in world map icons/names: class and profession trainers each Mine (auto-detected class/professions)/All/Off, banks, auction houses, inns, flight masters, guild/transmog, optional stable masters, mailboxes and vendors; faction filter, sizes; Efficient Games data (CC BY 4.0) plus CMaNGOS classic-db positions (GPL-3.0) for gaps | Mock-tested; native confirmation pending; [details](CITY_LABELS.md) |
-| Buff Reminders | Sidebar → Buffs & Reminders → Buff Reminders (styling in Edit Mode: Buff Reminders, Buff Reminders: Group) | Opt-in reminders for your class buffs, poisons, imbues, picked totems, group buffs and food; read out of combat and counted through combat; resource aware (dim/hide); icons, text or most urgent; click to reapply (target-or-self for others); group watcher with class-coloured names, compact in raids; takes over Rogue Tools' Poison Reminder while tracking poisons | Mock-tested; native validation pending; [details](BUFF_REMINDERS.md) |
+Older profiles may still carry these tables; they are kept or dropped as noted
+and old profile strings still import (`addon.retiredModules`).
 
-Trinket Swap: Sidebar → Combat → Trinket Swap (module `trinketSwap`; placed and styled in Layout). Opt-in bar of your two trinket slots with real icons, cooldowns and the 30 s equip wait; click uses the worn trinket through a secure button (in combat too); hover opens that slot's strip of bag trinket icons; a pick equips out of combat or waits for combat to end (right-click cancels). No auto swap or key bindings. Mock-tested; native confirmation pending; [details](TRINKET_SWAP.md).
-
-Cooldown Profits: Sidebar → Professions → Cooldown Profits → Open Cooldown Profits (module `cooldownProfits`). Opt-in ranking of transmutes, Mooncloth and the Salt Shaker by gold per day from Auctionator's API (optional), with learned plan, Worth learning, ready times and an optional ready chat line; per-character timers outside profiles. Mock-tested; native confirmation pending; [details](COOLDOWN_PROFITS.md).
-
-Existing modules are documented in the README and their owning source/config
-files; this registry does not replace their documentation.
+| ID | Became | Saved table |
+| --- | --- | --- |
+| `foreverRogue` (Rogue Tools) | Buff Reminders | kept, unread after a one-time adoption |
+| `foreverGuildRoster` (Guild Roster) | Guild | kept, unread after a one-time adoption |
+| `dungeonLoot` (Dungeon Loot) | removed | dropped when a profile is next validated ([checks](../TESTING.md#dungeon-loot-removal)) |

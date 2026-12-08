@@ -24,6 +24,7 @@ lua.execute(r'''
     assert(G==R and addon.modules.foreverRecruitment==G and addon.modules.foreverGuildRoster==nil,'one Guild module, foreverRecruitment ID')
     assert(G.title=='Guild' and G.category=='utility' and G.defaultEnabled==false and not G.enabled)
     assert(addon.retiredModules.foreverGuildRoster=='foreverRecruitment')
+    assert(addon:LoadSettings())
     local listed=0;for _,id in ipairs(addon:ListedConfigPages()) do if id=='foreverRecruitment' then listed=listed+1 end end
     assert(listed==1,'one sidebar entry')
     assert(G.db.rosterAdopted==true and addon.db.modules.foreverGuildRoster==nil,'nothing to adopt on a fresh install')
@@ -136,7 +137,7 @@ lua.execute(r'''
     faded();assert(not header.searchHighlight.shown,'the outline fades')
 ''')
 
-# --- Window: Roster and Recruit tabs, History menu, /ptgr. ------------------
+# --- Window: Roster and Recruit tabs, History menu. ---------------------------
 lua = started('nil')
 lua.execute(r'''
     addon:SetModuleEnabled('foreverRecruitment',true)
@@ -167,14 +168,16 @@ lua.execute(r'''
     Click(f.history);f.history:Hide();assert(not menu:IsShown(),'the menu closes with its tab')
     f.history:Show()
 
-    -- The tab is kept for the session; /ptgr opens Recruit.
+    -- The tab is kept for the session. /ptg is the addon's only slash command:
+    -- the old /ptgr Recruiter command is gone.
+    assert(SLASH_PLAYTHEGAMETOOLSRECRUIT1==nil and SlashCmdList.PLAYTHEGAMETOOLSRECRUIT==nil,'no /ptgr')
     f:Hide();G:OpenWindow();assert(G.tab=='recruit','last tab reopens')
     f:Hide();G:SelectTab('roster');f:Hide()
-    SlashCmdList.PLAYTHEGAMETOOLSRECRUIT()
-    assert(f:IsShown() and G.tab=='recruit','/ptgr opens the Recruit tab')
-    SlashCmdList.PLAYTHEGAMETOOLSRECRUIT();assert(not f:IsShown(),'/ptgr again closes it')
-    G:OpenWindow('roster');SlashCmdList.PLAYTHEGAMETOOLSRECRUIT()
-    assert(f:IsShown() and G.tab=='recruit','/ptgr switches an open window to Recruit')
+    G:ToggleWindow('recruit')
+    assert(f:IsShown() and G.tab=='recruit','ToggleWindow opens a tab')
+    G:ToggleWindow('recruit');assert(not f:IsShown(),'and closes it again')
+    G:OpenWindow('roster');G:ToggleWindow('recruit')
+    assert(f:IsShown() and G.tab=='recruit','an open window switches to the asked tab')
     G:ToggleWindow();assert(not f:IsShown())
 
     -- The window switch turns the whole module off, roster included.

@@ -5,11 +5,12 @@ import sys
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from build_release import ROOT, payload, archive_bytes
+from build_release import ROOT, payload, options_payload, archive_bytes
 from harness import load
 
 
 files, order, _ = payload()
+options_files, options_order, _ = options_payload()
 lua, addon = load()
 lua.execute('''
     -- Campfire Monitor split from Loot Sparkles (+1); Guild Roster folded into Guild (-1); Buff Reminders (+1);
@@ -417,11 +418,13 @@ reloaded.execute('''
 ''')
 wrong, _ = load(project=1)
 wrong.execute('assert(not addon.initialized and PTGToolsDB==nil)')
-archive = archive_bytes(files)
-assert archive == archive_bytes(files)
+archive = archive_bytes(files, options_files)
+assert archive == archive_bytes(files, options_files)
+expected = {'PlayTheGameTools/' + n: d for n, d in files.items()}
+expected.update({'PlayTheGameTools_Options/' + n: d for n, d in options_files.items()})
 with zipfile.ZipFile(io.BytesIO(archive)) as zipped:
-    assert sorted(zipped.namelist()) == sorted('PlayTheGameTools/' + n for n in files)
-    for name, data in files.items():
-        assert zipped.read('PlayTheGameTools/' + name) == data
-assert not any(p in n.split('/') for n in files for p in ('WTF','SavedVariables','.git','tests','tools'))
-print(f'PASS {len(order)} Lua chunks, Forever startup, all module pages, title/commands, profile roundtrip, pre-rename settings adoption, wrong-client block, deterministic ZIP')
+    assert sorted(zipped.namelist()) == sorted(expected), 'the zip holds the addon and its settings addon'
+    for name, data in expected.items():
+        assert zipped.read(name) == data
+assert not any(p in n.split('/') for n in expected for p in ('WTF','SavedVariables','.git','tests','tools'))
+print(f'PASS {len(order)} + {len(options_order)} Lua chunks, Forever startup, all module pages, title/commands, profile roundtrip, pre-rename settings adoption, wrong-client block, deterministic ZIP')

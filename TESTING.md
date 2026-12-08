@@ -1,14 +1,9 @@
-# Play The Game Tools 0.4.1 candidate testing
+# Play The Game Tools 0.5.0 candidate testing
 
 Settings sidebar regroup (grouped sidebar, Home, header search, Edit Mode,
 Optimizations, Animations): run `python tools/run_tests.py`, then the nine
 [in-game checks](docs/SETTINGS_SIDEBAR.md#in-game-checks). Restart the client
 once for the new files and textures. Native confirmation is pending.
-
-Mode module layout rollout: run `tests/mode_module_layouts.py` and the full
-regression suite. The [page-by-page native checklist](docs/MODE_MODULE_LAYOUTS.md#exact-in-game-checks)
-covers the owner-approved Campfire pattern across the remaining module settings.
-Mode only; use `/reload` OOC. Broad native acceptance is still pending.
 
 SharedMedia pack integration: run tests/shared_media.py. Settings has no media
 pickers since v2; the pack's fonts/textures/borders keep plain names wherever the
@@ -36,7 +31,7 @@ one-scroll pages (mock only).
 Browser windows (v2 wave 2): Class Training's Upcoming Abilities and Available &
 Known open in their own movable window (Cooldown Profits uses the same window).
 Run `tests/browser_windows.py` with the full suite. New TOC
-file `Config/BrowserWindow.lua`: restart the client once, then `/reload` OOC.
+file `Shared/Kit/BrowserWindow.lua`: restart the client once, then `/reload` OOC.
 Mock tests only; native confirmation pending.
 
 1. **Navigation:** `/ptg` → **Class Training** row in the sidebar.
@@ -76,7 +71,7 @@ time; start with A. Stop and report startup/errors/settings loss before continui
 
 ## A. Package and first startup
 
-Use the attached `PlayTheGameTools-0.4.1-forever.zip`, not GitHub's source archive.
+Use the attached `PlayTheGameTools-0.5.0-forever.zip`, not GitHub's source archive.
 Installation is a filesystem step, not a Play The Game Tools UI control. Close WoW, back up
 your existing Play The Game Tools addon folder and your own settings separately, and extract
 the ZIP into an isolated Forever test installation if available. Keep one
@@ -90,7 +85,7 @@ installation procedure instead of changing it manually.
    **Action:** Enable the candidate and log in; open `/ptg`.
    **Required state:** Candidate installed with game closed, fresh client start.
    **Confirmation:** AddOns metadata reports Play The Game Tools, author Mode and Prox, and version
-   0.4.1; configuration opens without a Lua error or wrong-edition message.
+   0.5.0; configuration opens without a Lua error or wrong-edition message.
 2. **Navigation:** `/ptg` → sidebar **Class Training** → **General** section → **Level Up Window** checkbox.
    **Action:** Record its current value, change it, reload using `/reload`, then
    reopen the same page. Restore your preferred value afterward.
@@ -210,7 +205,7 @@ Guild Roster and Guild Recruitment are one module, **Guild**: one sidebar entry,
 one switch, and one Guild window with **Roster** and **Recruit** tabs. Run
 `python tests/guild.py` and `python tests/guild_roster.py` with smoke/build. Mocks
 establish neither native member data nor Who, whisper or invite behavior. One new
-file (`Config/ForeverGuild.lua`) is in the TOC: restart the client once.
+file (`PlayTheGameTools_Options/Modules/Guild/Settings.lua`) is in the TOC: restart the client once.
 
 | Check | Navigation | Action | Required state | Confirmation |
 | --- | --- | --- | --- | --- |
@@ -220,7 +215,7 @@ file (`Config/ForeverGuild.lua`) is in the TOC: restart the client once.
 | G4 Page | `/ptg` → sidebar **Guild** | Read the page; click **Open Guild** with the switch off, then on | Out of combat | The page shows only a note about the Roster and Recruit tabs. **Open Guild** sits left of the header switch, is dimmed and does nothing while off; while on it opens the Guild window on **Roster** and closes Settings |
 | G5 Old names | `/ptg` search box | Type `roster`, then `recruitment`, then `guild recruitment` | Out of combat | Each time the first result is **Guild** (or **Guild > Open Guild**); choosing it opens the Guild page |
 | G6 Quick Actions | Quick Actions launcher | Click the launcher, hover the Guild icon, click it; click it again | Guild on, out of combat | One icon with the tooltip **Guild** / **Click to open or close the Guild window.**; it opens the Guild window and the second click closes it. With Guild off there is no icon |
-| G7 Tabs and `/ptgr` | Guild window | Click **Recruit**, **Roster**, close with **Close**; type `/ptgr` twice | Guild on | Each tab shows only its own controls; the window reopens on the last tab used; `/ptgr` opens it on **Recruit** and the second `/ptgr` closes it |
+| G7 Tabs | Guild window | Click **Recruit**, **Roster**, close with **Close**, reopen with **Open Guild** | Guild on | Each tab shows only its own controls; the window reopens on the last tab used; typing `/ptgr` does nothing (`/ptg` is the only command) |
 | E1 Scan | Guild window → **Recruit** | Set Level range, pick one class, click **Scan** | Out of combat, in a guild with invite permission | One Who search runs; the Who window closes again if it was not already open; unguilded players in range appear in the list with class colors |
 | E2 New scan clears | Guild window → **Recruit** | With candidates listed, click **Scan** again after the countdown | Candidates present, **Scan** not counting down | The list empties before the next search's results appear |
 | E3 Invite | Guild window → **Recruit** | Click **Invite** on a row, press Ctrl+C, open the game's Guild → Add Member, paste and confirm | Out of combat, invite permission, a willing test player | The copy box shows the name; the game invites without a blocked-action message; the bottom line shows Invited +1 (Joined/Declined after the reply); no whisper is sent |
@@ -314,7 +309,7 @@ fonts and behavior need these in-game checks. Use `/reload` OOC first.
 Run `python tests/style_reset.py`, `python tests/layout_style.py`,
 `python tests/mode_module_layouts.py`, `python tests/guild.py` and
 `python tests/smoke.py`. These are mock checks. One file was added
-(`Core/StyleReset.lua`) and one removed (`Config/FontDropdown.lua`): restart
+(`Shared/Profiles/StyleReset.lua`) and one removed (`Config/FontDropdown.lua`): restart
 the client once. **Before updating, close WoW and copy
 `WTF\Account\<account>\SavedVariables\PlayTheGameTools.lua`**: this update
 resets each display's old font, color and size settings once (the user
@@ -350,7 +345,7 @@ settings, old profile strings and the freed keybinding (mock only). The TOC and
 Run `python tests/gameplay_split.py`, `python tests/campfire_monitor.py`,
 `python tests/loot_sparkles.py`, `python tests/city_labels.py` and
 `python tests/global_settings.py`. These are mock checks. A new TOC file
-(`Config/Chips.lua`) was added: restart the client once, then use `/reload` OOC.
+(`PlayTheGameTools_Options/Framework/Chips.lua`) was added: restart the client once, then use `/reload` OOC.
 Do S1 first on your existing settings, before changing any switch.
 
 | Check | Navigation | Action | Required state | Confirmation |
@@ -378,7 +373,7 @@ not a detected inventory of objects at a nearby camp. Screenshots: pending.
 ## Buff Reminders
 
 Run `python tests/buff_reminders.py` with the full suite. New TOC files
-(`Modules/BuffReminders*.lua`, `Config/BuffReminders.lua`): restart the client
+(`Modules/BuffReminders*.lua`, `PlayTheGameTools_Options/Modules/BuffReminders/Settings.lua`): restart the client
 once, then `/reload` OOC. The module is off by default; turn it on from sidebar
 **Buff Reminders**. Mock checks only; use the
 [in-game checklist](docs/BUFF_REMINDERS.md#in-game-checks) (B1–B63). Custom bars: `python tests/buff_reminders_custom.py`; checks B36–B47. Reminder bar builder, Bar Default and the new reminders: `python tests/buff_reminders_builder.py`; checks B48–B63 (new TOC files: restart the client first).

@@ -7,13 +7,13 @@ of native rendering, icon availability or profession API behavior.
 import re
 from harness import load, ROOT
 
-data = (ROOT / 'PlayTheGameTools/Modules/CityLabelsData.lua').read_text(encoding='utf-8')
+data = (ROOT / 'PlayTheGameTools/Modules/CityLabels/Data.lua').read_text(encoding='utf-8')
 assert 'Data from Efficient Games (https://efficient.games), licensed under CC BY 4.0' in data
 assert re.search(r'eg-link-output-wowf at [0-9a-f]{40}', data), 'source commit recorded'
 assert 'Changed:' in data, 'CC BY 4.0 change notice'
-classic = (ROOT / 'PlayTheGameTools/Modules/CityLabelsClassicData.lua').read_text(encoding='utf-8')
+classic = (ROOT / 'PlayTheGameTools/Modules/CityLabels/ClassicData.lua').read_text(encoding='utf-8')
 assert re.search(r'cmangos/classic-db\)\n-- at [0-9a-f]{40}', classic) and 'GPL-3.0' in classic and 'Changed:' in classic
-for path in ('THIRD_PARTY_NOTICES.md', 'PlayTheGameTools/THIRD_PARTY_NOTICES.md'):
+for path in ('THIRD_PARTY_NOTICES.md',):  # the shipped notice (builder and packager)
     notices = (ROOT / path).read_text(encoding='utf-8')
     assert 'Efficient Games' in notices and 'CC BY 4.0' in notices, path
     assert 'CMaNGOS classic-db' in notices and 'GPL-3.0' in notices, path
@@ -114,7 +114,10 @@ lua.execute('''
     assert(D.maps[999999][1][2]==.5,'entries are copies')
 
     -- Enabling before the map addon loads waits for it; nothing is force-loaded.
-    C_AddOns.LoadAddOn=function() error('Map Labels must not force-load the map') end
+    C_AddOns.LoadAddOn=function(name)
+        if name=='PlayTheGameTools_Options' then return testOptionsLoader(name) end
+        error('Map Labels must not force-load the map')
+    end
     WorldMapFrame=nil
     addon:SetModuleEnabled('cityLabels',true)
     assert(M.active and not Map.provider and Map.events.events.ADDON_LOADED)

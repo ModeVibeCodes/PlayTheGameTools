@@ -31,10 +31,10 @@ GPL catalog notices remain unchanged. Reference sources:
 
 ## Architecture and API assumptions
 
-`Modules/LootSparkles.lua` owns registration, pure defaults/validation, lifecycle,
+`Modules/LootSparkles/Driver.lua` owns registration, pure defaults/validation, lifecycle,
 CVar ownership and events. `LootSparklesTarget.lua` resolves/classifies one native
 target. `LootSparklesDisplay.lua` owns only the click-through glints and optional
-name/range label. `Config/LootSparkles.lua` uses the existing configuration widgets.
+name/range label. `PlayTheGameTools_Options/Modules/LootSparkles/Settings.lua` uses the existing configuration widgets.
 
 - Optional category switches: **Quest Item Sparkles**, **Ore Veins**, **Herbs**,
   **Quest Objects**, **Corpses With Loot**, **Show Object Names**. All start on
@@ -157,21 +157,3 @@ other players' names and chat. No mock screenshot substitutes.
    Interact Key/icon overrides remain respected, and original still-owned client
    settings restore after reload. Fully restart only to confirm native quest
    sparkle removal; no profile import/switch control is exposed on Forever.
-## Static checkpoint — November 7, 2026
-
-Passed: smoke/startup/profile/wrong-client checks (90 Lua chunks), focused Loot
-Sparkles fixtures, all six Dungeon Loot suites, and the deterministic package
-builder (165 files). The local ZIP is a review artifact with the existing beta
-version, not a published release. Native behavior and screenshots remain pending.
-The original shared checkout and standalone main checkout were left untouched;
-implementation is isolated in `codex/forever-loot-sparkles` for PR review.
-
-## Owner feedback and feature tabs — November 7, 2026
-
-The owner reports that Loot Sparkles appears to work and has functioning features.
-The requested next iteration puts all its controls inside the Loot Sparkles tab
-under Gameplay Enhancements, alongside Campfire Monitor. Existing master/settings
-are retained; Enable Loot Sparkles is an independent feature switch defaulting on
-beneath that master. Current campfire/tab research and test steps are in
-[CAMPFIRE_MONITOR.md](CAMPFIRE_MONITOR.md). Earlier pending/live-isolation records
-above are historical; source now lives in the verified live-linked checkout.

@@ -1,0 +1,8 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script file="Init.lua"/>
+    <Script file="Driver.lua"/>
+    <Script file="Roster.lua"/>
+    <Script file="RecruitTab.lua"/>
+    <Script file="RosterTab.lua"/>
+    <Script file="Window.lua"/>
+</Ui>

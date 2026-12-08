@@ -1,0 +1,20 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script file="Guard.lua"/>
+    <Script file="Data.lua"/>
+    <Script file="Catalogs\Warrior.lua"/>
+    <Script file="Catalogs\Paladin.lua"/>
+    <Script file="Catalogs\Hunter.lua"/>
+    <Script file="Catalogs\Rogue.lua"/>
+    <Script file="Catalogs\Priest.lua"/>
+    <Script file="Catalogs\Shaman.lua"/>
+    <Script file="Catalogs\Mage.lua"/>
+    <Script file="Catalogs\Warlock.lua"/>
+    <Script file="Catalogs\Druid.lua"/>
+    <Script file="Reader.lua"/>
+    <Script file="Resolver.lua"/>
+    <Script file="Init.lua"/>
+    <Script file="Driver.lua"/>
+    <Script file="Display.lua"/>
+    <Script file="Flyout.lua"/>
+    <Script file="Window.lua"/>
+</Ui>

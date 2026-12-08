@@ -51,10 +51,11 @@ the zip as a workflow artifact.
 
 ## Package contents
 
-`.pkgmeta` lifts the `PlayTheGameTools/` addon folder to the package root and ships
-the root documents and `LICENSES/`, matching the file list `tools/build_release.py`
-produces. The older duplicate documents inside `PlayTheGameTools/` are ignored so
-the current root copies ship. The packager writes text files with CRLF line
+`.pkgmeta` lifts the `PlayTheGameTools/` addon folder and its load-on-demand
+settings addon `PlayTheGameTools_Options/` to the package root and ships the root
+documents and `LICENSES/` in `PlayTheGameTools/`, matching the file list
+`tools/build_release.py` produces. Both TOCs carry the same `## Version`; the
+builder refuses a mismatch. The packager writes text files with CRLF line
 endings; the content is otherwise byte-identical to the builder's ZIP.
 `tools/build_release.py` remains the local, offline build and has no publication
 step.

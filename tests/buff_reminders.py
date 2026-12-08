@@ -879,6 +879,7 @@ function Click(b) b.scripts.PreClick(b,'LeftButton',false);b.scripts.PostClick(b
 lua, _ = load(before=SETUP + BR + REV + CRAFT + "testClass='ROGUE'")
 lua.execute(r"""
 local B,D=addon.BuffReminders,addon.BuffRemindersData
+assert(addon:LoadSettings())
 assert(B.db.craft==true and B.db.soulstoneSolo==false,'making on by default; solo Soulstone off')
 counts[6947]=0;counts[6949]=0;counts[2892]=0
 recipeInfo[8681]={learned=true};recipeInfo[8687]={learned=true}
@@ -956,6 +957,7 @@ assert(page.buffControls['Left-Click Makes One'],'setting on the page')
 lua, _ = load(before=SETUP + BR + REV + CRAFT + "testClass='WARLOCK'")
 lua.execute(r"""
 local B=addon.BuffReminders
+assert(addon:LoadSettings())
 known[6366]=true;known[17951]=true;known[693]=true;known[706]=true;known[688]=true
 counts[6265]=1;testPet=true
 Aura('player',706,1500)

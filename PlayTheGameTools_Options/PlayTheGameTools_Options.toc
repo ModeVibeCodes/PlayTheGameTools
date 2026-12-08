@@ -1,0 +1,44 @@
+## Interface: 16001
+## Title: PTG Options
+## Notes: The Play The Game Tools settings window. Loads when you open it with /ptg; keeps no data of its own.
+## IconTexture: Interface\AddOns\PlayTheGameTools\Media\Textures\AddonIcon.tga
+## Author: Mode and Prox
+## Version: 0.5.0
+## LoadOnDemand: 1
+## Dependencies: PlayTheGameTools
+## Group: PlayTheGameTools
+## X-PlayTheGameTools-Edition: Forever
+## X-License: GPL-3.0-only (bundled distribution; original MIT grants retained)
+
+Framework\Bootstrap.lua
+Framework\Chips.lua
+Framework\ModePlans.lua
+Framework\ModeLayout.lua
+Framework\Previews.lua
+Framework\Search.lua
+Modules\Developer\Settings.lua
+Framework\Profiles.lua
+Framework\GlobalSettings.lua
+Modules\Optimizations\Settings.lua
+Framework\Navigation.lua
+Framework\Home.lua
+Framework\Reload.lua
+Framework\Window.lua
+Framework\EditModeWindow.lua
+Modules\CombatTimer\Settings.lua
+Modules\Automation\Settings.lua
+Modules\ClassTraining\Settings.lua
+Modules\QuickAccess\Settings.lua
+Modules\QuickActions\Settings.lua
+Modules\QuickAccess\FoodBar.lua
+Modules\Guild\Settings.lua
+Modules\ThreatMeter\Settings.lua
+Modules\CooldownProfits\Settings.lua
+Modules\TrinketSwap\Settings.lua
+Modules\CityLabels\Settings.lua
+Modules\CampfireMonitor\Settings.lua
+Modules\LootSparkles\Settings.lua
+Modules\ExperienceBar\Settings.lua
+Modules\BuffReminders\Settings.lua
+Modules\BuffReminders\Builder.lua
+Modules\BuffReminders\SlotMenu.lua

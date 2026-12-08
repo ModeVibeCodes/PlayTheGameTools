@@ -31,7 +31,7 @@ works for later Lua changes.
   unfold below it and the sidebar stays. Module results name their group. The
   header button is **Edit Mode** again (was Layout), and the editor bar title,
   hints and the Trinket Swap page button say Edit Mode too.
-- **Home.** What's new (from `addon.WHATS_NEW` in `Core/ReleaseMetadata.lua`),
+- **Home.** What's new (from `addon.WHATS_NEW` in `Shared/Runtime/ReleaseMetadata.lua`),
   Your modules (each group's modules as chips; a click opens the page), Guild
   (name, rank, online count and message of the day; Open Guild or Guild
   settings), Profile (active profile and Manage profiles) and About (version,
@@ -67,14 +67,14 @@ works for later Lua changes.
 
 | Piece | Where |
 | --- | --- |
-| Groups (id, title, icon, order) | `Core/Categories.lua`; each module's `category` |
-| Sidebar tree, sockets, folds, lit path | `Config/Navigation.lua` (`addon:CreateNavigation`) |
-| One OnUpdate tween driver, Animations switch | `Config/Motion.lua` (`addon.Motion`, `addon:AnimationsEnabled`) |
-| Shell, header, page entrance, remembered page | `Config/Window.lua` |
-| Header search and results list | `Config/Search.lua` |
-| Home | `Config/Home.lua`, `addon.WHATS_NEW` |
-| Optimizations | `Modules/Optimizations.lua`, `Config/Optimizations.lua`, `Core/GlobalSettings.lua` (`G:Active`, `G:Refresh`) |
-| Font and Texture defaults | `Core/Media.lua` (`GlobalStyle`, `DefaultDisplayFont`, `SetGlobalStyle`) |
+| Groups (id, title, icon, order) | `Shared/Runtime/Categories.lua`; each module's `category` |
+| Sidebar tree, sockets, folds, lit path | `PlayTheGameTools_Options/Framework/Navigation.lua` (`addon:CreateNavigation`) |
+| One OnUpdate tween driver, Animations switch | `Shared/Kit/Motion.lua` (`addon.Motion`, `addon:AnimationsEnabled`) |
+| Shell, header, page entrance, remembered page | `PlayTheGameTools_Options/Framework/Window.lua` |
+| Header search and results list | `PlayTheGameTools_Options/Framework/Search.lua` |
+| Home | `PlayTheGameTools_Options/Framework/Home.lua`, `addon.WHATS_NEW` |
+| Optimizations | `Modules/Optimizations/Init.lua`, `PlayTheGameTools_Options/Modules/Optimizations/Settings.lua`, `Shared/Runtime/GlobalSettings.lua` (`G:Active`, `G:Refresh`) |
+| Font and Texture defaults | `Shared/Media/Media.lua` (`GlobalStyle`, `DefaultDisplayFont`, `SetGlobalStyle`) |
 | Icons and socket art | `tools/build_nav_textures.py` → `Media/Textures/Navigation/*.tga`, sources in `design/navigation/*.svg` |
 
 - **Saved data.** Module IDs and existing settings are unchanged. New keys:
@@ -98,7 +98,7 @@ works for later Lua changes.
   centred under the icon at any scale and starts just under its glyph; and
   the elbow is softened by one diagonal pixel (the trunk stops two pixels
   short, the branch starts two pixels in).
-- **Line strength** (`navLine`, `navLineActive` in Config/Theme.lua): faint
+- **Line strength** (`navLine`, `navLineActive` in Shared/Style/Theme.lua): faint
   everywhere (Blizzard 0.24, Modern 0.10), full strength (0.38, 0.16) in the
   active group, the one holding the open module or the only group left open.
   The lit path to the open module stays gold. Each line is a lit part and a
@@ -128,7 +128,7 @@ works for later Lua changes.
   one the chat box imports last answers; after ours is switched off, the other
   addon's command returns after a reload. Opening the frame from addon code
   instead of Blizzard's button has not been checked in game for taint.
-- **Not done here.** `Config/Widgets.lua` still carries branches for the retired
+- **Not done here.** `Shared/Kit/Widgets.lua` still carries branches for the retired
   mode theme that can no longer run, and the mode textures and `design/mode`
   sources remain (some, such as the logo and heading line, are used by every
   theme). Removing the unreachable code and mode-only art is a separate cleanup.

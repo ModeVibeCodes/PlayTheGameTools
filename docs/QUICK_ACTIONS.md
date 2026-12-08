@@ -6,12 +6,10 @@ A slot can hold a keyring of its own (a sub-ring). Only the launcher moves,
 through the shared Edit Mode, where it is listed as **Quick Action Keyring**.
 Its options are on its own page: `/ptg` -> sidebar **Quick Action Keyring** (on
 by default; turning it off hides the launcher and ignores the keybind). Module
-ID `quickActions`; files `Modules/QuickActions.lua` (launcher, look, layout,
-motion, keybind), `Modules/QuickActionsConnectors.lua` (connector drawing),
-`Modules/QuickActionsRings.lua` (rings, sub-rings, custom actions, editing) and
-`Config/QuickActions.lua` (the page and keyring editor).
-
-Design history and the plan artifact: [QUICK_ACTIONS_REDESIGN.md](QUICK_ACTIONS_REDESIGN.md).
+ID `quickActions`; files `Modules/QuickActions/Driver.lua` (launcher, look, layout,
+motion, keybind), `Modules/QuickActions/Connectors.lua` (connector drawing),
+`Modules/QuickActions/Rings.lua` (rings, sub-rings, custom actions, editing) and
+`PlayTheGameTools_Options/Modules/QuickActions/Settings.lua` (the page and keyring editor).
 
 ## Behavior
 
