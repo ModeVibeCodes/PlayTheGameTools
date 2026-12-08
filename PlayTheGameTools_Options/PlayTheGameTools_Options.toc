@@ -15,6 +15,7 @@ Framework\Chips.lua
 Framework\ModePlans.lua
 Framework\ModeLayout.lua
 Framework\Previews.lua
+Framework\StyleRows.lua
 Framework\Search.lua
 Modules\Developer\Settings.lua
 Framework\Profiles.lua

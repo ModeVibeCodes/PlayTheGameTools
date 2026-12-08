@@ -175,6 +175,12 @@ function W.Preview(page, module, options)
         if module.CanTestDisplay then permitted=module:CanTestDisplay() end
         test:SetEnabled(module.testing==true or permitted==true)
         local top=h+12
+        -- A page's tab strip (W.PageTabs) sits between the preview and the scroll.
+        if self.tabStrip then
+            self.tabStrip:ClearAllPoints()
+            self.tabStrip:SetPoint("TOPLEFT",0,-(h+6));self.tabStrip:SetPoint("TOPRIGHT",-24,-(h+6))
+            top=h+6+self.tabStrip:GetHeight()+8
+        end
         self.scroll:ClearAllPoints(); self.scroll:SetPoint("TOPLEFT",0,-top); self.scroll:SetPoint("BOTTOMRIGHT",-24,0)
         self.scrollbar:ClearAllPoints(); self.scrollbar:SetPoint("TOPRIGHT",-4,-top-4); self.scrollbar:SetPoint("BOTTOMRIGHT",-4,4)
         self:Layout()

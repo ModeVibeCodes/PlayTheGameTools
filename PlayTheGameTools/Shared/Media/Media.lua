@@ -234,6 +234,45 @@ function M:GetDisplayFont(appearance, respectGlobal)
     return (respectGlobal and self:GetGlobalFont()) or self:GetFont(appearance.fontMedia or "")
         or (appearance.font == "chat" and self.chatFont or self.gameFont)
 end
+-- A display's single font key: "default" (Settings > Appearance > Font),
+-- "game", "chat" or "media:<name>". A name no longer installed falls back to
+-- the default display font.
+function M:ResolveFontKey(key)
+    if key == "game" then return self.gameFont end
+    if key == "chat" then return self.chatFont end
+    local name = type(key) == "string" and key:match("^media:(.+)$")
+    return (name and self:GetFont(name)) or self:DefaultDisplayFont()
+end
+function M:IsFontKey(key)
+    return key == "default" or key == "game" or key == "chat"
+        or (type(key) == "string" and #key <= 256 and key:match("^media:.+") ~= nil)
+end
+-- Text outline styles offered by display settings pages, with their SetFont flags.
+M.OUTLINES = {
+    { id = "none", label = "None", flags = "" },
+    { id = "outline", label = "Outline", flags = "OUTLINE" },
+    { id = "thick", label = "Thick Outline", flags = "THICKOUTLINE" },
+    { id = "monochrome", label = "Monochrome", flags = "MONOCHROME" },
+    { id = "monoOutline", label = "Monochrome Outline", flags = "MONOCHROME,OUTLINE" },
+}
+function M:OutlineFlags(id)
+    for _, outline in ipairs(self.OUTLINES) do if outline.id == id then return outline.flags end end
+end
+-- A display's own background or bar texture: "default" follows Settings >
+-- Appearance > Texture; "flat" is plain; "media:" / "background:" are shared media.
+function M:DisplayTexture(key, scope)
+    if key == "flat" then return self.defaultStatusBar end
+    if key == nil or key == "default" then return self:GetSurfaceTexture(scope) end
+    return self:GetSurfaceTexture(scope, key)
+end
+function M:IsTextureKey(key)
+    return key == "default" or key == "flat"
+        or (type(key) == "string" and #key <= 256 and (key:match("^media:.+") or key:match("^background:.+")) ~= nil)
+end
+function M:IsBorderKey(key)
+    return key == "default" or key == "none" or key == "thin"
+        or (type(key) == "string" and #key <= 256 and key:match("^media:.+") ~= nil)
+end
 
 function M:ApplyInterfaceFont(region, spec)
     local preferred = self:GetInterfaceFont(spec.path,spec.scope,spec.weight)
@@ -330,6 +369,21 @@ function M:GetSounds()
         if type(name)=="string" and self:GetSound("media:"..name) then choices[#choices+1]={key="media:"..name,label=name} end
     end end
     return choices
+end
+function M:IsSoundKey(key)
+    return key=="default" or (type(key)=="string" and #key<=256 and key:match("^media:.+")~=nil)
+end
+-- Plays a sound key: "default" is the stock raid warning sound kit, "media:"
+-- a shared-media sound file. Forever's own interface calls PlaySound(kit)
+-- without a channel (Blizzard_RaidWarning); the "Master" channel is asked for
+-- first, as Buff Reminders does, and the plain call is the fallback. Returns
+-- true when the client accepted one of them.
+function M:PlaySoundKey(key)
+    local sound=self:GetSound(key)
+    if sound==nil then return false end
+    local play=key=="default" and PlaySound or PlaySoundFile
+    if type(play)~="function" then return false end
+    return pcall(play,sound,"Master") or pcall(play,sound) or false
 end
 function M:RegisterSoundListener(owner,callback) self.soundListeners[owner]=callback end
 function M:RefreshSounds()
