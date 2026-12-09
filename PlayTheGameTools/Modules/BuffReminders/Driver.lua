@@ -154,9 +154,9 @@ function M:Applicable(b)
     if b.kind=="carrot" then return self:CarrotSlot() and true or self.carrotCarried==true end
     -- Elixirs and Flasks: only while one is in your bags (the addon's own bag read).
     if b.key=="elixir" then return (self.bagElixirs or 0)>0 end
-    -- Weapon Oils and Stones: while one is in your bags, or you can make one
+    -- Oils and stones (either hand): while one is in your bags, or you can make one
     -- (Left-Click Makes One on, recipe and reagents at hand).
-    if b.key=="weaponOil" then return self:BestItem(D.items.weaponOil)~=nil or (self.CanMakeAny~=nil and self:CanMakeAny(b)) end
+    if b.oil then return self:BestItem(D.items.weaponOil)~=nil or (self.CanMakeAny~=nil and self:CanMakeAny(b)) end
     if b.kind=="food" then return true end
     if b.poison or b.key=="weaponStone" then return true end
     if b.key=="soulstone" then return self:Best(D.chains.createSoulstone)~=nil or self:BestItem(D.items.soulstone)~=nil end
@@ -183,11 +183,11 @@ function M:Resource(b)
     if b.kind=="food" then return (self.bagFoods and #self.bagFoods>0) and "ok" or "none" end
     if b.kind=="weapon" then
         local carried=false
-        if b.key=="weaponOil" then carried=self:BestItem(D.items.weaponOil)~=nil
+        if b.oil then carried=self:BestItem(D.items.weaponOil)~=nil
         elseif b.poison or b.key=="weaponStone" then
             for _,c in ipairs(D.choices[b.choice] or {}) do if self:BestItem(D.items[c.id]) then carried=true end end
         end
-        if b.key=="weaponOil" or b.poison or b.key=="weaponStone" then
+        if b.oil or b.poison or b.key=="weaponStone" then
             if carried then return "ok" end
             return (self.CanMakeAny and self:CanMakeAny(b)) and "craft" or "none"
         end

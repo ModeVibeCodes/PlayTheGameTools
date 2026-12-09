@@ -165,7 +165,7 @@ function M:MakePlan(b,pick)
             local r=list[i]
             if self:RecipeLearned(r[1]) and (self:CraftableCount(r[1]) or 0)>=1 then best={spell=r[1],item=r[2],skill=D.SKILL_POISONS};break end
         end
-    elseif b.key=="weaponOil" and Number(pick,1,2147483647) then
+    elseif b.oil and Number(pick,1,2147483647) then
         local r=D.itemRecipes[pick]
         if r and self:RecipeLearned(r[1]) and (self:CraftableCount(r[1]) or 0)>=1 then best={spell=r[1],item=pick,skill=r[2]} end
     end
@@ -180,7 +180,7 @@ function M:MakeFor(b)
         if self:BestItem(D.items[family]) then return end
         return self:MakePlan(b,family)
     end
-    if b.key=="weaponOil" then
+    if b.oil then
         local item=self:LastItem(b)
         if not item or self:ItemCount(item)>0 then return end
         return self:MakePlan(b,item)
@@ -192,7 +192,7 @@ function M:CanMakeAny(b)
     if not self.db.craft then return false end
     if b.poison or b.key=="weaponStone" then
         for _,c in ipairs(D.choices[b.choice] or {}) do if self:MakePlan(b,c.id) then return true end end
-    elseif b.key=="weaponOil" then
+    elseif b.oil then
         for _,id in ipairs(D.items.weaponOil) do if self:MakePlan(b,id) then return true end end
     end
     return false

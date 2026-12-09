@@ -351,6 +351,7 @@
 "addon.BuffRemindersData.POS": "table",
 "addon.BuffRemindersData.PRESETS": "list",
 "addon.BuffRemindersData.PROJECTILES": "list",
+"addon.BuffRemindersData.PlaceOffHandOil": "function",
 "addon.BuffRemindersData.PosInt": "function",
 "addon.BuffRemindersData.Public": "function",
 "addon.BuffRemindersData.RANGED_SLOT": "number",

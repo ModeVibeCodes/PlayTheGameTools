@@ -6,7 +6,7 @@ or food are missing or about to run out, and can reapply them with a click.
 With none of a reminder's item carried, the click can make one (poisons, weapon
 oils, sharpening stones, Warlock stones); see [Making one](#making-one).
 Every class sees only its own buffs plus the general ones (food, elixirs,
-weapon oils and stones).
+weapon oils and stones for each hand).
 
 Status: mock-tested (`tests/buff_reminders.py`, `tests/buff_reminders_custom.py`,
 `tests/buff_reminders_builder.py` plus the full suite). The page opens with the
@@ -20,7 +20,7 @@ combat works for later changes.
 
 | Class | Reminders (default on unless marked opt-in) | Detected by |
 | --- | --- | --- |
-| All | Food Buff (any Well Fed or Forever food aura); Elixirs and Flasks (opt-in; only while an elixir or flask is in your bags: a Consumable listed as Elixir or Flask, or one whose use spell is a known elixir buff); Weapon Oils and Stones (opt-in; only while an oil or stone is in your bags, or you can make one with **Left-Click Makes One** on); Carrot on a Stick (only if you own one) | Aura; weapon enchant (Temporary); trinket slots and mounted state |
+| All | Food Buff (any Well Fed or Forever food aura); Elixirs and Flasks (opt-in; only while an elixir or flask is in your bags: a Consumable listed as Elixir or Flask, or one whose use spell is a known elixir buff); Main-Hand Oil or Stone and Off-Hand Oil or Stone (opt-in, one reminder per hand; only while an oil or stone is in your bags, or you can make one with **Left-Click Makes One** on; the off-hand one only while the off hand holds a weapon, so never with a shield, a held-in-off-hand item or a two-hander); Carrot on a Stick (only if you own one) | Aura; weapon enchant (Temporary); trinket slots and mounted state |
 | Warrior | Battle Shout; Ammo (opt-in) | Aura; equipped ammo count, with a bow, crossbow or gun and its arrows or bullets equipped or in bags |
 | Paladin | Blessing (yours, on you); Paladin Aura; Righteous Fury (opt-in) | Aura, "one active" check |
 | Hunter | Aspect; Trueshot Aura; Pet; Ammo (warns at 200 or fewer) | "One active" check, aura, pet unit, equipped ammo count, with a bow, crossbow or gun and its arrows or bullets equipped or in bags |
@@ -103,12 +103,28 @@ combat. Watcher buttons target unit tokens (party1, raid5): if the roster is
 reordered mid-fight a button may point at a different player until combat
 ends. Elixirs have no click.
 
+## Oils and stones per hand
+
+Two reminders share the oil and stone list: **Main-Hand Oil or Stone** (saved
+key `weaponOil`, formerly shown as Weapon Oils and Stones) and **Off-Hand Oil or
+Stone** (`weaponOilOff`). Each has its own switch, bar place, slot settings,
+corner-tab menu and last-used pick, reads its own hand's Temporary enchant and
+applies to its own slot (16 or 17). The game decides whether an item fits the
+weapon; the addon does not filter by weapon type.
+
+- **Off hand**: shows only while the off-hand slot holds a weapon.
+- **Text**: both hands missing read as one line, `Oil Missing (MH/OH)`.
+- **Adoption, once**: a saved table without the off-hand switch takes the
+  main-hand switch, and the off-hand reminder is placed right after the
+  main-hand one: on its custom bar while the bar has room, otherwise after it in
+  the main display order (`D.PlaceOffHandOil`). New players get both off.
+
 ## Making one
 
 `Modules/BuffReminders/Craft.lua`. Setting: **General** tab → **Reminders** → **Left-Click
 Makes One** (on by default). Finished items always come first: the click only
 makes one when the reminder's own item (the hand's poison family, the stone you
-use, your last oil) is not in your bags. One per click; the next click applies
+use, the hand's last oil or stone) is not in your bags. One per click; the next click applies
 it to the weapon. Out of combat only.
 
 - **Warlock Firestone / Spellstone**: no stone carried, a Soul Shard and the
@@ -163,12 +179,13 @@ it to the weapon. Out of combat only.
 ## Choice menus and last used
 
 `Modules/BuffReminders/Menu.lua`. Every reminder with a choice (poison per hand,
-food, Shaman imbue per hand, weapon oil, Firestone/Spellstone, blessing,
+food, Shaman imbue per hand, oil or stone per hand, Firestone/Spellstone, blessing,
 Paladin aura, aspect, Mage armor, demon, totem per element):
 
 - **Click** applies what you used last for that icon: the poison family last put
   on that hand (best rank carried), the food picked in its menu (see **Food
-  Icon Eats**), the last oil.
+  Icon Eats**), the hand's last oil or stone. Until you pick one for the off
+  hand, **Off-Hand Oil or Stone** uses the main hand's.
 - **Corner tab**: a plain button at the icon's bottom-right, above the click
   layer. It opens a menu of everything you could apply. Picking a row casts or
   uses it through a secure button and makes it the new default.
@@ -188,7 +205,7 @@ Paladin aura, aspect, Mage armor, demon, totem per element):
 - **Placement**: the menu starts from the display's outer edge (never the icon)
   in the direction set by **Menus Open** (**Icon** tab), flipping when there's no room, so it
   never covers a reminder.
-- **Memory**: item picks (poisons, food, oils, stones, imbues per hand) are saved
+- **Memory**: item picks (poisons, food, oils and stones, imbues per hand) are saved
   per character in `lastUsed[characterGUID]`, so they survive `/reload`, loading
   screens and logouts. Spell picks are the saved choices. Eating food or
   applying a poison yourself also updates it (best effort: a food whose count
@@ -403,7 +420,7 @@ Paladin never sees Shaman presets. No reminder is in two presets.
 
 | Preset | Who sees it | Reminders |
 | --- | --- | --- |
-| All | Every class | Food Buff; Weapon Oils and Stones |
+| All | Every class | Food Buff; Main-Hand Oil or Stone; Off-Hand Oil or Stone |
 | Paladin | Paladin | Blessing, Paladin Aura, Righteous Fury |
 | Priest Group Buffs | Priest | Power Word: Fortitude, Divine Spirit, Shadow Protection |
 | Priest Self | Priest | Inner Fire, Shadowform, Fear Ward |
@@ -568,6 +585,8 @@ Spell ranks come from the Forever trainer catalogs
 - Elixir and flask aura IDs are Classic values.
 - Poisons, Shaman imbues and Firestone/Spellstone are assumed to be the Imbue
   enchant type and oils/stones the Temporary type; Forever lets several stack.
+  Each hand is read on its own (`Enum.WeaponSlot` MainHand / OffHand), as
+  Blizzard's buff frame does.
 - Firestone/Spellstone: in Classic these are off-hand items, and a secure "item"
   click would equip them instead of applying them. Forever reportedly made them
   weapon imbues; the reminder is opt-in until this is confirmed.
@@ -588,7 +607,8 @@ Spell ranks come from the Forever trainer catalogs
 validation, Shaman totems and imbues, Paladin watcher and deaths, Warlock
 Soulstone, group watcher look, retired Rogue Tools adoption and import, making
 one: poison and oil crafts, Warlock stones, solo Soulstone; pickers in the slot
-popout), `python tests/buff_reminders_custom.py` (custom bars: validation,
+popout; oils and stones per hand: adoption, placement, own pick, shields and
+two-handers, text merge), `python tests/buff_reminders_custom.py` (custom bars: validation,
 presets, placement, custom buffs, items and weapon enhancements, member tiles
 and class filters, per-bar When, Where and Show, click pools and frozen combat
 layouts, Edit Mode cards, export and import, the builder: Bar menu, + picker,
@@ -635,11 +655,11 @@ Fear Ward), `python tests/smoke.py`, the full suite and
 | B31 Your window stays | Open the Poisons profession yourself (your usual Professions button or key) | Leave the window open and left-click a poison icon that will make one | Out of combat | The poison is crafted in the open window and the window stays open afterwards |
 | B32 Create Firestone | Builder **+** → **Firestone or Spellstone** (**Turns It On**); click its icon → **Application** → **Stone to Use** → **Firestone** | Left-click the stone icon on screen; then left-click it again | Warlock, out of combat, no Firestone in bags, a Soul Shard, Create Firestone learned | The first click casts Create Firestone (highest rank you know); the second applies the stone to your weapon |
 | B33 Soulstone solo | `/ptg` → sidebar **Buff Reminders** → **General** tab → **Reminders** → **Soulstone When Solo** | Turn it on while solo; left-click the Soulstone icon | Warlock, out of combat, a Soul Shard or a Soulstone | Off: no Soulstone reminder while solo. On: it shows (**Create Soulstone** with only a shard); the click creates one, the next click puts it on you (or your friendly target) |
-| B34 Weapon oil | Builder **+** → **Weapon Oils and Stones** (**Turns It On**) | After using an oil once (so it's the last used), use up the rest; with its reagents in your bags, left-click the oil icon | Out of combat, Enchanting recipe learned | The Enchanting window opens, one oil is crafted and the window closes; the next click applies it |
+| B34 Weapon oil | Builder **+** → **Main-Hand Oil or Stone** (**Turns It On**) | After using an oil once (so it's the last used), use up the rest; with its reagents in your bags, left-click the oil icon | Out of combat, Enchanting recipe learned | The Enchanting window opens, one oil is crafted and the window closes; the next click applies it |
 | B35 Switched off | `/ptg` → sidebar **Buff Reminders** → **General** tab → **Reminders** → **Left-Click Makes One** off | Repeat B28 | Out of combat | Nothing is crafted; the poison icon is dimmed (or hidden with **Can't Apply It** → **Hide the Reminder**) and the click opens the poison menu |
 | B36 New bar | `/ptg` → sidebar **Buff Reminders** → builder **Bar** → **New Empty Bar** | Pick **Paladin Aura** (or any of your class's reminders) in the list that opens | Out of combat, module on | **Bar** reads **New Bar 1** (the number counts your bars); the reminder sits in the preview; it is gone from the main display and shows on its own bar when due |
 | B37 Move between bars | Builder **Bar** → **New Empty Bar**, then **+** | Click in the search box and type part of the reminder from B36; click its row (it reads **On New Bar 1 · Moves Here**) | Out of combat | The list stays open while you type; the click moves the reminder to the new bar, the status line reads "Moved <reminder> from New Bar 1 to New Bar 2.", and **New Bar 1** no longer has it |
-| B38 Presets | Builder **Bar** → **From Preset** | Read the presets; pick **All**, then your class's preset | Out of combat | Only **All** and your class's presets are listed (one whose reminders are all on bars reads **All on Bars** and can't be picked); **All** holds Food Buff and Weapon Oils and Stones; the class preset holds the reminders in [Presets](#presets) that you have, with no reminder in two bars |
+| B38 Presets | Builder **Bar** → **From Preset** | Read the presets; pick **All**, then your class's preset | Out of combat | Only **All** and your class's presets are listed (one whose reminders are all on bars reads **All on Bars** and can't be picked); **All** holds Food Buff, Main-Hand Oil or Stone and Off-Hand Oil or Stone; the class preset holds the reminders in [Presets](#presets) that you have, with no reminder in two bars |
 | B39 Custom buff | A custom bar selected in **Bar** → **+** → **Your Spells** (or **On You Now**) | Pick a buff spell; let it run out; click the icon on screen | Out of combat | The icon shows **Missing** with the spell's icon; the click casts your highest rank on you and the icon clears |
 | B40 Group buff | Click the custom buff from B39 in the preview → **Application** → **Check** → **Each Group Member**; **Members to Check** → one class | Join a party with that class and another | Out of combat | Tiles appear under the bar only for members of the chosen class; clicking a tile buffs that player |
 | B41 Item | A custom bar selected → **+** → **In Your Bags** | Pick an elixir or flask; drink one | Out of combat | Before: the icon shows **Missing**; after drinking it clears; with none left it dims (or hides with **Can't Apply It** → **Hide the Reminder**) |
@@ -665,4 +685,10 @@ Fear Ward), `python tests/smoke.py`, the full suite and
 | B61 Builder in combat | Builder with a popout open | Pull a mob | Enter combat | The popout closes and the builder's controls are disabled until combat ends |
 | B62 Search a reminder | Window header search | Type **arcane intellect** (or one of your reminders) and pick the Buff Reminders result | Out of combat | The page opens with that reminder's popout on **Application** (or says it is off and to add it with +) |
 | B63 Settings tabs | `/ptg` → sidebar **Buff Reminders**, the tabs under the builder | Click **General**, **Icon**, **Text**; then search **font** in the window header and pick the Buff Reminders result | Out of combat | Each tab shows only its sections (General, selected first: Bar, Reminders, Glow & Sound, Visibility, Group Watcher; Icon: Icons, Border; Text: Text, Time Text, Charge Text, State Text, Hand Labels) and starts at the top; the search switches to **Text** and flashes **Font** |
+| B64 Off hand shows | Builder **+** → **Off-Hand Oil or Stone** (**Turns It On**) | Equip two one-hand weapons | Out of combat, a sharpening stone in bags, nothing on the off hand | An icon labelled **OH** shows **Missing**; the main-hand icon is unaffected |
+| B65 Off hand click | (display on screen) | Left-click the **OH** icon | Out of combat | The stone goes on the off-hand weapon; the **OH** icon hides, or shows its time once Expiring |
+| B66 Off hand pick | (display on screen) | Click the **OH** icon's corner tab and pick a weightstone; later let it run out and left-click the **OH** icon | Out of combat, a mace in the off hand, a weightstone and a sharpening stone in bags | The weightstone goes on the off hand and is checked in its menu; the next click uses it again; the **MH** icon still applies the sharpening stone |
+| B67 Not a weapon | (display on screen) | Equip a shield in the off hand; then a two-handed weapon | Out of combat, **Off-Hand Oil or Stone** on | The **OH** icon disappears both times; the **MH** icon stays |
+| B68 Carry-over | `/ptg` → sidebar **Buff Reminders** → the builder | Load this version and look at the bar that holds **Main-Hand Oil or Stone** | **Weapon Oils and Stones** was on a custom bar with fewer than 12 reminders before the update | **Off-Hand Oil or Stone** is on, right after **Main-Hand Oil or Stone** on the same bar |
+| B69 Oils as text | Builder **Bar** → **Buff Reminders**; **General** tab → **Bar** → **Show As** → **Text** | Let both hands' stones run out | Two one-hand weapons, a stone in bags, both oil reminders on the main display | One line reads `Oil Missing (MH/OH)` |
 | B15 Food aura | (display on screen) | Eat a Forever food; if the Food buff reminder stays, run `/run for i=1,40 do local a=C_UnitAuras.GetAuraDataByIndex("player",i,"HELPFUL") if not a then break end print(a.name,a.spellId) end` | Out of combat | The reminder clears once fed; otherwise report the printed food aura name and ID |

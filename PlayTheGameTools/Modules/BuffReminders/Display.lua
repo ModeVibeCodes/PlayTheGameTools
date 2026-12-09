@@ -120,7 +120,7 @@ function M:IconFor(e)
         return id and self:ItemIcon(id) or b.icon
     end
     if b.kind=="carrot" then return self:ItemIcon(D.CARROT) or FALLBACK_ICON end
-    if b.key=="weaponOil" then
+    if b.oil then
         local id=self:LastItem(b) or D.items.weaponOil[1]
         return self:ItemIcon(id) or b.icon
     end
@@ -192,7 +192,7 @@ function M.Dim(e) return e.resource~="ok" and e.resource~="craft" end
 function M:TextLines(shown,keepSlots)
     local lines,used={},{}
     -- In combat every line keeps its own slot, so nothing is merged.
-    for _,pair in ipairs(keepSlots and {} or {{"poisonMain","poisonOff","Poison"},{"imbueMain","imbueOff","Imbue"}}) do
+    for _,pair in ipairs(keepSlots and {} or {{"poisonMain","poisonOff","Poison"},{"imbueMain","imbueOff","Imbue"},{"weaponOil","weaponOilOff","Oil"}}) do
         local hands={}
         for _,e in ipairs(shown) do
             if (e.key==pair[1] or e.key==pair[2]) and e.status=="missing" then hands[#hands+1]=e end

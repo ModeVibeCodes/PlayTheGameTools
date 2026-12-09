@@ -108,7 +108,7 @@ function M:ActionFor(e)
             if item then return {type="item",item="item:"..item,slot=slot} end
             return self.MakeAction and self:MakeAction(e.make) or nil
         end
-        if b.key=="weaponOil" then
+        if b.oil then
             local item=self:LastItem(b)
             if item and self:ItemCount(item)>0 then return {type="item",item="item:"..item,slot=slot} end
             return self.MakeAction and self:MakeAction(e.make) or nil
@@ -316,7 +316,7 @@ function M:MenuMessage(e)
     local b=e.buff
     local last
     if b.kind=="food" then last=self:LastFood(false)
-    elseif b.key=="weaponOil" then last=self:LastItem(b) end
+    elseif b.oil then last=self:LastItem(b) end
     local pick=(self.CanMakeAny and self:CanMakeAny(b)) and "Pick another or make one" or "Pick another"
     if last then return "None left of "..self:ItemName(last)..". "..pick.."; it becomes the default." end
     if b.poison or b.key=="weaponStone" then
